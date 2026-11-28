@@ -429,7 +429,7 @@ jobs:
     # package declares keeps being tested.
     #
     # It is in the required set since ruling (ab) of the sequencing Amendment
-    # 2026-11-28: docs/methodology/branch-protection.json lists it under
+    # 2026-11-29: docs/methodology/branch-protection.json lists it under
     # `contexts`, and `main` requires it once the owner applies that file.
     # Before that ruling the file named it under `not_required`, because it
     # had no history yet.

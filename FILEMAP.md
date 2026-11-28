@@ -1294,7 +1294,7 @@
 │   ├── v0.3.x-sequencing.md
 │   ├── v0.4.0-plan.md
 │   ├── v0.4.x-sequencing-2026-10-21.md
-│   ├── v0.4.x-sequencing-2026-11-28.md
+│   ├── v0.4.x-sequencing-2026-11-29.md
 │   └── v0.4.x-sequencing.md
 ├── evaluators/
 │   ├── __init__.py

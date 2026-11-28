@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0288
-summary: "The size check warns about a code file over 700 lines since the fix of ISSUE-0231. Ruling (ab) of the sequencing Amendment 2026-11-28 now records that move, and its PR corrected the v0.4.0 plan. What is left: the file-size tables of five PR plans whose PRs are not written yet, and one code comment, still give 500 as the mark and read as current."
+summary: "The size check warns about a code file over 700 lines since the fix of ISSUE-0231. Ruling (ab) of the sequencing Amendment 2026-11-29 now records that move, and its PR corrected the v0.4.0 plan. What is left: the file-size tables of five PR plans whose PRs are not written yet, and one code comment, still give 500 as the mark and read as current."
 status: open
 severity: low
 area: docs
@@ -9,7 +9,7 @@ refs:
   - docs/v0.3.x-sequencing.md
   - docs/v0.4.x-sequencing.md
   - docs/v0.4.x-sequencing-2026-10-21.md
-  - docs/v0.4.x-sequencing-2026-11-28.md
+  - docs/v0.4.x-sequencing-2026-11-29.md
   - docs/v0.4.0-plan.md
   - docs/rfcs/0012-pr-plan.md
   - docs/rfcs/0009-phases-3-4-pr-plan.md
@@ -99,7 +99,7 @@ left.
 > ruling at the
 > [strategy review of 2026-11-28](../project-strategy-review-2026-11-28.md#3-the-maintainers-rulings),
 > ratified by ruling (ab) of the
-> [sequencing Amendment 2026-11-28](../v0.4.x-sequencing-2026-11-28.md#rulings).
+> [sequencing Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings).
 > The same ruling is the amendment line this issue asked for: ruling (e)'s
 > warning is over 700 lines. Its PR corrected the v0.4.0 plan's risk row.
 > It also edited the header notes of four PR plans (RFC 0012, RFC 0009

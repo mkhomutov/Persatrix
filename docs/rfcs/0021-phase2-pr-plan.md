@@ -9,7 +9,7 @@
 **Spawned from**: row R2 of the [v0.4.0 plan](../v0.4.0-plan.md#progress); its row A2 is this plan's phase. Phase 1 is in the [v0.3.0 plan](0021-pr-plan.md).
 
 > **Resumed** by the
-> [Amendment 2026-11-28](../v0.4.x-sequencing-2026-11-28.md#rulings),
+> [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings),
 > after the pause of 2026-11-07: this plan's phase (row A2) may go on
 > ([why](../v0.4.0-plan.md#resumed-in-a-changed-order)). The
 > [size table](#file-size-constraints) predates the 700-line warning

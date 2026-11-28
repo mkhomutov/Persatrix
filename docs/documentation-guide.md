@@ -214,8 +214,8 @@ to make room ("split, don't trim").
   500. Counting code lines only was considered and not taken: it needs a
   comment parser for each of five languages, and a miscount would fail CI.
   The failure stays at 800.
-  [Ruling (ab)](v0.4.x-sequencing-2026-11-28.md#rulings) of the sequencing
-  Amendment 2026-11-28 carries the new figure and amends ruling (e), whose
+  [Ruling (ab)](v0.4.x-sequencing-2026-11-29.md#rulings) of the sequencing
+  Amendment 2026-11-29 carries the new figure and amends ruling (e), whose
   own text still says 500. The plans and the comment that still give 500 as
   the mark are listed in
   [ISSUE-0288](issues/ISSUE-0288-plans-and-the-sequencing-record-still-say-500-lines.md).

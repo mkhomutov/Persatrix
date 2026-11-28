@@ -78,4 +78,4 @@ explains why its config cases use the repository's own validator.
 > ruling at the
 > [strategy review of 2026-11-28](../project-strategy-review-2026-11-28.md#3-the-maintainers-rulings),
 > ratified by ruling (ab) of the
-> [sequencing Amendment 2026-11-28](../v0.4.x-sequencing-2026-11-28.md#rulings).
+> [sequencing Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings).

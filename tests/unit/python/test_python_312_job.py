@@ -134,7 +134,7 @@ def test_it_runs_on_every_pull_request_and_a_failed_test_fails_it() -> None:
 def test_it_is_a_required_check() -> None:
     """The job is among the required checks in the versioned file, and no
     longer named there as not required: ruling (ab) of the sequencing
-    Amendment 2026-11-28, after 64 green runs. A job in both lists would say
+    Amendment 2026-11-29, after 64 green runs. A job in both lists would say
     two things. Applying the file to `main` is the owner's step."""
     config = json.loads(
         (REPO_ROOT / "docs" / "methodology" / "branch-protection.json").read_text(encoding="utf-8")

@@ -6,7 +6,7 @@
 > 2026-11-28, the day its pull request merged; the result document itself is
 > dated 2026-11-27. Its row in the standing review's
 > [log](project-strategy.md#10-review-cadence-and-log) is the summary. The
-> [sequencing Amendment 2026-11-28](v0.4.x-sequencing-2026-11-28.md#rulings)
+> [sequencing Amendment 2026-11-29](v0.4.x-sequencing-2026-11-29.md#rulings)
 > ratifies its six rulings, as rulings (y) to (ad); nothing here binds before
 > that amendment merges. The figures the review measured again are in
 > the [evidence companion](project-strategy-evidence.md), and the findings it
@@ -76,7 +76,7 @@ result to set beside one.
 Each was put to the maintainer as a recommendation with its reason, and the
 maintainer accepted all six as put on 2026-11-28. None binds until the next
 sequencing amendment ratifies it: the
-[Amendment 2026-11-28](v0.4.x-sequencing-2026-11-28.md#rulings) does, with
+[Amendment 2026-11-29](v0.4.x-sequencing-2026-11-29.md#rulings) does, with
 ruling (y) for the first and so on to ruling (ad) for the sixth.
 
 1. **The society work goes on, in a changed order.** EXP-002's
@@ -137,7 +137,7 @@ ruling (y) for the first and so on to ruling (ad) for the sixth.
   — rulings (h) and (l).
 - [v0.4.x sequencing, 2026-10-21](v0.4.x-sequencing-2026-10-21.md#rulings) —
   rulings (t) and (u).
-- [v0.4.x sequencing, 2026-11-28](v0.4.x-sequencing-2026-11-28.md#rulings) — the
+- [v0.4.x sequencing, 2026-11-29](v0.4.x-sequencing-2026-11-29.md#rulings) — the
   amendment that ratifies this review, with the pause's record.
 - [v0.4.0 plan](v0.4.0-plan.md#resumed-in-a-changed-order) — the rows that
   resume, and the rows that wait.

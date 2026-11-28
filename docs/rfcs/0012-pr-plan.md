@@ -9,7 +9,7 @@
 **Spawned from**: row R1 of the [v0.4.0 plan](../v0.4.0-plan.md#progress); its rows C1–C3 are this plan's three phases
 
 > **Resumed in part** by the
-> [Amendment 2026-11-28](../v0.4.x-sequencing-2026-11-28.md#rulings),
+> [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings),
 > after the pause of 2026-11-07: Phase 1 (row C1) may go on; Phases 2 and 3
 > (C2, C3) wait until EXP-002's pre-registration merges
 > ([why](../v0.4.0-plan.md#resumed-in-a-changed-order)). The

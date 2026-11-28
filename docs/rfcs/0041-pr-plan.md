@@ -3,7 +3,7 @@
 > Owning RFC: [0041-typed-event-taxonomy-lifecycle-callbacks.md](0041-typed-event-taxonomy-lifecycle-callbacks.md) · Target: **v0.4.0**, as the cuttable row D4 of the [v0.4.0 plan](../v0.4.0-plan.md#progress). Reciprocal gate: [RFC 0044 PR 4b](0044-pr-plan.md) consumes the typed events PR 7 emits.
 
 > **Waits for EXP-002's pre-registration**, by the
-> [Amendment 2026-11-28](../v0.4.x-sequencing-2026-11-28.md#rulings).
+> [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings).
 > The v0.4.0 pause of 2026-11-07 has ended, but a row that had not started,
 > as D4 had not, starts only after that document merges. No PR from this
 > plan starts or merges before then, and the drafts

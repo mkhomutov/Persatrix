@@ -9,7 +9,7 @@
 **Spawned from**: row R2 of the [v0.4.0 plan](../v0.4.0-plan.md#progress); its rows A3 and A4 are this plan's two phases. Phases 1–2 are in the [v0.3.0 plan](0009-pr-plan.md).
 
 > **Resumed** by the
-> [Amendment 2026-11-28](../v0.4.x-sequencing-2026-11-28.md#rulings),
+> [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings),
 > after the pause of 2026-11-07: Phase 4 (row A4) may go on
 > ([why](../v0.4.0-plan.md#resumed-in-a-changed-order)). The open half
 > of [ISSUE-0196](../issues/ISSUE-0196-shipped-shell-allowlist-voids-the-file-and-network-rules.md),
