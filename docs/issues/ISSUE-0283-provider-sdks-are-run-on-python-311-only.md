@@ -86,3 +86,6 @@ them.
 > [strategy review of 2026-11-28](../project-strategy-review-2026-11-28.md#3-the-maintainers-rulings),
 > ratified by ruling (ab) of the
 > [sequencing Amendment 2026-11-28](../v0.4.x-sequencing-2026-11-28.md#rulings).
+> The same ruling puts `Python 3.12 (unit tests)` in the required set, so
+> "the job is not required" in the proposed fix above holds only until the
+> owner applies that set.

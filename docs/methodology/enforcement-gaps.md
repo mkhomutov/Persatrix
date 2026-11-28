@@ -14,7 +14,7 @@ Listed here so the matrix is honest about its own gaps.
    twelve contexts then; a test keeps every CI job either in that set or
    named in the file as not required), and
    `make branch-protection-show` reported the live setting equal to the
-   file on 2026-09-15. A thirteenth job, `Python 3.12 (unit tests)`, came
+   file on 2026-09-15. A thirteenth check, `Python 3.12 (unit tests)`, came
    with [ISSUE-0219](../issues/ISSUE-0219-agent-image-is-not-what-ci-tests.md)
    and was not required at first; [ruling (ab)](../v0.4.x-sequencing-2026-11-28.md#rulings)
    of the sequencing Amendment 2026-11-28 added it to the file for the owner
