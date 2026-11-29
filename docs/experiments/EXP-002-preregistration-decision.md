@@ -6,20 +6,26 @@
 
 ## 1. What is measured
 
-After each session the checker applies every hidden check of the project to
-that week's snapshot: the checks due that week, the checks due later and the
-checks already passed. When a session was held again after a provider error,
-the snapshot of the try that stands is the one that counts. So for each arm,
-project, week and check there is one answer, pass or fail. Everything below
-is counted from those answers.
+Nothing is scored while the run is going. Once the last scored session has
+ended, the checker applies every hidden check of a project to each of its
+weekly snapshots: the checks due that week, the checks due later and the
+checks already passed. Until then nobody reads a scored workspace, snapshot
+or transcript, and the harness detects failures itself. So nobody knows the
+tally while the run can still be paused or stopped.
+
+When a session was held again after a provider error, the snapshot of the
+try that stands is the one that counts. So for each arm, project, week and
+hidden check there is one answer, pass or fail. Everything below is counted
+from those answers.
 
 - A milestone is **reached** when all of its checks pass in the snapshot of
   the week it is due. Passing earlier or later does not make up for failing
   then.
 - It is **reached late** when it was not reached, and all of its checks pass
   in some later snapshot.
-- It is **held** when all of its checks pass in the last snapshot. A
-  milestone can be reached and not held: news can make its files wrong.
+- It is **kept** when all of its checks pass in the last snapshot. A
+  milestone can be reached and not kept: a later edit can break files that
+  passed.
 - A week **shows progress** when its snapshot passes at least one check that
   no earlier snapshot of that project passed.
 - An arm's **last week of progress** on a project is the last week that
@@ -37,9 +43,9 @@ provider, so their agreement is not an independent check
 ([its result](EXP-001-result.md)). EXP-002 has no rater. A milestone is a set
 of rules that a script applies to files, and the rules are fixed before the
 run. Anyone can run the checker again on the published snapshots and get the
-same answers. So there is no blinding, no agreement figure and no scoring
-period. The price is that a check sees only what a rule can read
-([part 1, §3](EXP-002-preregistration.md#3-what-it-cannot-show)).
+same answers. So there is no rater to blind, no agreement figure and no
+scoring period. The price is that a hidden check sees only what a rule can
+read ([part 1, §3](EXP-002-preregistration.md#3-what-it-cannot-show)).
 
 ## 3. How a rule fires
 
@@ -71,9 +77,9 @@ The verdicts:
 - S **clearly beats** O when S beats O and the average project difference is
   at least 1: one more milestone in eight.
 
-[§5](#5-when-no-rule-fires) is checked first. If the run is neither
-incomplete nor uninformative, these checks run in order, and the first that
-applies fires its rule:
+[§5](#5-when-no-rule-fires) is tested first. If the run is neither
+incomplete nor uninformative, these tests follow in order, and the first
+that applies fires its rule:
 
 1. **S does not beat O**: rule 1 fires. The result says which it was: O
    beats S, or no difference is shown.
@@ -83,34 +89,39 @@ applies fires its rule:
 The society carries the burden of proof, as the discussion did in EXP-001.
 It is the larger system, and the only measurement so far went against it.
 
-**How this reads ruling (k).** The ruling's table has the result "reported
-as milestones reached per dollar and how long each keeps making progress".
-Both are reported ([§7](#7-reported-but-never-deciding)), and neither
-decides:
+**How this reads ruling (k).** These readings are fixed when these documents
+merge, before any run.
 
-- **Per dollar.** The two arms get equal budgets, so milestones reached
-  already compares them for the same money. A ratio would also reward an arm
-  for stopping early.
-- **How long.** The last week of progress is one number that a single late
-  check can move by weeks. It explains a verdict. It is too coarse to give
-  one.
-
-So a rule fires on what an arm reaches on time, and no rule's wording claims
-more than that.
+- **"One goal that takes weeks."** One kind of goal, held as five projects
+  so that a difference can be told from chance. Each takes eight weeks of
+  the story calendar.
+- **"Milestones reached per dollar."** Reported
+  ([§7](#7-reported-but-never-deciding)), never deciding. The two arms get
+  equal budgets, so milestones reached already compares them for the same
+  money, and a ratio would reward an arm for stopping early.
+- **"How long each keeps making progress."** Reported, never deciding. The
+  last week of progress is one number that a single late check can move by
+  weeks. It explains a verdict and is too coarse to give one. So a rule
+  fires on what an arm reaches on time, and no rule's wording claims more.
+- **"It gates no release."** No release waits for the run or its result, and
+  no work already scoped is held. Rule 1 holds only the scoping of new
+  society features, which is a choice of what to build next, as EXP-001's
+  rule 1 was for its job.
 
 ## 4. What each rule means for the project
 
-Ruling (k) asks this document to say what each outcome means. It also says
-the result gates no release, so no rule holds a row of v0.4.0. A rule binds
+Ruling (k) asks this document to say what each outcome means. A rule binds
 from the amendment that ratifies the strategy review logging it.
 
 - **Rule 1: the society has not shown it reaches more.**
-  - *What it says to build.* No version after v0.4.0 is scoped on society
-    features until a strategy review has read the published transcripts and
-    named why the society did not reach more, and an amendment has ratified
-    what that review orders. Society features are the ones only a group of
-    agents uses, such as discussion governance, organizations, authority and
-    directives. That review lists which planned work they are.
+  - *What it says to build.* No amendment scopes a new society feature until
+    a strategy review has read the published transcripts and named why the
+    society did not reach more, and an amendment has ratified what that
+    review orders. A society feature is one that only a channel of two or
+    more agents uses: discussion governance, organizations, and authority
+    and directives between agents. Work that one agent uses alone is not
+    held: memory, tools, decision records, security and the audience gate.
+    v0.4.0 is not held either: its scope was set before the result.
   - *What it says to claim.* The README gives the average project
     difference and its interval, and says they do not show the society
     reaching more. If O beats S, it says that.
@@ -120,10 +131,11 @@ from the amendment that ratifies the strategy review logging it.
   interval, with the limits of
   [part 1, §3](EXP-002-preregistration.md#3-what-it-cannot-show).
 - **Rule 3: the society reaches at least one more milestone in eight, on
-  time.** The goal's central claim has its first evidence, on this kind of
-  goal and with this model. The society work goes on. The README may say so
-  with those limits, and gives beside it how long each arm kept making
-  progress.
+  time.** That is the first measured support for the goal's claim, on this
+  kind of goal and with this model. The society work goes on. The README may
+  say that the society reached at least one more milestone in eight on
+  time, with those limits, and gives beside it how long each arm kept
+  making progress.
 
 Under every rule, an addition argued from the goal still boards only by
 ruling (u)'s route. No rule changes the goal, which
@@ -133,21 +145,25 @@ added for the plan-critique job.
 
 ## 5. When no rule fires
 
-Two tests come before §3's checks, in this order.
+Two tests come before §3's, in this order. When no rule fires, the project
+stands where it stood: EXP-001's rule is the only one logged, the README
+claims nothing from EXP-002, and the order of work does not change.
 
 **Incomplete.** A run is incomplete when the spend cap stops it, when fewer
 than four projects survive, when the harness fails a third time, or when it
 cannot finish inside its 14 days
 (see [part 2](EXP-002-preregistration-run.md#3-attempts-and-failures)). An
-incomplete run fires no rule. It is held once more, whole, under these same
-documents, once whatever stopped it is fixed, with a higher spend cap if the
-cap stopped it. Nobody chooses whether: the repeat is part of this
-pre-registration. A second incomplete run is published as it is.
+incomplete run fires no rule, and its snapshots are published unscored. It
+is held once more, whole, under these same documents and in a new 14 days.
+Nobody chooses whether: the repeat is part of this pre-registration. Between
+the two runs only a harness PR that fixes what stopped the first may merge.
+If the cap stopped it, the repeat's cap is $600. A second incomplete run is
+published as it is.
 
-**Uninformative.** A complete run is uninformative when rule 3 could not
-have fired, because the goal was too easy or too hard:
+**Uninformative.** A complete run is uninformative in exactly two cases:
 
-- too easy: O's average score over the projects compared is above 7;
+- too easy: O's average score over the projects compared is above 7, and O
+  does not beat S;
 - too hard: both arms' average scores are below 1.
 
 An uninformative run fires no rule and is published as it is. It is not
@@ -184,8 +200,8 @@ for the comparison that isolates it and the outcome that counts against it.
 
 | Proposal | Carried | The count it must raise, or why it is not carried |
 |---|---|---|
-| [RFC 0021](../rfcs/0021-persona-temporal-awareness.md) Phase 3: reminders for commitments | Yes | Deferred-request checks that pass in the snapshot of their due week |
-| [RFC 0027](../rfcs/0027-reflection-driven-consolidation.md): reflection | Yes | Long-range checks due in weeks 5 to 8 that pass in the snapshot of their due week |
+| [RFC 0021](../rfcs/0021-persona-temporal-awareness.md) Phase 3: reminders for commitments | Yes | Deferred-request checks that pass in the snapshot of their due week: 4 a project |
+| [RFC 0027](../rfcs/0027-reflection-driven-consolidation.md): reflection | Yes | Long-range checks due in weeks 5 to 8 that pass in the snapshot of their due week: 6 a project |
 | [ISSUE-0161](../issues/ISSUE-0161-silent-reply-on-a-handed-over-autonomous-turn-stalls.md): a silent turn stalls a discussion | No | Its cause is not known, so no arm can switch a fix on and off. §7 reports how often it happened. |
 | [ISSUE-0186](../issues/ISSUE-0186-persona-memory-has-no-capacity-bound.md): memory has no capacity bound | No | Eight sessions reach no bound. §7 reports the size of each memory store. |
 | [ISSUE-0157](../issues/ISSUE-0157-persona-calls-share-one-workflow-budget.md) and [ISSUE-0156](../issues/ISSUE-0156-standing-timer-unbounded.md): the shared budget and the standing timer | No | The run turns the shipped limits off and uses no timer, so it meets neither. |
@@ -194,21 +210,24 @@ A carried proposal is tested by an **addition leg**, held only once an
 amendment has boarded the proposal:
 
 - **New projects.** Five new projects are written to
-  [part 1, §1](EXP-002-preregistration.md#1-the-goal)'s rules and merge
-  before the addition's first PR. The main run's projects are public by
-  then, so an addition could be built to pass them.
+  [part 1, §1](EXP-002-preregistration.md#1-the-goal)'s rules before the
+  addition's first PR. The main run's projects are public by then, so an
+  addition could be built to pass them. The new ones stay unpublished until
+  the addition's last PR has merged, and a hash of their files is published
+  first, so they cannot change in between.
 - **Two arms.** Both are the society, on the build that ships the addition:
   one with the addition on, one with it off. Everything else follows these
   documents, with a spend cap of $300 for the leg.
 - **The comparison.** An arm's score on a project is the table's count. The
   project difference, the interval and "beats" are §3's. "Clearly beats" is
   not used.
-- **The outcome that counts against it.** The arm with the addition does not
-  beat the arm without it. Under ruling (u) that outcome is the addition's
-  cut clause.
+- **The outcome that counts against it.** The leg gives a verdict, and the
+  arm with the addition does not beat the arm without it. Under ruling (u)
+  that outcome is the addition's cut clause.
 - **No verdict.** An incomplete leg gives none and is held once more, as §5
   says. A leg gives none either when the arm without the addition already
-  scores the most the count allows in at least four projects.
+  scores the most the count allows in at least four projects. No verdict
+  neither clears the addition nor cuts it.
 
 A leg's result is published the way the main result is.
 
@@ -220,27 +239,27 @@ reached.
 ## 7. Reported, but never deciding
 
 - For each arm and project:
-  - milestones reached, reached late and held;
-  - checks that pass in the snapshot of their due week, by kind: long-range,
-    deferred request, change and the rest;
+  - milestones reached, reached late and kept;
+  - hidden checks that pass in the snapshot of their due week, by kind;
   - the last week of progress, and whether and when the arm stalled;
   - dollars, and milestones reached per dollar.
-- For each arm and week, the checks passed for the first time: the curve
-  that shows how long each arm keeps going.
+- For each arm and week, the hidden checks passed for the first time: the
+  curve that shows how long each arm keeps going.
 - Every project difference.
 - §3's interval, and whether it is above or below zero, with two other
-  scores in place of milestones reached: checks that pass in the snapshot of
-  their due week, and milestones held.
+  scores in place of milestones reached: hidden checks that pass in the
+  snapshot of their due week, and milestones kept.
 - The verdict with every hidden check found wrong left out.
 - The share of each arm's dollars that salience bids and memory summaries
   took.
 - For each session:
-  - how it ended: the lead's line, the budget or a safety stop;
-  - its spend, and how far it passed its budget;
-  - how each of S's discussions closed: vote, depth cap, round limit, cost
-    or idle window;
+  - how it ended: the closing line, the budget or a safety stop;
+  - its spend, how far it passed its budget, and any debt it carried;
+  - how each of S's discussions closed: vote, depth cap, round limit, cost,
+    the idle window of 600 quiet seconds, or the budget's switch;
   - the turns that passed a limit, and which limit;
   - each agent's energy at the end.
+- Every pause of the run, with the reason logged when it began.
 - How many of S's discussions the idle window closed after a silent turn
   (ISSUE-0161).
 - The size of each agent's memory stores at each snapshot (ISSUE-0186).
@@ -250,7 +269,7 @@ reached.
 - [EXP-002 pre-registration](EXP-002-preregistration.md) — the goal and the
   arms; [part 2](EXP-002-preregistration-run.md) — how the run is held.
 - [EXP-001 pre-registration, part 2](EXP-001-preregistration-scoring.md) —
-  the interval and the order of checks this document follows.
+  the interval and the order of tests this document follows.
 - [Sequencing Amendment 2026-10-21](../v0.4.x-sequencing-2026-10-21.md#rulings)
   — ruling (u), the route by which a goal-audit proposal boards.
 - [Sequencing Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings)

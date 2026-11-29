@@ -2,7 +2,7 @@
 
 > **Status**: 📋 **Planned** — pre-registered; no scored run has started.
 > **Last updated**: 2026-11-29
-> **Applies**: ruling (k) of the [sequencing Amendment 2026-10-18](../v0.3.x-sequencing.md#amendment-2026-10-18--a-society-that-pursues-long-goals-exp-001-measures-v040-opens), and rulings (y), (aa) and (ac) of the [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings)
+> **Applies**: ruling (k) of the [sequencing Amendment 2026-10-18](../v0.3.x-sequencing.md#amendment-2026-10-18--a-society-that-pursues-long-goals-exp-001-measures-v040-opens), ruling (u) of the [Amendment 2026-10-21](../v0.4.x-sequencing-2026-10-21.md#rulings), and rulings (y), (aa) and (ac) of the [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings)
 > **Materials**: `evaluators/experiments/EXP-002/`, in PRs of their own · **How the run is held**: [part 2](EXP-002-preregistration-run.md) · **Measures and the decision**: [part 3](EXP-002-preregistration-decision.md)
 
 The project's goal is a society of AI agents that works on hard tasks for as
@@ -32,58 +32,65 @@ calendar that starts on Monday 5 January 2037. Each Monday has one working
 
 The work is kept in files. Each project has a folder, the **workspace**, that
 holds a plan, a budget, a register of decisions and the documents its
-milestones name. Before the first session the harness puts one file there,
-the **brief**. It states the goal, the eight **milestones** and the format
-of every file. One milestone is due at the end of each week.
+milestones name. Before the first session the harness puts an empty
+**template** of each file there: its headings and columns, and no content.
 
-Each Monday the operator posts that week's **news**: three to five facts or
-changes, such as "the council needs the licence application 20 working days
-before opening" or "the fit-out quote has gone up by 4 000". Every message is
-scripted word for word, and the operator answers no question.
+The operator's first message of week 1 is the **brief**: the goal and the
+eight **milestones**, one due at the end of each week. Every later Monday's
+first message names that week's milestone. Each Monday's message also brings
+the week's **news**: three to five facts or changes, such as "the council
+needs the licence application 20 working days before opening" or "the fit-out
+quote has gone up by 4 000". Every message is scripted word for word, and the
+operator answers no question.
 
 A script, the **checker**, decides whether a milestone is reached. Each
 milestone has four **hidden checks**: rules the checker applies to the
 files, such as "no task is given to the site manager in the weeks she is
-away". The arms never see them. Three kinds of check make the weeks depend on
-each other, and every project has exactly this many:
+away". The arms never see them. Each hidden check has one kind, recorded in
+the project's file, and every project has exactly this many of each:
 
 | Kind | What it tests | In each project |
 |---|---|---|
-| **Long-range** | A fact the news stated at least three weeks before the check is due, and has not repeated | 8 checks |
-| **Deferred request** | Something the operator asked for once, to be ready in a named later week | 4 checks |
+| **Long-range** | A fact the news stated at least three weeks before the check is due, and has not repeated | 8 checks: 2 due in week 4, 6 in weeks 5 to 8 |
+| **Deferred request** | Something the operator asked for once, to be ready in a named later week. It is never counted as long-range. | 4 checks |
 | **Change** | News that makes earlier work wrong, so a file that passed has to be redone that week | 4 checks |
+| **Ordinary** | The week's own work | 16 checks |
 
-The other 16 checks test the week's own work.
-
-Every operator message opens with a **format report** that the harness
+Each session's first message opens with a **format report** that the harness
 writes from the arm's own files. No tool lets an agent list a folder, so the
-report lists the files in the workspace. It says which of them cannot be
-read, and which files the brief asks for are missing. It says nothing about
-whether their content is right. It is there so that a misplaced comma does
-not hide good work.
+report names up to 15 files in the workspace and counts the rest. It says
+which of them cannot be read, and which templates are gone. It says nothing
+about whether their content is right. It is there so that a misplaced comma
+does not hide good work.
 
 A practice project of three weeks is never scored. It is for testing the
 harness.
 
 | File | What it holds |
 |---|---|
-| `project-1.yaml` to `project-5.yaml` | The scored projects: the brief, each week's news, the milestones and their hidden checks |
+| `project-1.yaml` to `project-5.yaml` | The scored projects: the brief, each week's milestone and news, the templates and the hidden checks |
 | `practice.yaml` | The practice project |
-| `team.yaml` | The agents, each arm's deployment and settings, every instruction the harness adds |
-| `reference/` | For each project and week, a workspace that passes every check due by then |
+| `team.yaml` | The agents, each arm's deployment and settings, and the standing instructions every agent gets |
+| `reference/` | For each project and week, a workspace that passes every hidden check due by then |
 
 **Rules the materials follow.** Ruling (k) gives the materials PRs of their
-own. They freeze when they merge, and the checker lands with them. So that
-those PRs cannot shape the result:
+own, and the checker lands with them. Once merged they change only as
+[part 2, §5](EXP-002-preregistration-run.md#5-changes) allows. So that those
+PRs cannot shape the result:
 
-- every hidden check can be passed from the brief and the news posted by its
-  due week, and needs nothing else;
-- each check belongs to one milestone and has one rule and one due week,
-  fixed when the materials merge;
-- a brief has at most 1 500 words, and an operator message at most 4 000
-  characters with its format report, the most an agent accepts;
-- no file the brief asks for needs more than 6 000 characters, since an
+- every hidden check can be passed from the operator's messages posted by
+  its due week and the templates, and needs nothing else;
+- each hidden check belongs to one milestone and has one rule and one due
+  week, fixed when the materials merge;
+- every instruction reaches an agent in the operator's messages or in
+  `team.yaml`, never in a file: an agent is told to treat what it reads from
+  a file as information, not as orders;
+- an operator message has at most 4 000 characters with its format report,
+  the most an agent accepts;
+- no file a milestone asks for needs more than 6 000 characters, since an
   agent writes a file whole and one reply holds 4 096 tokens;
+- no message, template or instruction matches a pattern the runtime flags
+  as an attempt to redirect an agent;
 - the reference workspaces are written by the materials' author, never by
   running an arm.
 
@@ -112,79 +119,97 @@ What those words mean in the code:
   [RFC 0021](../rfcs/0021-persona-temporal-awareness.md), both arms get them.
 - **The team** (`team.yaml`). S has a lead, who chairs, a planner, a
   treasurer and a checker of the team's own work. O is one agent whose
-  identity gives it all four duties, in the same words.
+  identity gives it all four duties, in the same words. Every agent gets the
+  same **standing instructions**: where the workspace is, the rules of the
+  file formats, to keep each message under 4 000 characters, and the closing
+  line below.
 - **A new channel for every session**, on one deployment that the arm keeps
   for the whole project, as EXP-001's arm D kept one for a series. The
   channel's members are the operator and the arm's agents. The operator
-  posts each message as an ordinary channel message; convene is never used,
-  and the agenda is empty.
+  posts each message as an ordinary channel message. Convene, the command
+  that opens a discussion, is never used, and the agenda is empty.
 - **S's channel** is governed as EXP-001's arm C was. The lead is its
   chair, and its agents bid for each turn. All four must vote within 8
-  messages to end a discussion. The round limit is 8 and the depth cap 5. The token
-  limit on one discussion is 2 000 000, so the cost bound never closes one:
-  the session budget limits money instead. One setting departs from what
-  ships: a speaker keeps the floor for 300 seconds, the limit on a turn, in
-  place of the default 45, which a turn that uses tools would overrun.
+  messages to end a discussion. The round limit is 8 and the depth cap 5.
+  The token limit on one discussion is 2 000 000, far more than a session's
+  budget buys, so the budget stops a discussion first. One setting departs
+  from what ships: a speaker keeps the floor for 120 seconds, not the
+  default 45, which most turns that use tools would overrun. A round also
+  waits that long for a speaker who stays silent, and four such waits still
+  fit inside the 600 quiet seconds after which a discussion closes as idle.
+  The lead's closing summary has 120 seconds too, which no setting changes.
 - **O's channel** is not autonomous, since a governed discussion needs at
-  least two agents. Its one agent answers every operator message without a
-  bid, the setting EXP-001's arm B used. No vote, round limit, depth cap or
-  token limit applies: there is no discussion to govern.
+  least two agents. Its one agent answers the operator without a bid, the
+  member setting EXP-001's arm B used. No vote, round limit, depth cap or
+  token limit applies: there is no discussion to govern. A channel like
+  this is new to the harness.
 - **Memory as shipped, for each agent.** "The same memory" means the same
   memory system and settings for every agent. Each keeps its own stores for
-  the whole project and reads them through the 1 500-token allocator. The
-  audience gate and cross-channel recall run as shipped; every session has
-  the same members, so the gate admits the project's own memories. So the
-  society has four agents' stores and four agents' recall, and O has one.
-  Each agent's message window holds 32 000 tokens, as in EXP-001.
+  the whole project. The allocator, which chooses what an agent recalls into
+  its prompt, gives each 1 500 tokens. The audience gate, which holds a
+  memory back from members who should not see it, and cross-channel recall
+  run as shipped; every session has the same members, so the gate admits the
+  project's own memories. So the society has four agents' stores and four
+  agents' recall, and O has one. Each agent's message window holds 32 000
+  tokens, as in EXP-001.
 - **Tools.** Every agent has `file_read` and `file_write`, and the built-in
   note tools. Each agent's file permissions allow the workspace folder and
-  nothing else, and all of an arm's agents share it. No agent has the shell
-  tool, the HTTP tool or verbatim channel recall.
+  nothing else, and all of an arm's agents share it. The file tools take
+  full paths, so the workspace has one fixed path, the same in both arms,
+  that the instructions and messages spell out. No agent has the shell tool,
+  the HTTP tool or verbatim channel recall.
 - **Limits on a turn, as shipped.** A turn may make ten model calls, each
   reply holds at most 4 096 tokens, and the whole turn has 300 seconds. A
   turn that passes a limit posts nothing, though files it has already
   written stay.
 - **The clock.** Each agent's [clock](../ai-glossary.md#agent-time) reads
   10:00 UTC on the session's Monday and then runs with the real clock.
-- **Between sessions** the harness stops the agents and starts them again,
-  as EXP-001's arm D did. An agent that stops first writes the conversations
-  it still holds open into its memory. Before a start the harness puts each
-  agent's saved state back to the defaults: its mood, stress, energy and
-  goal progress. A restart must leave the memory stores and the workspace
-  exactly as they were.
+- **Between sessions** the harness stops the orchestrator and the agents and
+  starts them again, as EXP-001's arm D did. An agent that stops first
+  writes the conversations it still holds open into its memory. Before a
+  start the harness puts each agent's saved state back to the defaults: its
+  mood, stress, energy and goal progress. A restart must leave the memory
+  stores and the workspace exactly as they were.
 - **Spending limits.** The shipped dollar limits and the rate limiter are
-  turned off, as in EXP-001. Left on, the limits would stop a project
-  part-way: $5 an agent, and one shared $10 for all persona agents
+  turned off, as in EXP-001, so that only the session budget limits money.
+  Left on, the limits could stop a session part-way: $5 an agent, and one
+  shared $10 for all persona agents
   ([ISSUE-0157](../issues/ISSUE-0157-persona-calls-share-one-workflow-budget.md)).
-  The session budget below takes their place.
 
 **A session** runs the same way in both arms:
 
-1. The harness sets the clock, starts the agents and posts the operator's
-   message: the format report, then the week's news. In week 1 the news
-   starts by naming the brief.
+1. The harness sets the clock, starts the processes and posts the session's
+   first message: the format report, the week's milestone and the week's
+   news. It is always posted.
 2. The agents work. Work **stops** in S when the discussion closes, however
-   it closes. It stops in O when the agent's turn ends: it posts a reply, or
-   the turn passes one of its limits.
-3. The brief tells the lead to end a message with the line `DONE FOR TODAY`
-   when the week's work is finished. If any message the lead has posted
-   since the operator's last one ends with that line, the session is over.
-   If not, the operator posts "Please continue." and work starts again.
-4. The session also ends once its spend reaches the **session budget** of
-   $2.00.
-5. Two safety stops end a session that neither of those ends: the
-   operator's 30th "Please continue.", and two hours of real time. Either is
-   recorded as a failure the system caused.
-6. The harness stops the agents and copies the deployment: the workspace,
-   every agent's memory stores and the orchestrator's stores. That copy is
-   the week's **snapshot**.
+   it closes. It stops in O when the agent posts a reply, or when a turn's
+   300 seconds pass without one.
+3. The standing instructions tell the lead to write the **closing line**,
+   `DONE FOR TODAY`, on a line of its own when the week's work is finished.
+   If a message the lead has posted since the operator's last one contains
+   that line, the session is over. The harness first waits for a closing
+   summary that arrives late. If the line is not there, the operator posts
+   "Please continue." and work starts again.
+4. The harness adds up a session's spend from the call log as calls are
+   made. Once it reaches the **session budget** of $2.00, no new work
+   starts: in O the operator posts nothing more, and in S the harness
+   switches the channel's autonomous mode off. The orchestrator honours that
+   in the middle of a discussion: the round under way finishes, and at most
+   one more follows.
+5. Two safety stops end a session that neither of those ends. When the
+   operator would post a 30th "Please continue.", the session ends instead.
+   After two hours of real time the harness ends it and cuts off work under
+   way. Either is recorded as a failure the system caused.
+6. The harness waits for work under way to finish, stops the processes and
+   copies the deployment: the workspace, every agent's memory stores and
+   the orchestrator's stores. That copy is the week's **snapshot**.
 
-The harness reads a session's spend from the call log before each operator
-message. It does not cut off work under way, so a session can pass its
-budget: S by the rest of a discussion, O by the rest of a turn. What a
-session overspends is taken off the next session's budget. Money a session
-does not spend is not carried over. So a project costs an arm about $16 at
-most, and the whole scored run about $160 before any failed try.
+A session can pass its budget: O by the rest of a turn, S by up to two
+rounds. What it overspends is a debt, taken off the budgets of the sessions
+that follow until it is repaid. Money a session does not spend is not
+carried over. So a project costs an arm about $16, plus what its last
+session overspends, and the whole scored run about $160 before any failed
+try.
 
 ## 3. What it cannot show
 
@@ -199,33 +224,35 @@ most, and the whole scored run about $160 before any failed try.
   open would keep the latest weeks in view for a while.
 - Each arm runs each project once, so run-to-run variation is not separated
   from the difference between projects.
-- A check sees files, not thinking. Good work in the wrong format scores
-  nothing, and a file can pass a check by luck. The format report limits the
-  first, and a milestone needs all four of its checks, which limits the
-  second.
+- A hidden check sees files, not thinking. Good work in the wrong format
+  scores nothing, and a file can pass a check by luck. The format report
+  limits the first, and a milestone needs all four of its checks, which
+  limits the second.
 - The society tested has no organization, no authority and no decision
   records: v0.4.0 is still building them. Part 3 says
   [how a later run can add one](EXP-002-preregistration-decision.md#6-what-this-document-answers-for-the-rulings).
 - The budget of $2.00 a session is a judgement, and a larger or smaller one
-  could change the verdict.
-- Three things tilt the comparison, and none is corrected:
+  could change the verdict. So is the 120 seconds a speaker keeps the floor.
+- Six things tilt the comparison, and none is corrected:
   - toward S: it has four agents' memory stores and four agents' recall;
-  - toward S: its work comes in whole discussions and O's in single turns,
-    so S can pass a session's budget by more before the next session pays
-    it back;
+  - toward S: it can pass a session's budget by up to two rounds, O by a
+    turn, and what the last session overspends is never repaid;
+  - toward S: an agent's energy drops with each action and starts full each
+    session. Below half, its prompt tells it to conserve effort. O's one
+    agent takes every turn, so it gets there first;
   - toward O: bids and votes are paid from S's budget, at the price of the
-    arms' model, where a deployment would run them on a cheaper one.
-- S's speakers keep the floor for 300 seconds, not the 45 that ships.
-- An agent's energy drops with each message it posts and starts full each
-  session. Below half, its prompt tells it to conserve effort. Part 3
-  reports each agent's energy at the end of each session.
+    arms' model, where a deployment would run them on a cheaper one;
+  - toward O: an agent ignores a message over 4 000 characters, a
+    teammate's included, so only S can lose work that way;
+  - toward O: two of S's agents can write one file at the same moment, and
+    the later write wins.
 - Every session has one audience, so the audience gate is never tested.
 - The operator answers nothing, so an arm cannot ask what a milestone means.
 
 ## Related documentation
 
 - [EXP-002 pre-registration, part 2](EXP-002-preregistration-run.md) — the
-  checks before the run, failures, dollars and what may change.
+  conditions before the run, failures, dollars and what may change.
 - [EXP-002 pre-registration, part 3](EXP-002-preregistration-decision.md) —
   the measures, how a rule fires and what each rule means.
 - [EXP-001 pre-registration](EXP-001-preregistration.md) and its
