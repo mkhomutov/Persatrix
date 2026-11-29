@@ -17,7 +17,7 @@ of their own. So that those PRs cannot shape the result:
 - a milestone's line says what is due, and repeats no fact from the news;
 - every instruction reaches an agent in the operator's messages or in
   `team.yaml`, never in a file;
-- the scripted part of an operator message has at most 3 200 characters, so
+- the scripted part of an operator message has at most 3 100 characters, so
   that with its format report it stays under the 4 000 an agent accepts;
 - no file a milestone asks for needs more than 6 000 characters, since an
   agent writes a file whole and one reply holds 4 096 tokens;
@@ -28,7 +28,7 @@ of their own. So that those PRs cannot shape the result:
 
 **The harness** lands under `evaluators/` in its own reviewed PRs. It reuses
 EXP-001's harness where that fits: deployments as local processes, one kept
-across sessions as arm D kept its own, the call log, the price table and the
+across sessions as arm D kept its own, the call log, the pricing and the
 retry rules. Every choice those PRs make that these documents leave open is
 listed in the PR and frozen when it merges.
 
@@ -54,9 +54,8 @@ conditions hold:
 6. every model call is recorded with its arm, project, session, agent,
    purpose, time and token counts;
 7. once a session's spend has reached its budget, O gets no further
-   operator message, and S starts nothing beyond the round under way and
-   one forced turn of its lead; and no shipped spending limit refuses a
-   call;
+   operator message, and in S no message posted after the switch starts a
+   round; and no shipped spending limit refuses a call;
 8. a session ends by the closing line, the budget or a safety stop, and the
    harness records which;
 9. every agent's clock shows the session's date;
@@ -73,17 +72,22 @@ recorded. An arm finishes all eight sessions of a project before the other
 arm starts it.
 
 Every scored session happens within 14 days of the first. Inside those days
-the run may pause between two sessions and go on later. A pause is logged
-with its reason when it begins. Nothing is scored until the run has ended
-([part 3, §1](EXP-002-preregistration-decision.md#1-what-is-measured)). A
-running session still shows how it ended and what it spent, so a run that
-runs out of its 14 days after a pause is not repeated
-([part 3, §5](EXP-002-preregistration-decision.md#5-when-no-rule-fires)).
+the operator may pause the run between two sessions. A pause is a stop the
+operator orders. It is logged with its reason when it begins, and pauses add
+up to at most 72 hours.
+
+Nothing is scored until the run has ended
+([part 3, §1](EXP-002-preregistration-decision.md#1-what-is-measured)), but
+a running session still shows how it ended and what it spent. So a pause
+must never decide what happens to a run. A run paused for more than 72 hours
+in all is finished anyway, past its 14 days if need be, and the result names
+the [deviation](../methodology/process-glossary.md#deviation).
 
 ## 3. Tries and failures
 
 A **try** is one go at a session. The try that ends without a provider
-error is the one that stands.
+error is the one that stands. After a project starts again, only the tries
+of its last start stand.
 
 - **Provider errors.** An error from the model provider (a rate limit, a
   server error, a timeout) is retried up to three times: the harness puts
@@ -97,7 +101,9 @@ error is the one that stands.
   the arm's dollars nor toward a session budget.
 - **Failures the system causes.** Examples are a discussion that never
   closes, an agent that goes silent, a turn that passes a limit with no
-  provider error, or a file left unreadable. These are not retried. The
+  provider error, a file left unreadable, or a reply the provider refuses
+  on safety grounds, which the harness counts from the agents' logs. These
+  are not retried. The
   session ends by its own rules, a safety stop included, the snapshot is
   scored as it stands, and its cost counts. The harness detects these
   failures itself.
@@ -113,7 +119,8 @@ error is the one that stands.
   [part 3](EXP-002-preregistration-decision.md#7-reported-but-never-deciding)
   reports the verdict with it left out. The format report does reach the
   arms, so a fault in it is a harness fault.
-- **Time.** A run that cannot finish inside its 14 days is incomplete.
+- **Time.** A run that cannot finish inside its 14 days, with no more than
+  72 hours of pauses, is incomplete.
 
 ## 4. Dollars
 
@@ -154,17 +161,19 @@ did in practice. The result lists every such PR.
 
 From the first scored session on, nothing of the experiment changes: a
 problem found then is reported in the result, not fixed, and a departure is
-a [deviation](../methodology/process-glossary.md#deviation). Two harness
-PRs are the only exceptions, and neither may touch the arms, the materials
-or part 3:
+a [deviation](../methodology/process-glossary.md#deviation). Two kinds of
+PR are the only exceptions, and neither may touch the arms, the materials or
+part 3:
 
-- the fix for a harness fault (§3);
+- the fix for a harness fault (§3), in the harness or in the product code
+  one of §1's conditions rests on;
 - the fix between an incomplete run and its repeat
   ([part 3, §5](EXP-002-preregistration-decision.md#5-when-no-rule-fires)).
 
 A run that starts again, and a repeat, use the product at the commit the
-first scored session ran on. Only the harness differs. Other work on `main`
-goes on as usual and reaches neither.
+first scored session ran on, with such a fix alone applied on top when the
+fault was in the product. Other work on `main` goes on as usual and reaches
+neither.
 
 ## 6. From here to the result
 

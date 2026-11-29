@@ -119,8 +119,9 @@ from the amendment that ratifies the strategy review logging it.
   - *What it says to build.* No amendment scopes a new society feature until
     a strategy review has read the published transcripts and named why the
     society did not reach more, and an amendment has ratified what that
-    review orders. The review that logs the rule may be that review: what
-    rule 1 asks for is the reading, not a wait. A society feature is one
+    review orders. The review that logs the rule may be that review, and
+    the amendment that ratifies it may scope a society feature only if the
+    review has named why: what rule 1 asks for is the reading, not a wait. A society feature is one
     that only a channel of two or more agents uses: discussion governance,
     organizations, and authority and directives between agents. Work that
     one agent uses alone is not stopped: memory, tools, decision records,
@@ -159,16 +160,17 @@ cannot finish inside its 14 days
 (see [part 2](EXP-002-preregistration-run.md#3-tries-and-failures)). An
 incomplete run fires no rule. It is repeated once, whole, under these same
 documents and in a new 14 days. Nobody chooses whether: the repeat is part
-of this pre-registration. One case is not repeated: a run that ran out of
-its 14 days after a pause, since a pause is somebody's choice.
+of this pre-registration. A pause cannot make a run incomplete: a run
+paused for more than 72 hours is finished anyway
+([part 2, §2](EXP-002-preregistration-run.md#2-order)).
 
 Between a run and its repeat the only change is a harness PR that fixes
 what stopped the first
 ([part 2, §5](EXP-002-preregistration-run.md#5-changes)). If the cap stopped
 it, the repeat's cap is $600. The first run's snapshots are published with
 the repeat's result, not before, and scored then for the record. A second
-incomplete run, or one that is not repeated, is published and scored for
-the record too, and fires no rule.
+incomplete run is published and scored for the record too, and fires no
+rule.
 
 **Uninformative.** A complete run is uninformative in exactly two cases:
 
@@ -274,6 +276,8 @@ reached.
     the idle window of 600 quiet seconds, or left open by the budget's
     switch;
   - the turns that passed a limit, and which limit;
+  - the bids and memory summaries cut off at their size limit;
+  - the replies the provider refused;
   - each agent's energy at the end.
 - Every pause of the run, with the reason logged when it began.
 - How many of S's discussions the idle window closed after a silent turn

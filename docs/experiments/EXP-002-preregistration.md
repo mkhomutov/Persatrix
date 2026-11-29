@@ -11,7 +11,7 @@ a governed discussion did not beat one model call. Nothing has yet compared a
 society with one agent on a goal that takes weeks. EXP-002 does. It asks one
 question: **does a society keep going where one agent stalls?**
 
-Ruling (k) set its shape: the society against one agent given the same
+Ruling (k) and its amendment's table set its shape: the society against one agent given the same
 memory, tools and budget, on one goal that takes weeks, with milestones fixed
 in advance. This document fixes the goal and the two setups (the
 [arms](../methodology/process-glossary.md#arm)).
@@ -58,11 +58,11 @@ the project's file, and every project has exactly this many of each:
 
 Each session's first message opens with a **format report** that the harness
 writes from the arm's own files. No tool lets an agent list a folder, so the
-report names the files in the workspace: the templates first, then the rest
-in name order. It has at most 800 characters, cuts a name at 40 and counts
-the files it leaves out. It says which files cannot be read, and which
-templates are gone. It says nothing about whether their content is right. It
-is there so that a misplaced comma does not hide good work.
+report names the files in the workspace. It lists first the files that
+cannot be read and the templates that are gone, then the rest in name order.
+It has at most 800 characters, cuts a name at 40 and counts the files it
+leaves out. It says nothing about whether a file's content is right. It is
+there so that a misplaced comma does not hide good work.
 
 A practice project of three weeks is never scored. It is for testing the
 harness.
@@ -74,8 +74,8 @@ harness.
 | `team.yaml` | The agents, each arm's deployment and settings, and the standing instructions every agent gets |
 | `reference/` | For each project and week, a workspace that passes every hidden check due by then |
 
-Ruling (k) gives the materials PRs of their own, and the checker lands with
-them. The rules they follow, so that those PRs cannot shape the result, are
+The amendment's table gives the materials PRs of their own, and the checker
+lands with them. The rules they follow, so that those PRs cannot shape the result, are
 in [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run).
 
 ## 2. The arms
@@ -90,13 +90,16 @@ memory and tools, the workspace, the operator's messages and the budget.
 
 What those words mean in the code:
 
-- **One model.** Every call in both arms uses `claude-sonnet-5-5`,
-  [salience bids](../ai-glossary.md#salience-bid) and memory summaries
-  included: the `quality`, `fast` and `summarizer` aliases all point at it.
-  Each alias carries the settings the product's Anthropic demo gives its
-  `quality` alias: effort `low`, and prompt caching on. EXP-001 ran on
-  `claude-sonnet-4-6`, an older model at other prices, so the two
-  experiments' dollars do not compare.
+- **One model.** Every call in both arms uses `claude-sonnet-5-5`: the
+  `quality`, `fast` and `summarizer` aliases all point at it. The `quality`
+  alias does an agent's own turns. It carries the settings the product's
+  Anthropic demo gives it: effort `low`, and prompt caching on. The `fast`
+  and `summarizer` aliases do the
+  [salience bids](../ai-glossary.md#salience-bid) and the memory summaries.
+  They run with thinking off and no caching: the demo runs those calls on a
+  model that does not think, and their size limits assume it, since a bid
+  has 128 tokens. EXP-001 ran on `claude-sonnet-4-6`, an older model at
+  other prices, so the two experiments' dollars do not compare.
 - **One build.** Both arms run `main` at the commit the last practice run
   passed on. Nothing that build leaves off by default is switched on, apart
   from what this list names. So S is the society as it ships at that commit.
@@ -174,32 +177,33 @@ What those words mean in the code:
 3. The standing instructions tell the lead to write the **closing line**,
    `DONE FOR TODAY`, on a line of its own when the week's work is finished.
    If a message the lead has posted since the operator's last one contains
-   that line, the session is over. The harness first waits for a closing
-   summary that arrives late, up to 300 seconds after it was asked for. If
-   the line is not there, the operator posts "Please continue." and work
-   starts again.
+   that line, the session is over. So that a closing summary that arrives
+   late is read, the harness first waits until no agent has a turn running
+   or queued, at most 600 seconds. If the line is not there, the operator
+   posts "Please continue." and work starts again.
 4. The harness adds up a session's spend from the call log as calls are
    made. Once it reaches the **session budget** of $2.00, no new work is
    asked for. In O the operator posts nothing more. In S the harness
    switches the channel's autonomous mode off and makes its agents
-   observers, as EXP-001's memo turn did: the round under way finishes, the
-   lead may get one forced turn, and nothing else starts.
+   observers, the two settings EXP-001's memo turn used. The round under way
+   and any round already queued finish, and no message posted after the
+   switch starts one.
 5. Two safety stops end a session that neither of those ends. When the
    operator would post a 30th "Please continue.", the session ends instead.
    After two hours of real time the harness ends it and cuts off work under
    way. Either is recorded as a failure the system caused.
-6. The harness lets work under way finish, which takes at most 300 seconds
-   from when the last turn was asked for. It then stops the processes and
-   copies the deployment: the workspace, every agent's memory stores and
-   the orchestrator's stores. That copy is the week's **snapshot**.
+6. The harness waits until no agent has a turn running or queued, at most
+   600 seconds. It then stops the processes and copies the deployment: the
+   workspace, every agent's memory stores and the orchestrator's stores.
+   That copy is the week's **snapshot**.
 
-A session can pass its budget: O by the rest of a turn, S by the rest of a
-round and one turn of the lead. What it overspends is a debt, taken off the
+A session can pass its budget: O by the rest of a turn, S by the rounds
+under way or queued at the switch. What it overspends is a debt, taken off the
 budgets of the sessions that follow until it is repaid. A session that
 starts with no budget left still gets its first message and the smallest
 piece of work. In O that is one turn. In S it is one round: the harness
 switches autonomous mode off before it posts, and makes the agents
-observers once that round ends. Money a session does not spend is not
+observers once that round's first turn is under way. Money a session does not spend is not
 carried over. So a project costs an arm about $16, plus any debt left after
 week 8, and the whole scored run about $160 before any failed try.
 
@@ -229,12 +233,13 @@ week 8, and the whole scored run about $160 before any failed try.
 - The budget of $2.00 a session is a judgement, and a larger or smaller one
   could change the verdict. So are the 120 seconds a speaker keeps the floor
   and effort `low`, the demo's setting.
-- The model thinks before some replies. That thinking is billed as output
-  and counts toward a reply's 4 096 tokens. Both arms run the same setting.
+- The model thinks before some of an agent's own replies. That thinking is
+  billed as output and counts toward a reply's 4 096 tokens. Both arms run
+  the same setting.
 - Seven things tilt the comparison, and none is corrected:
   - toward S: it has four agents' memory stores and four agents' recall;
-  - toward S: it can pass a session's budget by a round and a turn, and O
-    by a turn. With no budget left it still gets a round, and O a turn. Debt
+  - toward S: it can pass a session's budget by a round or more, and O by
+    a turn. With no budget left it still gets a round, and O a turn. Debt
     left after week 8 is never repaid;
   - toward S: an agent's energy drops with each action and starts full each
     session. Below half, its prompt tells it to conserve effort. O's one
