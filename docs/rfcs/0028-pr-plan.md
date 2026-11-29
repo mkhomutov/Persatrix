@@ -8,10 +8,10 @@
 **Merge strategy**: Squash merge per [BRANCHING.md](../BRANCHING.md)
 **Spawned from**: row R1 of the [v0.4.0 plan](../v0.4.0-plan.md#progress); its rows B1–B3 and the cuttable D1 are this plan's four phases
 
-> **Resumed in part** by the
+> **Resumed** by the
 > [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings),
-> after the pause of 2026-11-07: Phase 1 (row B1) may go on; Phases 2, 2a
-> and 3 (B2, B3, D1) wait until EXP-002's pre-registration merges
+> after the pause of 2026-11-07: Phase 1 (row B1) went on first; Phases 2, 2a
+> and 3 (B2, B3, D1) may start now that EXP-002's pre-registration has merged
 > ([why](../v0.4.0-plan.md#resumed-in-a-changed-order)).
 
 > Sizes are calibrated (1.7× naive, the v0.1 factor). Every PR stays under 500

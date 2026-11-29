@@ -8,8 +8,10 @@
 > **Last reviewed**: 2026-11-28 at `9ec80213` — the
 > [review held after EXP-001's result](project-strategy-review-2026-11-28.md),
 > ratified by the [Amendment 2026-11-29](v0.4.x-sequencing-2026-11-29.md#rulings).
-> **Next review**: the first after EXP-002's pre-registration merges, or
-> 2027-01-23, whichever comes first — see [§10](#10-review-cadence-and-log).
+> **Next review**: due now that EXP-002's
+> [pre-registration](experiments/EXP-002-preregistration.md) has merged
+> ([#1154](https://github.com/mkhomutov/Persatrix/pull/1154)), and by
+> 2027-01-23 at the latest — see [§10](#10-review-cadence-and-log).
 > That amendment ended the v0.4.0 pause of 2026-11-07
 > ([v0.4.0 plan](v0.4.0-plan.md#resumed-in-a-changed-order)), so this
 > document's rewrite around the goal no longer waits.

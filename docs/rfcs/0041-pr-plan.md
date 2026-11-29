@@ -2,14 +2,15 @@
 
 > Owning RFC: [0041-typed-event-taxonomy-lifecycle-callbacks.md](0041-typed-event-taxonomy-lifecycle-callbacks.md) · Target: **v0.4.0**, as the cuttable row D4 of the [v0.4.0 plan](../v0.4.0-plan.md#progress). Reciprocal gate: [RFC 0044 PR 4b](0044-pr-plan.md) consumes the typed events PR 7 emits.
 
-> **Waits for EXP-002's pre-registration**, by the
-> [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings).
-> The v0.4.0 pause of 2026-11-07 has ended, but a row that had not started,
-> as D4 had not, starts only after that document merges. No PR from this
-> plan starts or merges before then, and the drafts
+> **Waits for row R3 only**, now that EXP-002's pre-registration has
+> merged. The
+> [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings) held
+> every row that had not started, D4 among them, until that document merged.
+> D4 still follows row R3, which accepts RFC 0041, so no PR from this plan
+> starts before then, and the drafts
 > [#754](https://github.com/mkhomutov/Persatrix/pull/754) and
 > [#755](https://github.com/mkhomutov/Persatrix/pull/755) wait with it
-> ([why](../v0.4.0-plan.md#resumed-in-a-changed-order)). The
+> ([the order](../v0.4.0-plan.md#implementation-prs)). The
 > size table below predates the 700-line warning
 > ([ISSUE-0288](../issues/ISSUE-0288-plans-and-the-sequencing-record-still-say-500-lines.md)).
 
