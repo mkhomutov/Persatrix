@@ -2,11 +2,31 @@
 
 > **Status**: 📋 **Planned** — pre-registered; no scored run has started.
 > **Last updated**: 2026-11-29
-> **Part of**: the [EXP-002 pre-registration](EXP-002-preregistration.md), which covers the goal and the arms. This part covers what must be shown before the scored run, the order, failures, dollars, and what may still change. [Part 3](EXP-002-preregistration-decision.md) covers the measures and the decision.
+> **Part of**: the [EXP-002 pre-registration](EXP-002-preregistration.md), which covers the goal and the arms. This part covers the rules the materials follow, what must be shown before the scored run, the order, failures, dollars, and what may still change. [Part 3](EXP-002-preregistration-decision.md) covers the measures and the decision.
 
 ## 1. Before the scored run
 
-The harness lands under `evaluators/` in its own reviewed PRs. It reuses
+**Rules the materials follow.** The materials and the checker merge in PRs
+of their own. So that those PRs cannot shape the result:
+
+- every hidden check can be passed from the operator's messages posted by
+  its due week, the templates and the standing instructions, and needs
+  nothing else;
+- each hidden check belongs to one milestone and has one kind, one rule and
+  one due week, fixed when the materials merge;
+- a milestone's line says what is due, and repeats no fact from the news;
+- every instruction reaches an agent in the operator's messages or in
+  `team.yaml`, never in a file;
+- the scripted part of an operator message has at most 3 200 characters, so
+  that with its format report it stays under the 4 000 an agent accepts;
+- no file a milestone asks for needs more than 6 000 characters, since an
+  agent writes a file whole and one reply holds 4 096 tokens;
+- no message, template or instruction matches a pattern the runtime flags
+  as an attempt to redirect an agent;
+- the reference workspaces are written by the materials' author, never by
+  running an arm.
+
+**The harness** lands under `evaluators/` in its own reviewed PRs. It reuses
 EXP-001's harness where that fits: deployments as local processes, one kept
 across sessions as arm D kept its own, the call log, the price table and the
 retry rules. Every choice those PRs make that these documents leave open is
@@ -28,14 +48,15 @@ conditions hold:
 4. a restart between sessions leaves the memory stores and the workspace
    exactly as they were, and so does putting a snapshot back;
 5. both arms get the operator's scripted messages word for word, none over
-   4 000 characters, and the format report comes with a session's first
-   message only and says only which files exist, which cannot be read and
-   which templates are gone;
+   4 000 characters with its report, and the format report comes with a
+   session's first message only and says only which files exist, which
+   cannot be read and which templates are gone;
 6. every model call is recorded with its arm, project, session, agent,
    purpose, time and token counts;
 7. once a session's spend has reached its budget, O gets no further
-   operator message and S starts at most one more round, and no shipped
-   spending limit refuses a call;
+   operator message, and S starts nothing beyond the round under way and
+   one forced turn of its lead; and no shipped spending limit refuses a
+   call;
 8. a session ends by the closing line, the budget or a safety stop, and the
    harness records which;
 9. every agent's clock shows the session's date;
@@ -54,14 +75,19 @@ arm starts it.
 Every scored session happens within 14 days of the first. Inside those days
 the run may pause between two sessions and go on later. A pause is logged
 with its reason when it begins. Nothing is scored until the run has ended
-([part 3, §1](EXP-002-preregistration-decision.md#1-what-is-measured)), so
-nobody who pauses the run knows how either arm stands.
+([part 3, §1](EXP-002-preregistration-decision.md#1-what-is-measured)). A
+running session still shows how it ended and what it spent, so a run that
+runs out of its 14 days after a pause is not repeated
+([part 3, §5](EXP-002-preregistration-decision.md#5-when-no-rule-fires)).
 
-## 3. Attempts and failures
+## 3. Tries and failures
+
+A **try** is one go at a session. The try that ends without a provider
+error is the one that stands.
 
 - **Provider errors.** An error from the model provider (a rate limit, a
   server error, a timeout) is retried up to three times: the harness puts
-  back the snapshot taken before the session and holds the session again.
+  back the snapshot taken before the session and tries the session again.
   The harness reads provider errors from the runtime's own records, so a
   turn the provider failed is a provider error whatever limit it then
   passed. If the session still fails, that arm's project starts again from
@@ -78,9 +104,9 @@ nobody who pauses the run knows how either arm stands.
 - **Harness faults.** A harness fault is one of §1's ten conditions found
   to fail during the scored run, or an error in the harness's own code that
   stops a session. The run then stops, the fix goes through a reviewed PR,
-  and every scored output so far is discarded unscored. The discarded
-  outputs are published later with the result, and the 14 days start again.
-  A third harness fault ends the run as incomplete.
+  and everything the scored run has produced so far is set aside unscored
+  and published later with the result. The run starts again from project 1,
+  and so do the 14 days. A third harness fault ends the run as incomplete.
 - **A wrong hidden check**, or a fault in how the checker reads one, is not
   a harness fault, since no hidden check reaches an arm and none is applied
   before the run ends. It stays as merged, the result names it, and
@@ -100,10 +126,11 @@ even if list prices change:
 
 Every call counts at these prices, toward the session budget and in the
 figures, salience bids and memory summaries included. An arm's **dollars per
-project** are everything the eight sessions that stand spent.
+project** are everything the eight tries that stand spent.
 
 **Spend cap.** The scored run stops at $300 of real spend: every scored try
-counts, failed or discarded or not. A run stopped by its cap is incomplete.
+counts, whether it failed, was set aside or stands. A run stopped by its cap
+is incomplete.
 
 ## 5. Changes
 
@@ -114,7 +141,7 @@ through a strategy review and the amendment that ratifies it (see
 
 - the arms and their settings, the session budget among them;
 - the model and the price table;
-- the rules the materials follow
+- the rules the materials follow (§1), and what a project is
   ([part 1, §1](EXP-002-preregistration.md#1-the-goal));
 - everything in [part 3](EXP-002-preregistration-decision.md).
 
@@ -123,9 +150,19 @@ and the spend cap can change through a PR that says what changed and why.
 From the first practice run on, no such PR may rest on how well either arm
 did in practice. The result lists every such PR.
 
-From the first scored session on, nothing changes: a problem found then is
-reported in the result, not fixed, and a departure is a
-[deviation](../methodology/process-glossary.md#deviation).
+From the first scored session on, nothing of the experiment changes: a
+problem found then is reported in the result, not fixed, and a departure is
+a [deviation](../methodology/process-glossary.md#deviation). Two harness
+PRs are the only exceptions, and neither may touch the arms, the materials
+or part 3:
+
+- the fix for a harness fault (§3);
+- the fix between an incomplete run and its repeat
+  ([part 3, §5](EXP-002-preregistration-decision.md#5-when-no-rule-fires)).
+
+A run that starts again, and a repeat, use the product at the commit the
+first scored session ran on. Only the harness differs. Other work on `main`
+goes on as usual and reaches neither.
 
 ## 6. From here to the result
 
@@ -141,7 +178,7 @@ reported in the result, not fixed, and a departure is a
    last scored session. Every snapshot, transcript and call log is committed
    under `evaluators/experiments/EXP-002/runs/`. The result includes every
    figure part 3 names, the rule that fired, every PR that changed these
-   documents, and any discarded outputs.
+   documents, and anything set aside.
 6. The first strategy review after the result logs the rule, and its
    amendment acts on it.
 

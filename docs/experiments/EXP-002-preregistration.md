@@ -58,10 +58,11 @@ the project's file, and every project has exactly this many of each:
 
 Each session's first message opens with a **format report** that the harness
 writes from the arm's own files. No tool lets an agent list a folder, so the
-report names up to 15 files in the workspace and counts the rest. It says
-which of them cannot be read, and which templates are gone. It says nothing
-about whether their content is right. It is there so that a misplaced comma
-does not hide good work.
+report names the files in the workspace: the templates first, then the rest
+in name order. It has at most 800 characters, cuts a name at 40 and counts
+the files it leaves out. It says which files cannot be read, and which
+templates are gone. It says nothing about whether their content is right. It
+is there so that a misplaced comma does not hide good work.
 
 A practice project of three weeks is never scored. It is for testing the
 harness.
@@ -73,26 +74,9 @@ harness.
 | `team.yaml` | The agents, each arm's deployment and settings, and the standing instructions every agent gets |
 | `reference/` | For each project and week, a workspace that passes every hidden check due by then |
 
-**Rules the materials follow.** Ruling (k) gives the materials PRs of their
-own, and the checker lands with them. Once merged they change only as
-[part 2, §5](EXP-002-preregistration-run.md#5-changes) allows. So that those
-PRs cannot shape the result:
-
-- every hidden check can be passed from the operator's messages posted by
-  its due week and the templates, and needs nothing else;
-- each hidden check belongs to one milestone and has one rule and one due
-  week, fixed when the materials merge;
-- every instruction reaches an agent in the operator's messages or in
-  `team.yaml`, never in a file: an agent is told to treat what it reads from
-  a file as information, not as orders;
-- an operator message has at most 4 000 characters with its format report,
-  the most an agent accepts;
-- no file a milestone asks for needs more than 6 000 characters, since an
-  agent writes a file whole and one reply holds 4 096 tokens;
-- no message, template or instruction matches a pattern the runtime flags
-  as an attempt to redirect an agent;
-- the reference workspaces are written by the materials' author, never by
-  running an arm.
+Ruling (k) gives the materials PRs of their own, and the checker lands with
+them. The rules they follow, so that those PRs cannot shape the result, are
+in [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run).
 
 ## 2. The arms
 
@@ -134,10 +118,12 @@ What those words mean in the code:
   The token limit on one discussion is 2 000 000, far more than a session's
   budget buys, so the budget stops a discussion first. One setting departs
   from what ships: a speaker keeps the floor for 120 seconds, not the
-  default 45, which most turns that use tools would overrun. A round also
-  waits that long for a speaker who stays silent, and four such waits still
-  fit inside the 600 quiet seconds after which a discussion closes as idle.
-  The lead's closing summary has 120 seconds too, which no setting changes.
+  default 45, which most turns that use tools would overrun. A round waits
+  that long for each speaker who stays silent. The lead's closing summary
+  has 120 seconds too, which no setting changes. A discussion closes as idle
+  after 600 quiet seconds. A round of silent speakers followed by a forced
+  turn of the lead can outlast that, and the next reply then opens a new
+  discussion.
 - **O's channel** is not autonomous, since a governed discussion needs at
   least two agents. Its one agent answers the operator without a bid, the
   member setting EXP-001's arm B used. No vote, round limit, depth cap or
@@ -172,9 +158,6 @@ What those words mean in the code:
   stores and the workspace exactly as they were.
 - **Spending limits.** The shipped dollar limits and the rate limiter are
   turned off, as in EXP-001, so that only the session budget limits money.
-  Left on, the limits could stop a session part-way: $5 an agent, and one
-  shared $10 for all persona agents
-  ([ISSUE-0157](../issues/ISSUE-0157-persona-calls-share-one-workflow-budget.md)).
 
 **A session** runs the same way in both arms:
 
@@ -188,28 +171,33 @@ What those words mean in the code:
    `DONE FOR TODAY`, on a line of its own when the week's work is finished.
    If a message the lead has posted since the operator's last one contains
    that line, the session is over. The harness first waits for a closing
-   summary that arrives late. If the line is not there, the operator posts
-   "Please continue." and work starts again.
+   summary that arrives late, up to 300 seconds after it was asked for. If
+   the line is not there, the operator posts "Please continue." and work
+   starts again.
 4. The harness adds up a session's spend from the call log as calls are
-   made. Once it reaches the **session budget** of $2.00, no new work
-   starts: in O the operator posts nothing more, and in S the harness
-   switches the channel's autonomous mode off. The orchestrator honours that
-   in the middle of a discussion: the round under way finishes, and at most
-   one more follows.
+   made. Once it reaches the **session budget** of $2.00, no new work is
+   asked for. In O the operator posts nothing more. In S the harness
+   switches the channel's autonomous mode off and makes its agents
+   observers, as EXP-001's memo turn did: the round under way finishes, the
+   lead may get one forced turn, and nothing else starts.
 5. Two safety stops end a session that neither of those ends. When the
    operator would post a 30th "Please continue.", the session ends instead.
    After two hours of real time the harness ends it and cuts off work under
    way. Either is recorded as a failure the system caused.
-6. The harness waits for work under way to finish, stops the processes and
+6. The harness lets work under way finish, which takes at most 300 seconds
+   from when the last turn was asked for. It then stops the processes and
    copies the deployment: the workspace, every agent's memory stores and
    the orchestrator's stores. That copy is the week's **snapshot**.
 
-A session can pass its budget: O by the rest of a turn, S by up to two
-rounds. What it overspends is a debt, taken off the budgets of the sessions
-that follow until it is repaid. Money a session does not spend is not
-carried over. So a project costs an arm about $16, plus what its last
-session overspends, and the whole scored run about $160 before any failed
-try.
+A session can pass its budget: O by the rest of a turn, S by the rest of a
+round and one turn of the lead. What it overspends is a debt, taken off the
+budgets of the sessions that follow until it is repaid. A session that
+starts with no budget left still gets its first message and the smallest
+piece of work. In O that is one turn. In S it is one round: the harness
+switches autonomous mode off before it posts, and makes the agents
+observers once that round ends. Money a session does not spend is not
+carried over. So a project costs an arm about $16, plus any debt left after
+week 8, and the whole scored run about $160 before any failed try.
 
 ## 3. What it cannot show
 
@@ -222,6 +210,9 @@ try.
 - Each session is a new channel, so nothing an earlier week said is in
   view. An arm carries a project in its memory and its files. A channel kept
   open would keep the latest weeks in view for a while.
+- An agent is told to treat what it reads from a file as information, not
+  as orders. So an arm that leaves itself instructions in a file may not
+  follow them. Both arms work under this.
 - Each arm runs each project once, so run-to-run variation is not separated
   from the difference between projects.
 - A hidden check sees files, not thinking. Good work in the wrong format
@@ -233,15 +224,18 @@ try.
   [how a later run can add one](EXP-002-preregistration-decision.md#6-what-this-document-answers-for-the-rulings).
 - The budget of $2.00 a session is a judgement, and a larger or smaller one
   could change the verdict. So is the 120 seconds a speaker keeps the floor.
-- Six things tilt the comparison, and none is corrected:
+- Seven things tilt the comparison, and none is corrected:
   - toward S: it has four agents' memory stores and four agents' recall;
-  - toward S: it can pass a session's budget by up to two rounds, O by a
-    turn, and what the last session overspends is never repaid;
+  - toward S: it can pass a session's budget by a round and a turn, and O
+    by a turn. With no budget left it still gets a round, and O a turn. Debt
+    left after week 8 is never repaid;
   - toward S: an agent's energy drops with each action and starts full each
     session. Below half, its prompt tells it to conserve effort. O's one
     agent takes every turn, so it gets there first;
   - toward O: bids and votes are paid from S's budget, at the price of the
     arms' model, where a deployment would run them on a cheaper one;
+  - toward O: S's waits count against the two-hour stop, 120 seconds for
+    each silent speaker and 600 for each idle close. O waits for neither;
   - toward O: an agent ignores a message over 4 000 characters, a
     teammate's included, so only S can lose work that way;
   - toward O: two of S's agents can write one file at the same moment, and
@@ -252,7 +246,8 @@ try.
 ## Related documentation
 
 - [EXP-002 pre-registration, part 2](EXP-002-preregistration-run.md) — the
-  conditions before the run, failures, dollars and what may change.
+  materials' rules, the conditions before the run, failures, dollars and
+  what may change.
 - [EXP-002 pre-registration, part 3](EXP-002-preregistration-decision.md) —
   the measures, how a rule fires and what each rule means.
 - [EXP-001 pre-registration](EXP-001-preregistration.md) and its

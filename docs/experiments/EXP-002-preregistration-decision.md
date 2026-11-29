@@ -13,7 +13,7 @@ checks already passed. Until then nobody reads a scored workspace, snapshot
 or transcript, and the harness detects failures itself. So nobody knows the
 tally while the run can still be paused or stopped.
 
-When a session was held again after a provider error, the snapshot of the
+When a session was tried again after a provider error, the snapshot of the
 try that stands is the one that counts. So for each arm, project, week and
 hidden check there is one answer, pass or fail. Everything below is counted
 from those answers.
@@ -89,10 +89,12 @@ that applies fires its rule:
 The society carries the burden of proof, as the discussion did in EXP-001.
 It is the larger system, and the only measurement so far went against it.
 
-**How this reads ruling (k).** These readings are fixed when these documents
-merge, before any run.
+**How this reads ruling (k) and its amendment's table.** The first three
+phrases below are from the EXP-002 row of the Amendment 2026-10-18's decision
+table, and the fourth is from ruling (k) itself. These readings are fixed
+when these documents merge, before any run.
 
-- **"One goal that takes weeks."** One kind of goal, held as five projects
+- **"One goal that takes weeks."** One kind of goal, run as five projects
   so that a difference can be told from chance. Each takes eight weeks of
   the story calendar.
 - **"Milestones reached per dollar."** Reported
@@ -104,7 +106,7 @@ merge, before any run.
   weeks. It explains a verdict and is too coarse to give one. So a rule
   fires on what an arm reaches on time, and no rule's wording claims more.
 - **"It gates no release."** No release waits for the run or its result, and
-  no work already scoped is held. Rule 1 holds only the scoping of new
+  no work already scoped is stopped. Rule 1 stops only the scoping of new
   society features, which is a choice of what to build next, as EXP-001's
   rule 1 was for its job.
 
@@ -117,11 +119,13 @@ from the amendment that ratifies the strategy review logging it.
   - *What it says to build.* No amendment scopes a new society feature until
     a strategy review has read the published transcripts and named why the
     society did not reach more, and an amendment has ratified what that
-    review orders. A society feature is one that only a channel of two or
-    more agents uses: discussion governance, organizations, and authority
-    and directives between agents. Work that one agent uses alone is not
-    held: memory, tools, decision records, security and the audience gate.
-    v0.4.0 is not held either: its scope was set before the result.
+    review orders. The review that logs the rule may be that review: what
+    rule 1 asks for is the reading, not a wait. A society feature is one
+    that only a channel of two or more agents uses: discussion governance,
+    organizations, and authority and directives between agents. Work that
+    one agent uses alone is not stopped: memory, tools, decision records,
+    security and the audience gate. v0.4.0 is not stopped either: its scope
+    was set before the result.
   - *What it says to claim.* The README gives the average project
     difference and its interval, and says they do not show the society
     reaching more. If O beats S, it says that.
@@ -152,19 +156,29 @@ claims nothing from EXP-002, and the order of work does not change.
 **Incomplete.** A run is incomplete when the spend cap stops it, when fewer
 than four projects survive, when the harness fails a third time, or when it
 cannot finish inside its 14 days
-(see [part 2](EXP-002-preregistration-run.md#3-attempts-and-failures)). An
-incomplete run fires no rule, and its snapshots are published unscored. It
-is held once more, whole, under these same documents and in a new 14 days.
-Nobody chooses whether: the repeat is part of this pre-registration. Between
-the two runs only a harness PR that fixes what stopped the first may merge.
-If the cap stopped it, the repeat's cap is $600. A second incomplete run is
-published as it is.
+(see [part 2](EXP-002-preregistration-run.md#3-tries-and-failures)). An
+incomplete run fires no rule. It is repeated once, whole, under these same
+documents and in a new 14 days. Nobody chooses whether: the repeat is part
+of this pre-registration. One case is not repeated: a run that ran out of
+its 14 days after a pause, since a pause is somebody's choice.
+
+Between a run and its repeat the only change is a harness PR that fixes
+what stopped the first
+([part 2, §5](EXP-002-preregistration-run.md#5-changes)). If the cap stopped
+it, the repeat's cap is $600. The first run's snapshots are published with
+the repeat's result, not before, and scored then for the record. A second
+incomplete run, or one that is not repeated, is published and scored for
+the record too, and fires no rule.
 
 **Uninformative.** A complete run is uninformative in exactly two cases:
 
 - too easy: O's average score over the projects compared is above 7, and O
   does not beat S;
 - too hard: both arms' average scores are below 1.
+
+The first case is lopsided on purpose. Near the top there is no room for S
+to show a clear lead, but there is room for it to fall behind, and rule 1
+then fires.
 
 An uninformative run fires no rule and is published as it is. It is not
 repeated: the goal needs new materials, and so a new pre-registration.
@@ -209,9 +223,10 @@ for the comparison that isolates it and the outcome that counts against it.
 A carried proposal is tested by an **addition leg**, held only once an
 amendment has boarded the proposal:
 
-- **New projects.** Five new projects are written to
-  [part 1, §1](EXP-002-preregistration.md#1-the-goal)'s rules before the
-  addition's first PR. The main run's projects are public by then, so an
+- **New projects.** Five new projects are written as
+  [part 1, §1](EXP-002-preregistration.md#1-the-goal) describes, to the
+  rules of [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run),
+  before the addition's first PR. The main run's projects are public by then, so an
   addition could be built to pass them. The new ones stay unpublished until
   the addition's last PR has merged, and a hash of their files is published
   first, so they cannot change in between.
@@ -224,7 +239,7 @@ amendment has boarded the proposal:
 - **The outcome that counts against it.** The leg gives a verdict, and the
   arm with the addition does not beat the arm without it. Under ruling (u)
   that outcome is the addition's cut clause.
-- **No verdict.** An incomplete leg gives none and is held once more, as §5
+- **No verdict.** An incomplete leg gives none and is repeated once, as §5
   says. A leg gives none either when the arm without the addition already
   scores the most the count allows in at least four projects. No verdict
   neither clears the addition nor cuts it.
@@ -255,8 +270,9 @@ reached.
 - For each session:
   - how it ended: the closing line, the budget or a safety stop;
   - its spend, how far it passed its budget, and any debt it carried;
-  - how each of S's discussions closed: vote, depth cap, round limit, cost,
-    the idle window of 600 quiet seconds, or the budget's switch;
+  - how each of S's discussions ended: vote, depth cap, round limit, cost,
+    the idle window of 600 quiet seconds, or left open by the budget's
+    switch;
   - the turns that passed a limit, and which limit;
   - each agent's energy at the end.
 - Every pause of the run, with the reason logged when it began.
