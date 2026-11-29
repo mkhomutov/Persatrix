@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0288
-summary: "The size check warns about a code file over 700 lines since the fix of ISSUE-0231, and no sequencing amendment records that move. Ruling (e)'s own text, the v0.4.0 plan, the file-size tables of five PR plans whose PRs are not written yet, and one code comment still give 500 as the mark and read as current. None of them could be edited by that fix."
+summary: "The size check warns about a code file over 700 lines since the fix of ISSUE-0231. Ruling (ab) of the sequencing Amendment 2026-11-29 now records that move, and its PR corrected the v0.4.0 plan. What is left: the file-size tables of five PR plans whose PRs are not written yet, and one code comment, still give 500 as the mark and read as current."
 status: open
 severity: low
 area: docs
@@ -9,6 +9,7 @@ refs:
   - docs/v0.3.x-sequencing.md
   - docs/v0.4.x-sequencing.md
   - docs/v0.4.x-sequencing-2026-10-21.md
+  - docs/v0.4.x-sequencing-2026-11-29.md
   - docs/v0.4.0-plan.md
   - docs/rfcs/0012-pr-plan.md
   - docs/rfcs/0009-phases-3-4-pr-plan.md
@@ -93,3 +94,21 @@ left.
 > 2026-11-26 — filed by the review of
 > [#1146](https://github.com/mkhomutov/Persatrix/pull/1146), which could
 > not edit any of these places. Each was read on `main` at `c409027b`.
+
+> 2026-11-28 — severity ruled `low`, as proposed: the maintainer's
+> ruling at the
+> [strategy review of 2026-11-28](../project-strategy-review-2026-11-28.md#3-the-maintainers-rulings),
+> ratified by ruling (ab) of the
+> [sequencing Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings).
+> The same ruling is the amendment line this issue asked for: ruling (e)'s
+> warning is over 700 lines. Its PR corrected the v0.4.0 plan's risk row.
+> It also edited the header notes of four PR plans (RFC 0012, RFC 0009
+> Phases 3–4, RFC 0021 Phase 2 and RFC 0041) and left their tables: each
+> header now points here. That is a reading of "the first PR that reopens
+> that plan" as the first PR that does a row's work, since only that PR
+> can say whether it still splits the file. Still open on that reading:
+> the table rows of those four plans and of RFC 0042's, and the docstring
+> of `agents/channel_receive.py`. The Impact above says no PR starts from
+> these plans while v0.4.0 is paused. That ends with the amendment: PRs may
+> start again from the plans of RFC 0012 (Phase 1), RFC 0009 (Phase 4) and
+> RFC 0021 (Phase 2), while RFC 0041's waits for EXP-002's pre-registration.
