@@ -38,6 +38,9 @@ before any scored run, so nobody can choose the outcome afterwards; the result
 is published whichever way it falls. EXP-001 is the first: its
 [pre-registration](../experiments/EXP-001-preregistration.md) applies the
 rules in [strategy §4](../project-strategy.md#4-the-decision-framework).
+EXP-002 is the second: its
+[pre-registration](../experiments/EXP-002-preregistration.md) sets a society
+against one agent on a goal that takes weeks.
 
 ### Arm
 One of the setups a pre-registered experiment compares, run on the same
@@ -62,6 +65,13 @@ given nothing else of the experiment. Unlike the LLM judge it is not a
 pre-registered rater: putting one in a person's place is a deviation,
 which the result states first. EXP-001's two people were replaced this way
 ([the deviation](../experiments/EXP-001-deviation-ai-raters.md)).
+
+### Hidden check
+A rule that a script applies to the files an arm wrote, fixed before the run
+and never shown to the arm, such as "the budget's lines add up to no more
+than its limit". EXP-002 scores with hidden checks in place of raters, so
+anyone can run them again on the published files
+([why](../experiments/EXP-002-preregistration-decision.md#2-why-no-rater-scores-it)).
 
 ### Deviation
 A departure from a pre-registered experiment's merged documents, made once
