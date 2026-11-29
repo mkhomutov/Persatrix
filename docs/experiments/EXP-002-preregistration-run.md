@@ -122,10 +122,12 @@ even if list prices change:
 
 | Model | Input | Output | Cache write | Cache read |
 |---|---|---|---|---|
-| `claude-sonnet-4-6`, both arms | $3.00 | $15.00 | $3.75 | $0.30 |
+| `claude-sonnet-5-5`, both arms | $2.00 | $10.00 | $2.50 | $0.10 |
 
-Every call counts at these prices, toward the session budget and in the
-figures, salience bids and memory summaries included. An arm's **dollars per
+These are the list prices of 2026-11-29, and the cache write is the
+five-minute one, which the runtime uses. Every call counts at these prices,
+toward the session budget and in the figures, salience bids and memory
+summaries included. An arm's **dollars per
 project** are everything the eight tries that stand spent.
 
 **Spend cap.** The scored run stops at $300 of real spend: every scored try

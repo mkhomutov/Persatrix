@@ -90,10 +90,13 @@ memory and tools, the workspace, the operator's messages and the budget.
 
 What those words mean in the code:
 
-- **One model.** Every call in both arms uses `claude-sonnet-4-6`, as in
-  EXP-001, [salience bids](../ai-glossary.md#salience-bid) and memory
-  summaries included: the `quality`, `fast` and `summarizer` aliases all
-  point at it.
+- **One model.** Every call in both arms uses `claude-sonnet-5-5`,
+  [salience bids](../ai-glossary.md#salience-bid) and memory summaries
+  included: the `quality`, `fast` and `summarizer` aliases all point at it.
+  Each alias carries the settings the product's Anthropic demo gives its
+  `quality` alias: effort `low`, and prompt caching on. EXP-001 ran on
+  `claude-sonnet-4-6`, an older model at other prices, so the two
+  experiments' dollars do not compare.
 - **One build.** Both arms run `main` at the commit the last practice run
   passed on. Nothing that build leaves off by default is switched on, apart
   from what this list names. So S is the society as it ships at that commit.
@@ -145,7 +148,8 @@ What those words mean in the code:
   that the instructions and messages spell out. No agent has the shell tool,
   the HTTP tool or verbatim channel recall.
 - **Limits on a turn, as shipped.** A turn may make ten model calls, each
-  reply holds at most 4 096 tokens, and the whole turn has 300 seconds. A
+  reply holds at most 4 096 tokens, the model's thinking included, and the
+  whole turn has 300 seconds. A
   turn that passes a limit posts nothing, though files it has already
   written stay.
 - **The clock.** Each agent's [clock](../ai-glossary.md#agent-time) reads
@@ -223,7 +227,10 @@ week 8, and the whole scored run about $160 before any failed try.
   records: v0.4.0 is still building them. Part 3 says
   [how a later run can add one](EXP-002-preregistration-decision.md#6-what-this-document-answers-for-the-rulings).
 - The budget of $2.00 a session is a judgement, and a larger or smaller one
-  could change the verdict. So is the 120 seconds a speaker keeps the floor.
+  could change the verdict. So are the 120 seconds a speaker keeps the floor
+  and effort `low`, the demo's setting.
+- The model thinks before some replies. That thinking is billed as output
+  and counts toward a reply's 4 096 tokens. Both arms run the same setting.
 - Seven things tilt the comparison, and none is corrected:
   - toward S: it has four agents' memory stores and four agents' recall;
   - toward S: it can pass a session's budget by a round and a turn, and O
