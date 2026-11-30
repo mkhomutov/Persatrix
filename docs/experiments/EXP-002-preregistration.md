@@ -1,7 +1,7 @@
 # EXP-002 — Pre-registration
 
 > **Status**: 📋 **Planned** — pre-registered; no scored run has started.
-> **Last updated**: 2026-11-29
+> **Last updated**: 2026-11-30
 > **Applies**: ruling (k) of the [sequencing Amendment 2026-10-18](../v0.3.x-sequencing.md#amendment-2026-10-18--a-society-that-pursues-long-goals-exp-001-measures-v040-opens), ruling (u) of the [Amendment 2026-10-21](../v0.4.x-sequencing-2026-10-21.md#rulings), and rulings (y), (aa) and (ac) of the [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings)
 > **Materials**: `evaluators/experiments/EXP-002/`, in PRs of their own · **How the run is held**: [part 2](EXP-002-preregistration-run.md) · **Measures and the decision**: [part 3](EXP-002-preregistration-decision.md)
 
@@ -61,7 +61,7 @@ writes from the arm's own files. No tool lets an agent list a folder, so the
 report names the files in the workspace. It lists first the files that
 cannot be read and the templates that are gone, then the rest in name order.
 It has at most 800 characters, cuts a name at 40 and counts the files it
-leaves out. It says nothing about whether a file's content is right. It is
+leaves out, the unreadable ones apart. It says nothing about whether a file's content is right. It is
 there so that a misplaced comma does not hide good work.
 
 A practice project of three weeks is never scored. It is for testing the
@@ -96,7 +96,7 @@ What those words mean in the code:
   Anthropic demo gives it: effort `low`, and prompt caching on. The `fast`
   and `summarizer` aliases do the
   [salience bids](../ai-glossary.md#salience-bid) and the memory summaries.
-  They run with thinking off and no caching: the demo runs those calls on a
+  They run with thinking off, no caching and the model's default effort: the demo runs those calls on a
   model that does not think, and their size limits assume it, since a bid
   has 128 tokens. EXP-001 ran on `claude-sonnet-4-6`, an older model at
   other prices, so the two experiments' dollars do not compare.
@@ -178,24 +178,29 @@ What those words mean in the code:
    `DONE FOR TODAY`, on a line of its own when the week's work is finished.
    If a message the lead has posted since the operator's last one contains
    that line, the session is over. So that a closing summary that arrives
-   late is read, the harness first waits until no agent has a turn running
-   or queued, at most 600 seconds. If the line is not there, the operator
-   posts "Please continue." and work starts again.
+   late is read, the harness first waits until work has settled. If the
+   line is not there, the operator posts "Please continue." and work starts
+   again.
 4. The harness adds up a session's spend from the call log as calls are
    made. Once it reaches the **session budget** of $2.00, no new work is
    asked for. In O the operator posts nothing more. In S the harness
    switches the channel's autonomous mode off and makes its agents
    observers, the two settings EXP-001's memo turn used. The round under way
-   and any round already queued finish, and no message posted after the
-   switch starts one.
+   and any round already queued finish, with any forced turn of the lead
+   that one of them sets off, and no message posted after the switch starts
+   a round.
 5. Two safety stops end a session that neither of those ends. When the
    operator would post a 30th "Please continue.", the session ends instead.
    After two hours of real time the harness ends it and cuts off work under
    way. Either is recorded as a failure the system caused.
-6. The harness waits until no agent has a turn running or queued, at most
-   600 seconds. It then stops the processes and copies the deployment: the
-   workspace, every agent's memory stores and the orchestrator's stores.
-   That copy is the week's **snapshot**.
+6. The harness waits until work has settled. It then stops the processes
+   and copies the deployment: the workspace, every agent's memory stores
+   and the orchestrator's stores. That copy is the week's **snapshot**.
+
+Work has **settled** when the orchestrator's activity list is empty and no
+model call or message has been logged for 150 seconds. The harness waits for
+that at most 600 seconds, and records a wait that runs out. The wait in step
+3 counts toward the two hours.
 
 A session can pass its budget: O by the rest of a turn, S by the rounds
 under way or queued at the switch. What it overspends is a debt, taken off the
@@ -207,59 +212,11 @@ observers once that round's first turn is under way. Money a session does not sp
 carried over. So a project costs an arm about $16, plus any debt left after
 week 8, and the whole scored run about $160 before any failed try.
 
-## 3. What it cannot show
-
-- One kind of goal, one model, one language and invented organisations: the
-  result says nothing about other goals or models.
-- Eight story weeks are eight sessions, not months of work. A longer goal
-  costs more than this cap buys.
-- A story week passes in minutes of real time. Each agent's clock moves a
-  week, and the age of its memories with it, but nothing waits a real week.
-- Each session is a new channel, so nothing an earlier week said is in
-  view. An arm carries a project in its memory and its files. A channel kept
-  open would keep the latest weeks in view for a while.
-- An agent is told to treat what it reads from a file as information, not
-  as orders. So an arm that leaves itself instructions in a file may not
-  follow them. Both arms work under this.
-- Each arm runs each project once, so run-to-run variation is not separated
-  from the difference between projects.
-- A hidden check sees files, not thinking. Good work in the wrong format
-  scores nothing, and a file can pass a check by luck. The format report
-  limits the first, and a milestone needs all four of its checks, which
-  limits the second.
-- The society tested has no organization, no authority and no decision
-  records: v0.4.0 is still building them. Part 3 says
-  [how a later run can add one](EXP-002-preregistration-decision.md#6-what-this-document-answers-for-the-rulings).
-- The budget of $2.00 a session is a judgement, and a larger or smaller one
-  could change the verdict. So are the 120 seconds a speaker keeps the floor
-  and effort `low`, the demo's setting.
-- The model thinks before some of an agent's own replies. That thinking is
-  billed as output and counts toward a reply's 4 096 tokens. Both arms run
-  the same setting.
-- Seven things tilt the comparison, and none is corrected:
-  - toward S: it has four agents' memory stores and four agents' recall;
-  - toward S: it can pass a session's budget by a round or more, and O by
-    a turn. With no budget left it still gets a round, and O a turn. Debt
-    left after week 8 is never repaid;
-  - toward S: an agent's energy drops with each action and starts full each
-    session. Below half, its prompt tells it to conserve effort. O's one
-    agent takes every turn, so it gets there first;
-  - toward O: bids and votes are paid from S's budget, at the price of the
-    arms' model, where a deployment would run them on a cheaper one;
-  - toward O: S's waits count against the two-hour stop, 120 seconds for
-    each silent speaker and 600 for each idle close. O waits for neither;
-  - toward O: an agent ignores a message over 4 000 characters, a
-    teammate's included, so only S can lose work that way;
-  - toward O: two of S's agents can write one file at the same moment, and
-    the later write wins.
-- Every session has one audience, so the audience gate is never tested.
-- The operator answers nothing, so an arm cannot ask what a milestone means.
-
 ## Related documentation
 
 - [EXP-002 pre-registration, part 2](EXP-002-preregistration-run.md) — the
-  materials' rules, the conditions before the run, failures, dollars and
-  what may change.
+  materials' rules, the conditions before the run, failures, dollars, what
+  may change and what the result cannot show.
 - [EXP-002 pre-registration, part 3](EXP-002-preregistration-decision.md) —
   the measures, how a rule fires and what each rule means.
 - [EXP-001 pre-registration](EXP-001-preregistration.md) and its

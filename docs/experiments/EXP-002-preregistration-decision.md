@@ -1,7 +1,7 @@
 # EXP-002 — Pre-registration: measures and the decision
 
 > **Status**: 📋 **Planned** — pre-registered; no scored run has started.
-> **Last updated**: 2026-11-29
+> **Last updated**: 2026-11-30
 > **Part of**: the [EXP-002 pre-registration](EXP-002-preregistration.md), which covers the goal and the arms; [part 2](EXP-002-preregistration-run.md) covers how the run is held. This part covers how progress is measured, which decision rule fires, what each rule means for the project, and what rulings (aa), (ac) and (u) ask of these documents.
 
 ## 1. What is measured
@@ -45,7 +45,7 @@ of rules that a script applies to files, and the rules are fixed before the
 run. Anyone can run the checker again on the published snapshots and get the
 same answers. So there is no rater to blind, no agreement figure and no
 scoring period. The price is that a hidden check sees only what a rule can
-read ([part 1, §3](EXP-002-preregistration.md#3-what-it-cannot-show)).
+read ([part 2, §7](EXP-002-preregistration-run.md#7-what-it-cannot-show)).
 
 ## 3. How a rule fires
 
@@ -119,9 +119,10 @@ from the amendment that ratifies the strategy review logging it.
   - *What it says to build.* No amendment scopes a new society feature until
     a strategy review has read the published transcripts and named why the
     society did not reach more, and an amendment has ratified what that
-    review orders. The review that logs the rule may be that review, and
-    the amendment that ratifies it may scope a society feature only if the
-    review has named why: what rule 1 asks for is the reading, not a wait. A society feature is one
+    review orders. The review that logs the rule may be that review. The
+    amendment that ratifies it may then scope a society feature only if the
+    review's record names the cause, cites the transcripts it read and
+    orders that feature: what rule 1 asks for is the reading, not a wait. A society feature is one
     that only a channel of two or more agents uses: discussion governance,
     organizations, and authority and directives between agents. Work that
     one agent uses alone is not stopped: memory, tools, decision records,
@@ -134,7 +135,7 @@ from the amendment that ratifies the strategy review logging it.
   milestones on time, by fewer than one in eight. The society work goes on
   in the order already ruled. The README may give the average and its
   interval, with the limits of
-  [part 1, §3](EXP-002-preregistration.md#3-what-it-cannot-show).
+  [part 2, §7](EXP-002-preregistration-run.md#7-what-it-cannot-show).
 - **Rule 3: the society reaches at least one more milestone in eight, on
   time.** That is the first measured support for the goal's claim, on this
   kind of goal and with this model. The society work goes on. The README may
@@ -156,17 +157,16 @@ claims nothing from EXP-002, and the order of work does not change.
 
 **Incomplete.** A run is incomplete when the spend cap stops it, when fewer
 than four projects survive, when the harness fails a third time, or when it
-cannot finish inside its 14 days
+cannot finish in its 14 days of running time
 (see [part 2](EXP-002-preregistration-run.md#3-tries-and-failures)). An
 incomplete run fires no rule. It is repeated once, whole, under these same
 documents and in a new 14 days. Nobody chooses whether: the repeat is part
-of this pre-registration. A pause cannot make a run incomplete: a run
-paused for more than 72 hours is finished anyway
+of this pre-registration. A pause cannot make a run incomplete: paused
+time does not count toward the 14 days
 ([part 2, §2](EXP-002-preregistration-run.md#2-order)).
 
-Between a run and its repeat the only change is a harness PR that fixes
-what stopped the first
-([part 2, §5](EXP-002-preregistration-run.md#5-changes)). If the cap stopped
+Between a run and its repeat the only change is the PR that
+[part 2, §5](EXP-002-preregistration-run.md#5-changes) allows. If the cap stopped
 it, the repeat's cap is $600. The first run's snapshots are published with
 the repeat's result, not before, and scored then for the record. A second
 incomplete run is published and scored for the record too, and fires no
@@ -276,7 +276,9 @@ reached.
     the idle window of 600 quiet seconds, or left open by the budget's
     switch;
   - the turns that passed a limit, and which limit;
-  - the bids and memory summaries cut off at their size limit;
+  - the bids and memory summaries cut off at their size limit, counted as
+    calls whose output tokens reach it;
+  - any wait for work to settle that ran out;
   - the replies the provider refused;
   - each agent's energy at the end.
 - Every pause of the run, with the reason logged when it began.

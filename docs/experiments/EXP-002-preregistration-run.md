@@ -1,8 +1,8 @@
 # EXP-002 — Pre-registration: how the run is held
 
 > **Status**: 📋 **Planned** — pre-registered; no scored run has started.
-> **Last updated**: 2026-11-29
-> **Part of**: the [EXP-002 pre-registration](EXP-002-preregistration.md), which covers the goal and the arms. This part covers the rules the materials follow, what must be shown before the scored run, the order, failures, dollars, and what may still change. [Part 3](EXP-002-preregistration-decision.md) covers the measures and the decision.
+> **Last updated**: 2026-11-30
+> **Part of**: the [EXP-002 pre-registration](EXP-002-preregistration.md), which covers the goal and the arms. This part covers the rules the materials follow, what must be shown before the scored run, the order, failures, dollars, what may still change, and what the result cannot show. [Part 3](EXP-002-preregistration-decision.md) covers the measures and the decision.
 
 ## 1. Before the scored run
 
@@ -71,17 +71,17 @@ in an order drawn for that project from one random stream seeded 2027, and
 recorded. An arm finishes all eight sessions of a project before the other
 arm starts it.
 
-Every scored session happens within 14 days of the first. Inside those days
-the operator may pause the run between two sessions. A pause is a stop the
-operator orders. It is logged with its reason when it begins, and pauses add
-up to at most 72 hours.
+The scored run has 14 days of running time. A **pause** is any time the run
+stands stopped between two sessions, whoever or whatever stopped it, and
+paused time does not count toward the 14 days. A pause is logged with its
+reason when it begins, or when it is found. Pauses of more than 72 hours in
+all are a [deviation](../methodology/process-glossary.md#deviation), which
+the result names, and the run goes on.
 
 Nothing is scored until the run has ended
 ([part 3, §1](EXP-002-preregistration-decision.md#1-what-is-measured)), but
-a running session still shows how it ended and what it spent. So a pause
-must never decide what happens to a run. A run paused for more than 72 hours
-in all is finished anyway, past its 14 days if need be, and the result names
-the [deviation](../methodology/process-glossary.md#deviation).
+a running session still shows how it ended and what it spent. That is why a
+pause never decides what happens to a run.
 
 ## 3. Tries and failures
 
@@ -119,8 +119,8 @@ of its last start stand.
   [part 3](EXP-002-preregistration-decision.md#7-reported-but-never-deciding)
   reports the verdict with it left out. The format report does reach the
   arms, so a fault in it is a harness fault.
-- **Time.** A run that cannot finish inside its 14 days, with no more than
-  72 hours of pauses, is incomplete.
+- **Time.** A run that cannot finish in its 14 days of running time is
+  incomplete.
 
 ## 4. Dollars
 
@@ -162,18 +162,19 @@ did in practice. The result lists every such PR.
 From the first scored session on, nothing of the experiment changes: a
 problem found then is reported in the result, not fixed, and a departure is
 a [deviation](../methodology/process-glossary.md#deviation). Two kinds of
-PR are the only exceptions, and neither may touch the arms, the materials or
-part 3:
+PR are the only exceptions, and neither may touch the arms' settings, the
+materials or part 3:
 
 - the fix for a harness fault (§3), in the harness or in the product code
   one of §1's conditions rests on;
 - the fix between an incomplete run and its repeat
   ([part 3, §5](EXP-002-preregistration-decision.md#5-when-no-rule-fires)).
 
+A fix in the product changes only what makes the failed condition hold, and
+its PR shows that condition's test failing before the fix and passing after.
 A run that starts again, and a repeat, use the product at the commit the
-first scored session ran on, with such a fix alone applied on top when the
-fault was in the product. Other work on `main` goes on as usual and reaches
-neither.
+first scored session ran on, with such a fix alone applied on top. Other
+work on `main` goes on as usual and reaches neither.
 
 ## 6. From here to the result
 
@@ -192,6 +193,54 @@ neither.
    documents, and anything set aside.
 6. The first strategy review after the result logs the rule, and its
    amendment acts on it.
+
+## 7. What it cannot show
+
+- One kind of goal, one model, one language and invented organisations: the
+  result says nothing about other goals or models.
+- Eight story weeks are eight sessions, not months of work. A longer goal
+  costs more than this cap buys.
+- A story week passes in minutes of real time. Each agent's clock moves a
+  week, and the age of its memories with it, but nothing waits a real week.
+- Each session is a new channel, so nothing an earlier week said is in
+  view. An arm carries a project in its memory and its files. A channel kept
+  open would keep the latest weeks in view for a while.
+- An agent is told to treat what it reads from a file as information, not
+  as orders. So an arm that leaves itself instructions in a file may not
+  follow them. Both arms work under this.
+- Each arm runs each project once, so run-to-run variation is not separated
+  from the difference between projects.
+- A hidden check sees files, not thinking. Good work in the wrong format
+  scores nothing, and a file can pass a check by luck. The format report
+  limits the first, and a milestone needs all four of its checks, which
+  limits the second.
+- The society tested has no organization, no authority and no decision
+  records: v0.4.0 is still building them. Part 3 says
+  [how a later run can add one](EXP-002-preregistration-decision.md#6-what-this-document-answers-for-the-rulings).
+- The budget of $2.00 a session is a judgement, and a larger or smaller one
+  could change the verdict. So are the 120 seconds a speaker keeps the floor
+  and effort `low`, the demo's setting.
+- The model thinks before some of an agent's own replies. That thinking is
+  billed as output and counts toward a reply's 4 096 tokens. Both arms run
+  the same setting.
+- Seven things tilt the comparison, and none is corrected:
+  - toward S: it has four agents' memory stores and four agents' recall;
+  - toward S: it can pass a session's budget by a round or more, and O by
+    a turn. With no budget left it still gets a round, and O a turn. Debt
+    left after week 8 is never repaid;
+  - toward S: an agent's energy drops with each action and starts full each
+    session. Below half, its prompt tells it to conserve effort. O's one
+    agent takes every turn, so it gets there first;
+  - toward O: bids and votes are paid from S's budget, at the price of the
+    arms' model, where a deployment would run them on a cheaper one;
+  - toward O: S's waits count against the two-hour stop, 120 seconds for
+    each silent speaker and 600 for each idle close. O waits for neither;
+  - toward O: an agent ignores a message over 4 000 characters, a
+    teammate's included, so only S can lose work that way;
+  - toward O: two of S's agents can write one file at the same moment, and
+    the later write wins.
+- Every session has one audience, so the audience gate is never tested.
+- The operator answers nothing, so an arm cannot ask what a milestone means.
 
 ## Related documentation
 
