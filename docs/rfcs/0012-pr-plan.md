@@ -8,10 +8,10 @@
 **Merge strategy**: Squash merge per [BRANCHING.md](../BRANCHING.md)
 **Spawned from**: row R1 of the [v0.4.0 plan](../v0.4.0-plan.md#progress); its rows C1–C3 are this plan's three phases
 
-> **Resumed in part** by the
+> **Resumed** by the
 > [Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings),
-> after the pause of 2026-11-07: Phase 1 (row C1) may go on; Phases 2 and 3
-> (C2, C3) wait until EXP-002's pre-registration merges
+> after the pause of 2026-11-07: Phase 1 (row C1) went on first; Phases 2 and 3
+> (C2, C3) may start now that EXP-002's pre-registration has merged
 > ([why](../v0.4.0-plan.md#resumed-in-a-changed-order)). The
 > [size table](#file-size-constraints) predates the 700-line warning
 > ([ISSUE-0288](../issues/ISSUE-0288-plans-and-the-sequencing-record-still-say-500-lines.md)).
