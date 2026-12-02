@@ -86,14 +86,22 @@ ruling removes was short, and that
 [ruling (ad)](v0.4.x-sequencing-2026-11-29.md#rulings) has this review
 follow the merge. So on 2026-12-02, after #1154 merged, the four were put
 again with the reasons as they stand below, and the maintainer confirmed
-each. The fourth ruling's date moved two days with the review's.
+each.
+
+Three things in the rulings themselves changed between the two rounds.
+The first ruling's reopening trigger was narrowed, from a change to the
+CLI's own code to a change to what its code does, since a corrected help
+line would have fired the first wording. The second ruling no longer says
+what the amendment will say: it proposes. The fourth ruling's date moved
+two days with the review's.
 
 None binds until the next sequencing amendment ratifies it.
 
 1. **The Rust CLI and the workflow engine are not removed, and both stay
    frozen.** [Ruling (aa)](v0.4.x-sequencing-2026-11-29.md#rulings) left this
-   to the pre-registration's answer, and the answer is that neither arm uses
-   either. That alone would take both off the path. Two things keep them:
+   to this review, because the pre-registration would say whether its
+   society arm uses either. It says that neither arm does. On that alone
+   both would be off the path. Two things keep them:
    - **The CLI is how a person operates a deployment.** 44 of the 74 manual
      tests and 8 of the 14 guides show a CLI command, and the autonomous
      demo and two integration tests run it. Removing it means rewriting
@@ -125,14 +133,19 @@ None binds until the next sequencing amendment ratifies it.
    names a comparison that isolates the score. It names none, because there
    is nothing to compare: nothing in a deployment changes the score after
    its seed, and the one prompt line that shows it never appears in a
-   channel.
+   group channel.
    [ISSUE-0291](issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md),
    filed with this review, holds the evidence and what goes:
-   - the prompt line, the note a trust change leaves, and the functions
-     that update, decay and read the score;
-   - the `trust_level` seed and the `decay_rate` key, in the agent schema
-     and the shipped configuration;
+   - the prompt line, and the functions that seed, update, decay and read
+     the score. The note a trust change leaves goes with them, since the
+     update function is its only writer;
+   - the `trust_level` seed, in the agent schema and the shipped
+     configuration, and the `decay_rate` key, in the schema;
    - the column, by a migration.
+
+   The issue leaves two things for the first PR to settle: what becomes of
+   the column and the prompt line that held that note, and of a
+   `relationships` block that nothing then reads.
 
    The PRs land outside v0.4.0's rows and before its tag. Since no ruling
    here binds before the amendment, they start after it merges.
@@ -205,7 +218,8 @@ The first ruling rests on four counts the evidence companion did not hold.
   names, and a file that only names a command counts.
 - **Commits to the frozen CLI:** 14 since 2026-09-12, none of them a
   feature.
-- **The workflow engine:** 3 732 production lines in four packages.
+- **The workflow engine:** 3 732 production lines under its four package
+  directories.
 - **What else imports the engine's executor:** the server's interaction
   handler, which is live, and the option and field that still wire a chat
   executor nothing reads
@@ -221,7 +235,8 @@ git grep -l '"github.com/mkhomutov/persatrix/internal/executor"' -- 'internal/se
 ```
 
 `git grep -E` drops `\b` without an error, so these use `-P`. The `/` in
-the pattern matters: most manual tests call `./bin/persatrix`.
+the pattern matters: without it the first count is 27, since 17 manual
+tests call the CLI only by a path such as `./bin/persatrix`.
 
 ## Related documentation
 
