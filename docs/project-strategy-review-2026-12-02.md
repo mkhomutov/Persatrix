@@ -98,8 +98,8 @@ two days with the review's.
 
 None bound until a sequencing amendment ratified it. The
 [Amendment 2026-12-03](v0.4.x-sequencing-2026-12-03.md#rulings) did: rulings (ae) to (ah), in this order.
-Ruling (af) changes one thing in the second: v0.4.0's tag waits for the
-retirement only once it has started.
+Ruling (af) changes one thing in the second: v0.4.0's release gate and
+tag wait for the retirement only once it has started.
 
 1. **The Rust CLI and the workflow engine are not removed, and both stay
    frozen.** [Ruling (aa)](v0.4.x-sequencing-2026-11-29.md#rulings) left this
