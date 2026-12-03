@@ -175,13 +175,12 @@ Open for the first PR to settle:
 
 ## Notes
 
-- **2026-12-02.** Filed with the strategy review of that day, which ruled
-  the retirement. Nothing binds until the sequencing amendment that
-  ratifies the review has merged. The PRs start then, and are meant to
-  land outside v0.4.0's rows and before its tag. Whether the tag waits
-  for them is the amendment's to say.
-- The severity is proposed here, not ruled. The amendment that ratifies
-  the review is the place to rule it.
-- 34 test files under `tests/` and `agents/tests/` name `trust_score`,
-  `update_trust`, `apply_decay`, `get_trust` or `seed_trust`. With
-  `trust_level` it is 35, and with the evals' `trust.scores` key 38.
+> 2026-12-02 — filed with the strategy review of that day, which ruled
+> the retirement. Nothing binds until the sequencing amendment that
+> ratifies the review has merged. The PRs start then, and are meant to
+> land outside v0.4.0's rows and before its tag. Whether the tag waits
+> for them is the amendment's to say. The severity is proposed here, not
+> ruled; that amendment is the place to rule it. At filing, 34 test
+> files under `tests/` and `agents/tests/` name `trust_score`,
+> `update_trust`, `apply_decay`, `get_trust` or `seed_trust`. With
+> `trust_level` it is 35, and with the evals' `trust.scores` key 38.
