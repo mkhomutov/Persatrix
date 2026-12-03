@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0291
-summary: "Every persona's relationship memory keeps a trust score for each peer. The score is seeded from `config/agents.yaml`, and nothing in a deployment changes it afterwards: the functions that would update it and decay it are called only by tests. The one prompt line that shows it needs a chat caller that declares itself an agent under a seeded id, so a person chatting never sees its effect, and in a group channel it never appears. The strategy review of 2026-12-02 ruled that it is to be retired, once a sequencing amendment ratifies that."
+summary: "Every persona's relationship memory keeps a trust score for each peer. The score is seeded from `config/agents.yaml`, and nothing in a deployment changes it afterwards: the functions that would update it and decay it are called only by tests. The one prompt line that shows it needs a chat caller that declares itself an agent under a seeded id, so a person chatting never sees its effect, and in a group channel it never appears. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-03 ratified that."
 status: open
 severity: low
 area: agents/memory
@@ -131,7 +131,8 @@ Retire the score, in PRs of their own:
    then fails `make validate`, so the changelog and the release's upgrade
    notes say so.
 3. **The store.** A migration drops the column. The earlier migrations stay
-   as they are, since they describe stores of their time.
+   as they are, since they describe stores of their time. No plan names
+   this migration, so the amendment does: see the note of 2026-12-03.
 4. **The eval driver.** Both its seeding and its end state know one family
    of keys, and that family is the trust score. Five eval sets seed with it
    and two check it; the eval-set schema and the evaluators guide use it as
@@ -146,7 +147,8 @@ Retire the score, in PRs of their own:
    `MT-CHAT-004` name it most). The README's two lines change with the
    README's rewrite
    ([ruling (v)](../v0.4.x-sequencing-2026-10-21.md#rulings)), unless the
-   amendment lets these PRs correct them.
+   amendment lets these PRs correct them. It does: see the note of
+   2026-12-03.
 
 Open for the first PR to settle:
 
@@ -171,7 +173,9 @@ Open for the first PR to settle:
   empty once `decay_rate` goes.
 - **A prompt that changes.** The `Trust:` line is the only trace of a seed
   in a prompt, so the PR compares a prompt from the one case that shows it,
-  before and after.
+  before and after. It also replays the goldens. If a request hash moves,
+  it stops before it merges and says so: the v0.4.0 plan lets only rows A2
+  and D2 record them again.
 
 ## Notes
 
@@ -184,3 +188,31 @@ Open for the first PR to settle:
 > files under `tests/` and `agents/tests/` name `trust_score`,
 > `update_trust`, `apply_decay`, `get_trust` or `seed_trust`. With
 > `trust_level` it is 35, and with the evals' `trust.scores` key 38.
+>
+> 2026-12-03 — [ruling (af)](../v0.4.x-sequencing-2026-12-03.md#rulings)
+> of the sequencing Amendment 2026-12-03 ratified the retirement and
+> settled these points:
+>
+> - **Severity** is ruled `low`, as proposed.
+> - **How it lands.** This issue stays unslotted. Its PRs land between
+>   v0.4.0's rows, and no plan gains a row for them.
+> - **The migration.** No plan names the migration that drops the
+>   column, so the ruling does. It is forward only, drops
+>   `relationships.trust_score` and moves no other data. If the first
+>   PR settles that the note goes too, its column goes in the same
+>   migration. The migration is a PR of its own, after the code that
+>   reads the column has gone, and that PR adds it to the v0.4.0 plan's
+>   Upgrade Note 1.
+> - **The tag.** No release is tagged between the merge of the first of
+>   those PRs and the merge of the PR that closes this issue. The first
+>   PR adds a box for this to the plan's release checklist. The wait
+>   ends when the remaining PRs merge or the merged ones are reverted.
+>   If none has merged when the last core PR is ready to start v0.4.0's
+>   release gate, or those merged have been reverted, the tag does not
+>   wait: the retirement starts after it, and the PR that runs the gate
+>   adds a Known Gaps row that names this issue. The PR that removes
+>   the configuration keys adds the Upgrade Notes line that says so,
+>   and a changelog entry.
+> - **The README.** These PRs may correct its two lines on trust and
+>   change nothing else in the README; its pitch still waits for the
+>   rewrite.
