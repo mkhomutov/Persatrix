@@ -67,7 +67,7 @@ GRANDFATHERED_FILES: frozenset[str] = frozenset({
     # last resort at the cap, and its tag PR drops the entry.
     # docs/v0.4.0-plan.md is that plan. It stood at 2 989 words until its
     # release checklist gained the box for the trust score's retirement
-    # (ISSUE-0291), which took it to 3 021. Ruling (af) of the sequencing
+    # (ISSUE-0291), which took it to 3 022. Ruling (af) of the sequencing
     # Amendment 2026-12-04 says the lines the retirement adds to a plan are
     # not the release's scope, so the plan takes this entry without a cut or
     # a split; the retirement's later PRs add Upgrade Notes lines under the
