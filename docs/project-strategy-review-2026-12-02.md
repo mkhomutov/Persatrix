@@ -9,7 +9,7 @@
 > [§3](#3-the-maintainers-rulings) says what was put to the maintainer
 > before that merge and what after it. Its row in the
 > standing review's [log](project-strategy.md#10-review-cadence-and-log) is
-> the summary. The [Amendment 2026-12-03](v0.4.x-sequencing-2026-12-03.md#rulings) ratifies its four rulings,
+> the summary. The [Amendment 2026-12-04](v0.4.x-sequencing-2026-12-04.md#rulings) ratifies its four rulings,
 > as rulings (ae) to (ah), and says how the trust score's retirement lands.
 > The figures the review
 > measured again are in [§5](#5-what-was-measured-again),
@@ -97,7 +97,7 @@ what the amendment will say: it proposes. The fourth ruling's date moved
 two days with the review's.
 
 None bound until a sequencing amendment ratified it. The
-[Amendment 2026-12-03](v0.4.x-sequencing-2026-12-03.md#rulings) did: rulings (ae) to (ah), in this order.
+[Amendment 2026-12-04](v0.4.x-sequencing-2026-12-04.md#rulings) did: rulings (ae) to (ah), in this order.
 Ruling (af) changes one thing in the second: v0.4.0's release gate and
 tag wait for the retirement only once it has started.
 

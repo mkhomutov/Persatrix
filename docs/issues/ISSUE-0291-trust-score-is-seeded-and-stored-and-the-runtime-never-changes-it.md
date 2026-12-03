@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0291
-summary: "Every persona's relationship memory keeps a trust score for each peer. The score is seeded from `config/agents.yaml`, and nothing in a deployment changes it afterwards: the functions that would update it and decay it are called only by tests. The one prompt line that shows it needs a chat caller that declares itself an agent under a seeded id, so a person chatting never sees its effect, and in a group channel it never appears. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-03 ratified that."
+summary: "Every persona's relationship memory keeps a trust score for each peer. The score is seeded from `config/agents.yaml`, and nothing in a deployment changes it afterwards: the functions that would update it and decay it are called only by tests. The one prompt line that shows it needs a chat caller that declares itself an agent under a seeded id, so a person chatting never sees its effect, and in a group channel it never appears. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-04 ratified that."
 status: open
 severity: low
 area: agents/memory
@@ -132,7 +132,7 @@ Retire the score, in PRs of their own:
    notes say so.
 3. **The store.** A migration drops the column. The earlier migrations stay
    as they are, since they describe stores of their time. No plan names
-   this migration, so the amendment does: see the note of 2026-12-03.
+   this migration, so the amendment does: see the note of 2026-12-04.
 4. **The eval driver.** Both its seeding and its end state know one family
    of keys, and that family is the trust score. Five eval sets seed with it
    and two check it; the eval-set schema and the evaluators guide use it as
@@ -149,7 +149,7 @@ Retire the score, in PRs of their own:
    README's rewrite
    ([ruling (v)](../v0.4.x-sequencing-2026-10-21.md#rulings)), unless the
    amendment lets these PRs correct them. It does: see the note of
-   2026-12-03.
+   2026-12-04.
 
 Open for the first PR to settle:
 
@@ -190,8 +190,8 @@ Open for the first PR to settle:
 > `update_trust`, `apply_decay`, `get_trust` or `seed_trust`. With
 > `trust_level` it is 35, and with the evals' `trust.scores` key 38.
 >
-> 2026-12-03 — [ruling (af)](../v0.4.x-sequencing-2026-12-03.md#rulings)
-> of the sequencing Amendment 2026-12-03 ratified the retirement. It
+> 2026-12-04 — [ruling (af)](../v0.4.x-sequencing-2026-12-04.md#rulings)
+> of the sequencing Amendment 2026-12-04 ratified the retirement. It
 > holds these answers of the maintainer:
 >
 > - **Severity** is `low`, as proposed.
