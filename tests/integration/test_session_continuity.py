@@ -10,8 +10,8 @@ goal:
   ``PERSATRIX_SESSION_ID`` does not surface the prior run's persona
   memory through a tier's default ``sessions=None`` recall (the F-3
   closer).  The relationship *row* is outside that rule since
-  ISSUE-0165: it is one row per peer, so its trust and trust note read
-  the same everywhere and only its interaction history is per session.
+  ISSUE-0165: it is one row per peer, so the identity on it reads the
+  same everywhere and only its interaction history is per session.
 * **Continuity within a session** — a multi-event arc that shares a
   session id reads back the full arc from every tier (the dementia-test
   bridge — `OQ #1 resolution 1a

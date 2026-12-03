@@ -126,10 +126,12 @@ State keys are **scope-prefixed**: `persona:<id>:<path>`.
 
 - **`terminal_state`** asserts on a value after the run. One family is built,
   `persona:<id>:relationship.interactions.<peer>`: how many interactions with
-  that peer the persona has recorded, in every session. An interaction is
-  recorded when it closes, and a gap longer than the idle timeout closes it (ten
-  minutes unless the persona's config says otherwise). One that is still open
-  when the run ends is not counted, and a peer with none recorded has no key.
+  that peer the persona has recorded, in every session. Only a direct message
+  is recorded, and only when it closes: a gap of at least the idle timeout
+  closes it (ten minutes unless the persona's config says otherwise). One that
+  is still open when the run ends is not counted, and neither is an exchange in
+  a group channel. A peer the persona holds no relationship record for has no
+  key; one it knows only by an identity it stored has the key at 0.
 - **`seed_state`** is for a starting value set before the run. No family is
   built: a recipe that seeds a key gets a logged warning and the key is skipped,
   so it is visibly unsupported rather than silently ignored.

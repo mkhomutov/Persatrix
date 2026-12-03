@@ -275,11 +275,19 @@ class TestRelationshipEpochIsolation:
             (b_row,) = await rel.get_all_relationships(sessions="*")
             assert b_row.interaction_count == 2
             assert await rel.get_identity("peer") == {"name": "Quinn"}
+            # Both have a row for the peer, so the summary's own history
+            # reads are what keep the other's interactions out of it.
+            b_summary = await rel.get_relationship_summary("peer", sessions="*")
+            assert b_summary.interaction_count == 2
+            assert {i.outcome for i in b_summary.recent_interactions} == {"bad"}
         # run-a's row is untouched by run-b's writes.
         with epoch_scope("run-a"):
             (a_row,) = await rel.get_all_relationships(sessions="*")
             assert a_row.interaction_count == 1
             assert await rel.get_identity("peer") == {"name": "Pat"}
+            a_summary = await rel.get_relationship_summary("peer", sessions="*")
+            assert a_summary.interaction_count == 1
+            assert {i.outcome for i in a_summary.recent_interactions} == {"ok"}
 
 
 # ─── Procedural (facade path) ───────────────────────────────

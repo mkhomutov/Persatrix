@@ -41,10 +41,7 @@ import tempfile
 import aiosqlite
 import pytest
 
-from agents.memory._migration_identity_backfill import (
-    _DEFAULT_TRUST,
-    _apply_migration_14,
-)
+from agents.memory._migration_identity_backfill import _apply_migration_14
 from agents.memory.migrations import _apply_migrations
 
 # ─── Fixtures / helpers ─────────────────────────────────────
@@ -262,7 +259,7 @@ class TestBackfillOrphan:
         other_type, identity, trust, count, notes = rows[0]
         assert other_type == "agent"  # normalize_sender_type(None)
         assert identity == {"name": "Eve", "role": "designer"}
-        assert trust == pytest.approx(_DEFAULT_TRUST)
+        assert trust == pytest.approx(0.5)  # the column's default at v14
         assert count == 0
         assert notes is None
 

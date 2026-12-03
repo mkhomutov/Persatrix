@@ -24,11 +24,14 @@ from typing import Any
 import pytest
 
 from agents.clock import FrozenClock
+from agents.llm_client import LLMClient
 from agents.llm_types import LLMResponse, StopReason, Usage
+from agents.persona import create_persona_agent
 from evaluators.eval_set import load_eval_set
 from evaluators.persona_driver import (
     DEFAULT_EPOCH,
     PersonaRuntimeDriver,
+    _snapshot_state,
     default_config_resolver,
 )
 from evaluators.replay_llm_client import RecordingProvider, ReplayProvider
@@ -171,6 +174,44 @@ async def test_driver_snapshot_is_empty_while_no_interaction_has_closed(
     driver = PersonaRuntimeDriver(config_resolver=_resolver())
     run = await driver.run(es, _ScriptFake(list(_REPLIES)))
     assert run.terminal_state == {}
+
+
+async def _snapshot_after(*recorded: tuple[str, str, str]) -> dict[str, Any]:
+    """The end state of a persona that recorded one interaction for each
+    ``(peer id, peer type, session)`` given."""
+    agent = create_persona_agent(
+        agent_id="ember-owl", config=dict(_CONFIG),
+        llm_client=LLMClient(_ScriptFake([])),
+    )
+    await agent.initialize_memory()
+    try:
+        for peer, kind, session in recorded:
+            await agent.memory.relationship.record_interaction(
+                peer, "conversation", other_participant_type=kind,
+                session_id=session,
+            )
+        return await _snapshot_state(agent, "ember-owl")
+    finally:
+        await agent.close_memory()
+
+
+async def test_snapshot_counts_interactions_in_every_session() -> None:
+    # A recipe's rooms each bind their own session, and none of them is the
+    # session the persona started under, so the count is taken over all.
+    snapshot = await _snapshot_after(
+        ("sam", "user", "room-a"), ("sam", "user", "room-b"),
+    )
+    assert snapshot == {"persona:ember-owl:relationship.interactions.sam": 2}
+
+
+async def test_snapshot_adds_the_agent_and_the_person_of_one_id() -> None:
+    # The key holds a peer id and no participant type, so an agent and a
+    # person of the same id share it: their counts are added, not overwritten.
+    snapshot = await _snapshot_after(
+        ("sam", "user", "room-a"), ("sam", "user", "room-a"),
+        ("sam", "agent", "room-a"),
+    )
+    assert snapshot == {"persona:ember-owl:relationship.interactions.sam": 3}
 
 
 async def test_driver_seeds_nothing_and_says_so(

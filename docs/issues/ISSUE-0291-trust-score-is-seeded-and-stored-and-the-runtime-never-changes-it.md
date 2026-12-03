@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0291
-summary: "Every persona's relationship memory keeps a trust score for each peer. The score is seeded from `config/agents.yaml`, and nothing in a deployment changes it afterwards: the functions that would update it and decay it are called only by tests. The one prompt line that shows it needs a chat caller that declares itself an agent under a seeded id, so a person chatting never sees its effect, and in a group channel it never appears. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-04 ratified that."
+summary: "Every persona's relationship memory kept a trust score for each peer, seeded from `config/agents.yaml` and never changed in a deployment: the functions that would update and decay it were called only by tests. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-04 ratified that. The retirement's first PR took the score out of the runtime, which no longer seeds, reads or shows it. Still to go: the configuration keys, the two store columns and the documents that describe the score."
 status: open
 severity: low
 area: agents/memory
@@ -268,8 +268,20 @@ Open for the first PR to settle:
 > count. `EVAL-WORKING-001`'s check is removed: its one interaction
 > never closes, so nothing is recorded. The five seeds are removed.
 >
-> Still open: items 2, 3 and 5. Left for item 5: two tests of the eval
-> engine (`test_eval_runner.py`, `test_eval_set_loader.py`) and RFCs 0042
-> and 0044 use the old key as an example, and the engine does not read
-> it. `test_validate_persona.py` checks the two schema keys and goes
-> with item 2.
+> The test that pinned "no caller" went with the functions. In its
+> place `test_cross_session_read_sites.py` lists each caller that
+> writes a person's identity, the one text left on the row, with the
+> check it makes before it writes.
+>
+> Still open: items 2, 3 and 5. `test_validate_persona.py` checks the
+> two schema keys and goes with item 2. With the functions gone, item
+> 5's documents are false where they were misleading: the snippets in
+> `MT-MEMORY-002` call methods that no longer exist. Also for item 5,
+> beyond its list:
+>
+> - `MT-EPOCH-001`, and the PR plans of RFCs 0016 and 0044.
+> - [ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md),
+>   which names the deleted decay module.
+> - The old eval key, `trust.scores.<peer>`. Two tests of the eval
+>   engine (`test_eval_runner.py`, `test_eval_set_loader.py`) and RFCs
+>   0042 and 0044 use it as an example. The engine does not read it.

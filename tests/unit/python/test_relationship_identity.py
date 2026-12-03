@@ -15,9 +15,9 @@ behavior change yet (rendering is D2, retirement of the Option-A
   D-2 in the amendment).
 * :meth:`RelationshipMemory.upsert_identity` — a non-destructive merge
   write that lands on the relationship row (PK excludes ``session_id`` →
-  cross-room by construction) and **never touches the trust ``notes``
-  column** (decision D-2: identity gets a dedicated column so a trust-
-  reason write cannot clobber a name).
+  cross-room by construction), in a column of its own (decision D-2).
+  The row's ``notes`` column held the reason for a trust change until the
+  trust score was retired (ISSUE-0291); nothing writes it now.
 * :meth:`RelationshipMemory.get_identity` — a read that applies
   principal/epoch strict equality **but no session filter**, so identity
   stated in room A surfaces in room B (the cross-room property that makes

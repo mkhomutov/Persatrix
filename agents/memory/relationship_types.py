@@ -152,9 +152,9 @@ class RelationshipSummary:
     # to compute the relationship-cadence bucket ("frequent" / "regular"
     # / "sparse") in :mod:`agents.persona_runtime.memory_context`.
     # Computed via ``MIN(created_at)`` on the interactions table inside
-    # ``get_relationship_summary``.  ``None`` for relationships that were
-    # seeded from config without any recorded interaction yet, or for
-    # legacy rows with no interaction history.
+    # ``get_relationship_summary``.  ``None`` for a relationship with no
+    # recorded interaction in the sessions read: one that has only had its
+    # identity written, or a legacy row with no interaction history.
     first_interaction_at: float | None = None
     # RFC 0031 amendment (F-7 Option D, ISSUE-0093) PR D2: the structured
     # cross-room person identity (``{name, role, prefs, raw}``) read off the

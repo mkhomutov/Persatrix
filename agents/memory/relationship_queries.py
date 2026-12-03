@@ -132,7 +132,7 @@ async def get_identity(
     anywhere) — the room axis simply is not part of the tier's key.
 
     **The one place that states the session rule** (ISSUE-0165); the
-    summary read and the write paths point here.  The row's ``session_id``
+    summary read points here.  The row's ``session_id``
     records where the row was first written and nothing reads it:
     filtering on it hid a peer first met in another channel from every
     other session.  Only the interaction history takes ``sessions``.
@@ -223,7 +223,10 @@ async def get_relationship_summary(
     )
     # Is there a relationship row?  Same key as the identity read, built
     # by the shared helper.  A pair with no row reads as a stranger, as it
-    # did while this read also fetched the trust score and its note.  No
+    # did while this read also fetched the trust score and its note.  The
+    # reads below are keyed by the same pair, principal and epoch, so the
+    # check changes the answer only for an interaction stored without its
+    # row (``record_interaction`` writes the two in two statements).  No
     # column of the row is surfaced: ``interaction_count`` and
     # ``last_interaction_at`` are derived per-session below from the
     # filtered ``interactions`` subquery instead (PR 5 ISSUE-0080 Policy C
@@ -414,8 +417,10 @@ async def get_all_relationships(
         f"{rel_princ_clause}{rel_epoch_clause} "
         "GROUP BY r.participant_id, r.participant_type, "
         "  r.other_participant_id, r.other_participant_type "
-        # A deterministic order (issue #740; follows #739), which the RFC
-        # 0044 goldens need. The `facts.recall` `rowid` idiom does NOT fit
+        # A deterministic order (issue #740; follows #739), so the list reads
+        # the same on every run.  Its one caller, the eval driver, keys its
+        # end state by peer and does not depend on it.  The `facts.recall`
+        # `rowid` idiom does NOT fit
         # here: this is a GROUP BY aggregate (a bare `r.rowid` would be an
         # arbitrary per-group pick) over a table the migrations rebuild via
         # `relationships_new` (which renumbers rowids). Order on the group

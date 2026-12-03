@@ -26,9 +26,11 @@ session with no session predicate at all (ISSUE-0165), and only its
 interaction history takes ``sessions``.  Identity is the one text on that
 row, and the RFC 0037 §C write-side rule covers it; the module docstring
 of ``agents/persona_runtime/relationship_section.py`` says what another
-writer of text on the row has to do first.  This file also held that the
-trust score and its note had no writer in ``agents/``, until both were
-retired with their writers (ISSUE-0291).
+writer of text on the row has to do first.  :class:`TestIdentityWriteSites`
+holds that rule for the identity's writer: each caller of it is listed
+with the check it makes.  The file held the same for the trust score and
+its note, which had no caller at all, until both were retired with their
+writers (ISSUE-0291).
 """
 
 from __future__ import annotations
@@ -88,6 +90,27 @@ CROSS_SESSION_READ_SITES: dict[tuple[str, str], str] = {
 # The sentinel's own definition and resolver are not callers.
 _SKIPPED = frozenset({"agents/memory/_session_filter.py"})
 
+# The writer of the one text on the relationship row, a person's identity.
+# The row reads across sessions with no §D gate, which is safe only while
+# each caller writes it under the RFC 0037 §C write-side rule: only when
+# the acting channel is ``internal`` or below (ISSUE-0165).  The alias is
+# the ``as _name`` import the tier delegates through.
+IDENTITY_WRITERS = frozenset({"upsert_identity", "_upsert_identity"})
+
+# The tier's own definition and wrapper are not callers.
+_IDENTITY_WRITER_HOMES = frozenset({
+    "agents/memory/relationship.py",
+    "agents/memory/relationship_mutations.py",
+})
+
+# (module, function) -> the check it makes before it writes, and the test
+# that holds it.  Adding an entry is the moment to name that check.
+IDENTITY_WRITE_SITES: dict[tuple[str, str], str] = {
+    ("agents/tools/identity_write_through.py", "maybe_write_through_identity"):
+        "writes only when the acting classification is internal or below — "
+        "test_identity_write_through.py::TestClassificationBound",
+}
+
 def _is_star(node: ast.AST | None) -> bool:
     return isinstance(node, ast.Constant) and node.value == "*"
 
@@ -113,6 +136,7 @@ class _SiteFinder(ast.NodeVisitor):
 
     def __init__(self) -> None:
         self.sites: set[str] = set()
+        self.writer_sites: set[str] = set()
         self._scope: list[str] = []
 
     def _hit(self) -> None:
@@ -159,6 +183,8 @@ class _SiteFinder(ast.NodeVisitor):
         param = RESOLVED_LIST_HELPERS.get(callee) if callee else None
         if param is not None and _is_none_or_absent(keywords.get(param)):
             self._hit()
+        if callee in IDENTITY_WRITERS:
+            self.writer_sites.add(".".join(self._scope) or "<module>")
         self.generic_visit(node)
 
     def visit_Assign(self, node: ast.Assign) -> None:
@@ -187,10 +213,34 @@ def _scan_agents(repo_root: Path) -> set[tuple[str, str]]:
     return found
 
 
+def _writer_sites_in(source: str) -> set[str]:
+    finder = _SiteFinder()
+    finder.visit(ast.parse(source))
+    return finder.writer_sites
+
+
+def _scan_identity_writers(repo_root: Path) -> set[tuple[str, str]]:
+    found: set[tuple[str, str]] = set()
+    for path in sorted((repo_root / "agents").rglob("*.py")):
+        rel = path.relative_to(repo_root).as_posix()
+        if rel.startswith("agents/tests/") or rel in _IDENTITY_WRITER_HOMES:
+            continue
+        found |= {
+            (rel, site)
+            for site in _writer_sites_in(path.read_text(encoding="utf-8"))
+        }
+    return found
+
+
 @pytest.fixture(scope="module")
 def found() -> set[tuple[str, str]]:
     # ``tests/unit/python/<this>`` → repo root is three parents up.
     return _scan_agents(Path(__file__).resolve().parents[3])
+
+
+@pytest.fixture(scope="module")
+def found_writers() -> set[tuple[str, str]]:
+    return _scan_identity_writers(Path(__file__).resolve().parents[3])
 
 
 class TestCrossSessionReadSites:
@@ -207,6 +257,46 @@ class TestCrossSessionReadSites:
     def test_no_stale_entry(self, found: set[tuple[str, str]]) -> None:
         stale = sorted(CROSS_SESSION_READ_SITES.keys() - found)
         assert not stale, f"{stale} no longer read across sessions — remove them."
+
+
+class TestIdentityWriteSites:
+    """Each caller that writes a person's identity is listed with its check.
+
+    Identity is the one text on the relationship row, and the row reads
+    across sessions without the RFC 0037 §D gate (ISSUE-0165).  What makes
+    that safe is a property of the *writers*, so it is checked here rather
+    than left to a docstring.
+    """
+
+    def test_no_unlisted_writer(self, found_writers: set[tuple[str, str]]) -> None:
+        unlisted = sorted(found_writers - IDENTITY_WRITE_SITES.keys())
+        assert not unlisted, (
+            f"{unlisted} write a person's identity onto the relationship row. "
+            "That row reads across sessions with no §D gate, so add each to "
+            "IDENTITY_WRITE_SITES with the RFC 0037 §C write-side check it "
+            "makes (write only when the acting channel is 'internal' or "
+            "below), or gate the read first — see the module docstring of "
+            "agents/persona_runtime/relationship_section.py."
+        )
+
+    def test_no_stale_writer_entry(
+        self, found_writers: set[tuple[str, str]],
+    ) -> None:
+        stale = sorted(IDENTITY_WRITE_SITES.keys() - found_writers)
+        assert not stale, f"{stale} no longer write identity — remove them."
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "async def f(rel):\n    await rel.upsert_identity('a', {'name': 'A'})\n",
+            "async def f(db):\n    await _upsert_identity(db, 'me', 'a', {})\n",
+        ],
+    )
+    def test_flags_a_call_to_the_writer(self, source: str) -> None:
+        assert _writer_sites_in(source) == {"f"}
+
+    def test_ignores_the_identity_read(self) -> None:
+        assert _writer_sites_in("async def f(rel):\n    await rel.get_identity('a')\n") == set()
 
 
 class TestSiteFinder:

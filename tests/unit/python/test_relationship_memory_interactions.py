@@ -221,9 +221,10 @@ class TestGetAllRelationships:
         by the participant tuple), so rows *already* fall in
         ``other_participant_id`` order — but that is incidental to the current
         plan. A future index, a planner change, or a different engine version
-        could reorder them, which would make an RFC 0044 golden's end state
-        non-portable. This pins the required order so the explicit ``ORDER BY``
-        cannot silently regress. Written out of id order (``zoe`` before
+        could reorder them, and a caller that lists relationships would then
+        see another order on another machine. This pins the order itself; a
+        test cannot tell today whether the ``ORDER BY`` or the index gives
+        it. Written out of id order (``zoe`` before
         ``amy``) so the assertion tracks the value-based order, not the
         insertion sequence. ``test_trust_score_retired.py`` holds that a score
         left in the column no longer comes first."""

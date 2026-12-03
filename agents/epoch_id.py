@@ -40,8 +40,8 @@ every production / untagged deployment uses, and the ``DEFAULT 'live'``
 value the (forthcoming) epoch migration backfills onto pre-existing
 rows.  Production never changes it, so behaviour is unchanged; CI bumps
 it per job, so a rerun reusing ``--user alice`` under a fresh epoch
-inherits none of the prior run's trust, opinions, or episodes — the F-3
-fix the reframing moves off the session axis.
+inherits none of the prior run's relationships, opinions, or episodes —
+the F-3 fix the reframing moves off the session axis.
 
 The producer is the orchestrator: it resolves :data:`EPOCH_ID_ENV_VAR`
 at boot (default :data:`DEFAULT_EPOCH_ID`) and emits it per request on

@@ -261,7 +261,7 @@ file remains an honest record of what was flagged at review time.
    [`seed_trust`](../../agents/memory/relationship_mutations.py) and
    [`RelationshipMemory.initialize`](../../agents/memory/relationship.py); the
    persona-runtime [`initialize_memory`](../../agents/persona_runtime/state_persistence.py)
-   threads `self._session_id` through. Regression test:
+   threaded `self._session_id` through. Regression test:
    `tests/unit/python/test_session_id_seed_trust.py::test_seed_then_record_interaction_preserves_run_a`
    reproduced the MT-SESSION-001 Step 7 sequence and asserted the row tag is
    `run-a`, not `legacy`. It was removed with the seed when the trust score

@@ -53,8 +53,8 @@ interactions:
 
 assertions:
   terminal_state:
-    # The persona keeps a record of having dealt with sam. A gap longer than the
-    # ten-minute idle timeout closes the open interaction, and the persona
+    # The persona keeps a record of having dealt with sam. A gap of at least
+    # the ten-minute idle timeout closes the open interaction, and the persona
     # records it when it closes: the two eleven-minute gaps here make two. The
     # last one is still open when the run ends, so it is not counted.
     persona:ember-owl:relationship.interactions.sam: {match: eq, value: 2}

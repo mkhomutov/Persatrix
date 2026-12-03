@@ -203,13 +203,16 @@ class TestRowStaysInsideItsEpochAndTenant:
 
 
 class TestPeerReachesThePrompt:
-    """End to end through the persona: boot with the variable set, close a
-    DM with a peer in its channel, then take the next turn.
+    """End to end through the persona: boot with the variable set, meet a
+    peer under the boot session, close a DM with it in its channel, then
+    take the next turn.
 
-    The peer is one the configuration's ``relationships`` block names with
-    a ``trust_level``.  This was the one case in which a prompt showed a
-    ``Trust:`` line; the block is no longer read (ISSUE-0291), so the
-    section shows the interaction and no score.
+    The row is first written under the boot session, as the seed wrote it,
+    so the DM's turn has to read a row another session created (ISSUE-0165).
+    The peer is also one the configuration's ``relationships`` block names
+    with a ``trust_level``.  This was the one case in which a prompt showed
+    a ``Trust:`` line; the block is no longer read (ISSUE-0291), so the
+    section shows the DM's interaction and no score.
     """
 
     async def test_relationship_section_renders_in_the_dm(
@@ -225,6 +228,9 @@ class TestPeerReachesThePrompt:
         )
         await agent.initialize_memory()
         try:
+            await agent._relationship_memory.record_interaction(
+                "iron-fox", "conversation", session_id=BOOT_SESSION,
+            )
             now = time.time()
             # What the close path hands over: the interaction keeps the
             # session it was opened under, the DM channel's.
