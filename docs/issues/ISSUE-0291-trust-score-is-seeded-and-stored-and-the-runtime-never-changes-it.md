@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0291
-summary: "Every persona's relationship memory keeps a trust score for each peer. The score is seeded from `config/agents.yaml`, and nothing in a deployment changes it afterwards: the functions that would update it and decay it are called only by tests. The one prompt line that shows it needs a chat caller that declares itself an agent under a seeded id, so a person chatting never sees its effect, and in a group channel it never appears. The strategy review of 2026-12-02 ruled that it is to be retired, once a sequencing amendment ratifies that."
+summary: "Every persona's relationship memory keeps a trust score for each peer. The score is seeded from `config/agents.yaml`, and nothing in a deployment changes it afterwards: the functions that would update it and decay it are called only by tests. The one prompt line that shows it needs a chat caller that declares itself an agent under a seeded id, so a person chatting never sees its effect, and in a group channel it never appears. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-03 ratified that."
 status: open
 severity: low
 area: agents/memory
@@ -131,13 +131,15 @@ Retire the score, in PRs of their own:
    then fails `make validate`, so the changelog and the release's upgrade
    notes say so.
 3. **The store.** A migration drops the column. The earlier migrations stay
-   as they are, since they describe stores of their time.
+   as they are, since they describe stores of their time. No plan names
+   this migration, so the amendment does: see the note of 2026-12-03.
 4. **The eval driver.** Both its seeding and its end state know one family
    of keys, and that family is the trust score. Five eval sets seed with it
    and two check it; the eval-set schema and the evaluators guide use it as
    their example. The driver needs another family, or those checks go. The
-   six goldens are keyed by a hash of the request, so they are recorded
-   again if a prompt changes.
+   six goldens are keyed by a hash of the request, so a prompt that
+   changed would mean recording them again. The v0.4.0 plan lets only
+   rows A2 and D2 do that: see "A prompt that changes" below.
 5. **The documents.** The glossary's Trust Level entry and the three other
    entries that name it, the persona agents guide, the sessions and auth
    guides, the memory architecture diagram, the manual tests' README, six
@@ -146,7 +148,8 @@ Retire the score, in PRs of their own:
    `MT-CHAT-004` name it most). The README's two lines change with the
    README's rewrite
    ([ruling (v)](../v0.4.x-sequencing-2026-10-21.md#rulings)), unless the
-   amendment lets these PRs correct them.
+   amendment lets these PRs correct them. It does: see the note of
+   2026-12-03.
 
 Open for the first PR to settle:
 
@@ -171,7 +174,9 @@ Open for the first PR to settle:
   empty once `decay_rate` goes.
 - **A prompt that changes.** The `Trust:` line is the only trace of a seed
   in a prompt, so the PR compares a prompt from the one case that shows it,
-  before and after.
+  before and after. It also replays the goldens. If a request hash moves,
+  it stops before it merges and says so: the v0.4.0 plan lets only rows A2
+  and D2 record them again.
 
 ## Notes
 
@@ -184,3 +189,48 @@ Open for the first PR to settle:
 > files under `tests/` and `agents/tests/` name `trust_score`,
 > `update_trust`, `apply_decay`, `get_trust` or `seed_trust`. With
 > `trust_level` it is 35, and with the evals' `trust.scores` key 38.
+>
+> 2026-12-03 — [ruling (af)](../v0.4.x-sequencing-2026-12-03.md#rulings)
+> of the sequencing Amendment 2026-12-03 ratified the retirement. It
+> holds these answers of the maintainer:
+>
+> - **Severity** is `low`, as proposed.
+> - **How it lands.** This issue stays unslotted. Its PRs land between
+>   v0.4.0's rows, and no plan gains a row for them.
+> - **The migration.** No plan names the migration that drops the
+>   column, so the ruling does. It is forward only, drops
+>   `relationships.trust_score` and moves no other data. The memory
+>   store refuses no store newer than its build, so an older agent
+>   build fails on a migrated store, and the release's Upgrade Notes
+>   say so.
+> - **The tag.** No release is tagged between the merge of the first of
+>   those PRs and the merge of the PR that closes this issue. Once
+>   started, the retirement is finished or reverted before the last
+>   core PR starts the release gate. If it has not started by then, or
+>   has been reverted, neither the gate nor the tag waits: it starts
+>   after the tag, and the release's Known Gaps name this issue.
+> - **The plan.** The lines these PRs add to a plan are not its
+>   release's scope. If they take the plan past its word cap, it takes
+>   the file-size allowlist entry, and the tag PR drops it.
+> - **The README.** These PRs may correct its two lines on trust and
+>   change nothing else in the README; its pitch still waits for the
+>   rewrite.
+>
+> How these PRs carry that out is the drafter's, not an answer:
+>
+> - **Order.** The migration is the last PR and closes this issue,
+>   after the code that reads the column has gone, so a revert never
+>   meets a migrated store. If the first PR settles that the note goes
+>   too, its column goes in the same migration.
+> - **Who writes which line.** The first PR adds a box for the tag rule
+>   to the release checklist of the plan then open. The migration's PR
+>   adds the migration to that plan's Upgrade Note 1, with the line on
+>   older agent builds. The PR that removes the configuration keys adds
+>   the Upgrade Notes line that says so, and a changelog entry. If the
+>   retirement has not started when the release gate starts, the PR
+>   that runs the gate adds the Known Gaps row. If v0.4.0 is tagged
+>   first, the next release's plan carries these lines from its
+>   opening.
+> - **The goldens.** CI replays them on every PR. A PR that moves a
+>   request hash does not record them again: it stops, and the next
+>   amendment rules.
