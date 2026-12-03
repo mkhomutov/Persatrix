@@ -11,10 +11,7 @@ import tempfile
 
 import pytest
 
-from agents.memory.relationship import (
-    _DEFAULT_TRUST,
-    RelationshipMemory,
-)
+from agents.memory.relationship import RelationshipMemory
 
 # ─── Fixtures ───────────────────────────────────────────────
 
@@ -59,44 +56,13 @@ class TestUserParticipantInteractions:
         assert summary.other_participant_type == "user"
         assert summary.interaction_count == 1
 
-    async def test_get_trust_for_user_returns_default(self, memory):
-        """get_trust() for an unknown user returns the default trust score."""
-        trust = await memory.get_trust(
+    async def test_unknown_user_reads_as_an_empty_summary(self, memory):
+        """A summary for an unknown user has no interactions."""
+        summary = await memory.get_relationship_summary(
             "unknown-user", other_participant_type="user",
         )
-        assert trust == _DEFAULT_TRUST
-
-    async def test_update_trust_for_user(self, memory):
-        """update_trust() with other_participant_type='user' works correctly."""
-        new_trust = await memory.update_trust(
-            "local-user",
-            delta=0.15,
-            reason="helpful feedback",
-            other_participant_type="user",
-        )
-        assert new_trust == pytest.approx(0.65, abs=0.001)
-
-        # Verify retrieval uses participant_type correctly.
-        trust = await memory.get_trust(
-            "local-user", other_participant_type="user",
-        )
-        assert trust == pytest.approx(0.65, abs=0.001)
-
-    async def test_trust_decay_for_user_participants(self, memory):
-        """Trust decay behaves identically for user participant types."""
-        await memory.update_trust(
-            "local-user",
-            delta=0.2,
-            reason="good",
-            other_participant_type="user",
-        )
-        # trust is now 0.7
-        await memory.apply_decay(decay_rate=0.1)
-        trust = await memory.get_trust(
-            "local-user", other_participant_type="user",
-        )
-        # 0.7 + 0.1 * (0.5 - 0.7) = 0.68
-        assert trust == pytest.approx(0.68, abs=0.001)
+        assert summary.other_participant_type == "user"
+        assert summary.interaction_count == 0
 
 
 # ─── Composite PK collision tests (OQ 12) ──────────────────
@@ -111,29 +77,23 @@ class TestCompositeKeyCollision:
         between user and agent participants with the same ID (OQ 12).
         """
         # Create relationship with agent named "local"
-        await memory.update_trust(
-            "local",
-            delta=0.1,
-            reason="agent trust",
-            other_participant_type="agent",
+        await memory.upsert_identity(
+            "local", {"name": "the agent"}, other_participant_type="agent",
         )
         # Create relationship with user named "local"
-        await memory.update_trust(
-            "local",
-            delta=-0.1,
-            reason="user trust",
-            other_participant_type="user",
+        await memory.upsert_identity(
+            "local", {"name": "the person"}, other_participant_type="user",
         )
 
-        agent_trust = await memory.get_trust(
+        agent_identity = await memory.get_identity(
             "local", other_participant_type="agent",
         )
-        user_trust = await memory.get_trust(
+        user_identity = await memory.get_identity(
             "local", other_participant_type="user",
         )
 
-        assert agent_trust == pytest.approx(0.6, abs=0.001)
-        assert user_trust == pytest.approx(0.4, abs=0.001)
+        assert agent_identity == {"name": "the agent"}
+        assert user_identity == {"name": "the person"}
 
     async def test_user_and_agent_same_id_separate_interactions(self, memory):
         """Interactions for user and agent with same ID are tracked separately."""
@@ -162,11 +122,11 @@ class TestCompositeKeyCollision:
 
 
 class TestParticipantTypeValidation:
-    async def test_update_trust_rejects_invalid_type(self, memory):
+    async def test_upsert_identity_rejects_invalid_type(self, memory):
         """Invalid participant_type is rejected at the write boundary."""
         with pytest.raises(ValueError, match="Invalid participant_type"):
-            await memory.update_trust(
-                "bob", 0.1, "reason", other_participant_type="robot",
+            await memory.upsert_identity(
+                "bob", {"name": "Bob"}, other_participant_type="robot",
             )
 
     async def test_record_interaction_rejects_invalid_type(self, memory):
@@ -176,11 +136,11 @@ class TestParticipantTypeValidation:
                 "bob", "chat", other_participant_type="alien",
             )
 
-    async def test_update_trust_rejects_invalid_self_type(self, memory):
+    async def test_upsert_identity_rejects_invalid_self_type(self, memory):
         """Invalid participant_type for self is rejected."""
         with pytest.raises(ValueError, match="Invalid participant_type"):
-            await memory.update_trust(
-                "bob", 0.1, "reason", participant_type="invalid",
+            await memory.upsert_identity(
+                "bob", {"name": "Bob"}, participant_type="invalid",
             )
 
     async def test_record_interaction_rejects_invalid_self_type(self, memory):
@@ -197,10 +157,9 @@ class TestParticipantTypeValidation:
 class TestGetAllRelationshipsMixed:
     async def test_returns_all_relationships_regardless_of_other_type(self, memory):
         """get_all_relationships() returns both agent and user relationships."""
-        await memory.update_trust("bob", delta=0.1, reason="good")
-        await memory.update_trust(
-            "alice", delta=0.1, reason="good user",
-            other_participant_type="user",
+        await memory.record_interaction("bob", "chat")
+        await memory.record_interaction(
+            "alice", "chat", other_participant_type="user",
         )
         rels = await memory.get_all_relationships()
         assert len(rels) == 2
@@ -327,10 +286,18 @@ class TestMigration4:
         # column survives unchanged for the unfiltered admin / debug
         # path.
         summary = await mem.get_relationship_summary("agent-b")
-        assert summary.trust_score == pytest.approx(0.8, abs=0.001)
         assert summary.interaction_count == 1
-        assert summary.notes == "trusted colleague"
         assert summary.other_participant_type == "agent"
+        # The trust score and its note are no longer on the summary
+        # (ISSUE-0291); the row still carries what the old store held.
+        async with mem._ensure_db().execute(
+            "SELECT trust_score, notes FROM relationships "
+            "WHERE other_participant_id = 'agent-b'",
+        ) as cursor:
+            row = await cursor.fetchone()
+        assert row is not None
+        assert row[0] == pytest.approx(0.8, abs=0.001)
+        assert row[1] == "trusted colleague"
         assert len(summary.recent_interactions) == 1
         assert summary.recent_interactions[0].participant_type == "agent"
         assert summary.recent_interactions[0].other_participant_type == "agent"
@@ -369,33 +336,3 @@ class TestMigrationHandlerRegistry:
             MIGRATIONS.extend(original)
             await db.close()
 
-
-class TestApplyDecayMixedTypes:
-    """Tests for apply_decay with mixed participant types (PR 2 finding #2/#6)."""
-
-    async def test_decay_applies_uniformly_regardless_of_other_type(self, memory):
-        """apply_decay() decays both agent and user relationships uniformly.
-
-        (PR 6 review fix: PR 2 test gap #6.)
-        """
-        # Create agent relationship — delta clamped to _MAX_TRUST_DELTA (0.2),
-        # so trust = 0.5 + 0.2 = 0.7
-        await memory.update_trust(
-            "bob", delta=0.2, reason="trusted agent",
-            other_participant_type="agent",
-        )
-        # Create user relationship — delta 0.1, trust = 0.5 + 0.1 = 0.6
-        await memory.update_trust(
-            "alice", delta=0.1, reason="friendly user",
-            other_participant_type="user",
-        )
-
-        await memory.apply_decay(decay_rate=0.1)
-
-        agent_trust = await memory.get_trust("bob", other_participant_type="agent")
-        user_trust = await memory.get_trust("alice", other_participant_type="user")
-
-        # 0.7 + 0.1 * (0.5 - 0.7) = 0.68
-        assert agent_trust == pytest.approx(0.68, abs=0.001)
-        # 0.6 + 0.1 * (0.5 - 0.6) = 0.59
-        assert user_trust == pytest.approx(0.59, abs=0.001)

@@ -262,9 +262,10 @@ file remains an honest record of what was flagged at review time.
    [`RelationshipMemory.initialize`](../../agents/memory/relationship.py); the
    persona-runtime [`initialize_memory`](../../agents/persona_runtime/state_persistence.py)
    threads `self._session_id` through. Regression test:
-   [`tests/unit/python/test_session_id_seed_trust.py::test_seed_then_record_interaction_preserves_run_a`](../../tests/unit/python/test_session_id_seed_trust.py)
-   reproduces the MT-SESSION-001 Step 7 sequence and asserts the row tag is
-   `run-a`, not `legacy`.
+   `tests/unit/python/test_session_id_seed_trust.py::test_seed_then_record_interaction_preserves_run_a`
+   reproduced the MT-SESSION-001 Step 7 sequence and asserted the row tag is
+   `run-a`, not `legacy`. It was removed with the seed when the trust score
+   was retired ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
 
    **Note (2026-09-22, [ISSUE-0165](../issues/ISSUE-0165-relationship-hidden-outside-its-first-session.md))**:
    the tag stays, but no read filters on it any more. Once

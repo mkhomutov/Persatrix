@@ -41,9 +41,11 @@ import tempfile
 import aiosqlite
 import pytest
 
-from agents.memory._migration_identity_backfill import _apply_migration_14
+from agents.memory._migration_identity_backfill import (
+    _DEFAULT_TRUST,
+    _apply_migration_14,
+)
 from agents.memory.migrations import _apply_migrations
-from agents.memory.relationship_types import _DEFAULT_TRUST
 
 # ─── Fixtures / helpers ─────────────────────────────────────
 

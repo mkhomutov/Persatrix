@@ -22,7 +22,6 @@ from ._epoch_filter import epoch_eq_clause
 from ._principal_filter import principal_eq_clause
 from ._session_filter import session_in_clause
 from .relationship_types import (
-    _DEFAULT_TRUST,
     _MAX_RECENT_INTERACTIONS,
     Interaction,
     RelationshipSummary,
@@ -35,7 +34,6 @@ __all__ = [
     "get_all_relationships",
     "get_identity",
     "get_relationship_summary",
-    "get_trust",
     "validate_other_id",
     "validate_participant_types",
     "truncate_field",
@@ -84,11 +82,12 @@ def _pair_row_query(
 ) -> tuple[str, tuple[Any, ...]]:
     """SQL + parameters for the one ``relationships`` row of a pair.
 
-    The three row reads (:func:`get_trust`, :func:`get_identity`,
+    The two row reads (:func:`get_identity` and
     :func:`get_relationship_summary`) build their WHERE clause here, so
     they cannot drift apart on the row's key again — they did until
-    ISSUE-0165, when two filtered the row on its first-seen session and
-    identity did not.  ``columns`` is the only difference between them.
+    ISSUE-0165, when the summary filtered the row on its first-seen
+    session and identity did not.  ``columns`` is the only difference
+    between them.
     """
     princ_clause, princ_params = principal_eq_clause(
         principal_id, column="principal_id",
@@ -107,57 +106,6 @@ def _pair_row_query(
 
 
 # ─── Read queries ────────────────────────────────────────────────────────────
-
-
-async def get_trust(
-    db: aiosqlite.Connection,
-    agent_id: str,
-    other_id: str,
-    *,
-    participant_type: str = "agent",
-    other_participant_type: str = "agent",
-    principal_id: str = DEFAULT_PRINCIPAL_ID,
-    epoch_id: str = DEFAULT_EPOCH_ID,
-) -> float:
-    """Get current trust score for another participant (0.0–1.0).
-
-    Returns the default (0.5) if no relationship exists.
-
-    **The one place that states the session rule** (ISSUE-0165); the
-    other row reads and the write paths point here.  There is one
-    ``relationships`` row per pair — its primary key has no session — so
-    trust, the trust note and identity read the same from every session,
-    and only the interaction history takes ``sessions``.  The row's
-    ``session_id`` records where the row was first written and nothing
-    reads it; filtering on it hid a peer seeded from config under the
-    boot session, or first met in another channel, from every other
-    session.
-
-    **What makes that safe today**: nothing said in a channel reaches
-    trust or the trust note, because trust comes from the config
-    ``relationships:`` seeds alone and ``update_trust`` — the only writer
-    of ``notes`` — has no production caller.  The row is outside the RFC
-    0037 §D read gate, so a production writer of either must first meet
-    the §C write-side rule for this tier's text (written only when the
-    acting channel is ``internal`` or below); the module docstring of
-    :mod:`agents.persona_runtime.relationship_section` holds the detail,
-    and ``test_cross_session_read_sites.py`` fails when such a writer
-    appears.
-
-    ``principal_id`` (ISSUE-0081 PR 3) / ``epoch_id`` (ISSUE-0085 PR 3)
-    are the resolved active tenant + run/test epoch — each unconditional
-    strict equality, no carve-out — so a foreign-tenant or prior-run
-    trust value cannot leak into the prompt.
-    """
-    sql, params = _pair_row_query(
-        "trust_score", agent_id, other_id, participant_type,
-        other_participant_type, principal_id, epoch_id,
-    )
-    attrs = {"agent.id": agent_id, "participant.id": other_id}
-    with _tracer.start_as_current_span(RELATIONSHIP_LOOKUP_SPAN, attributes=attrs):
-        async with db.execute(sql, params) as cursor:
-            row = await cursor.fetchone()
-        return row[0] if row is not None else _DEFAULT_TRUST
 
 
 async def get_identity(
@@ -181,14 +129,25 @@ async def get_identity(
     query is precisely what makes identity *cross-room by construction*:
     identity stated in room A surfaces in room B.  This is strictly narrower
     than the Option-A ``contact:*`` carve-out (no ``sessions="*"`` sentinel
-    anywhere) — the room axis simply is not part of the tier's key.  The
-    other row reads do the same since ISSUE-0165: see :func:`get_trust`.
+    anywhere) — the room axis simply is not part of the tier's key.
+
+    **The one place that states the session rule** (ISSUE-0165); the
+    summary read and the write paths point here.  The row's ``session_id``
+    records where the row was first written and nothing reads it:
+    filtering on it hid a peer first met in another channel from every
+    other session.  Only the interaction history takes ``sessions``.
+
+    **What makes that safe**: identity is the only text on the row, and
+    it is written under the RFC 0037 §C write-side rule (only when the
+    acting channel is ``internal`` or below —
+    :mod:`agents.tools.identity_write_through`).  The row is outside the
+    §D read gate, so a new writer of text on it must meet that rule first.
 
     ``principal_id`` / ``epoch_id`` remain strict equality (each part of the
     PK), so cross-room is never cross-tenant or cross-epoch.
 
     Returns the decoded identity object, or ``None`` if the row is absent or
-    has no identity recorded (a row created via trust / interaction only).
+    has no identity recorded (a row an interaction created).
     """
     sql, params = _pair_row_query(
         "identity", agent_id, other_id, participant_type,
@@ -228,9 +187,10 @@ async def get_relationship_summary(
     * the ``MIN(created_at)`` / ``MAX(created_at)`` first/last-
       interaction-at span lookup (PR 5, same).
 
-    The ``relationships`` row itself (trust and notes) is read with **no
-    session filter** — see :func:`get_trust` for the rule and what makes
-    it safe (ISSUE-0165).
+    The ``relationships`` row itself is only checked for, with **no
+    session filter** — see :func:`get_identity` for the rule (ISSUE-0165).
+    Nothing on it reaches the summary: the trust score and the note on its
+    last change were read here until they were retired (ISSUE-0291).
 
     ``interaction_count`` on the returned summary is the **per-session
     count derived from the filtered ``interactions`` subquery** (Policy
@@ -261,14 +221,16 @@ async def get_relationship_summary(
     epoch_clause, epoch_params = epoch_eq_clause(
         epoch_id, column="epoch_id",
     )
-    # Fetch relationship row — same key as the other two row reads, built
-    # by the shared helper.  ``interaction_count`` and
-    # ``last_interaction_at`` from this row are not surfaced to the
-    # prompt; we derive per-session values below from the filtered
-    # ``interactions`` subquery instead (PR 5 ISSUE-0080 Policy C — the
-    # columns survive unchanged for the unfiltered admin / debug path).
+    # Is there a relationship row?  Same key as the identity read, built
+    # by the shared helper.  A pair with no row reads as a stranger, as it
+    # did while this read also fetched the trust score and its note.  No
+    # column of the row is surfaced: ``interaction_count`` and
+    # ``last_interaction_at`` are derived per-session below from the
+    # filtered ``interactions`` subquery instead (PR 5 ISSUE-0080 Policy C
+    # — the columns survive unchanged for the unfiltered admin / debug
+    # path).
     row_sql, row_params = _pair_row_query(
-        "trust_score, notes", agent_id, other_id, participant_type,
+        "1", agent_id, other_id, participant_type,
         other_participant_type, principal_id, epoch_id,
     )
     async with db.execute(row_sql, row_params) as cursor:
@@ -278,13 +240,9 @@ async def get_relationship_summary(
         return RelationshipSummary(
             other_participant_id=other_id,
             other_participant_type=other_participant_type,
-            trust_score=_DEFAULT_TRUST,
             interaction_count=0,
             last_interaction_at=None,
-            notes=None,
         )
-
-    trust_score, notes = row
 
     # All three ``interactions`` SELECTs below carry the §D filter — PR 5 /
     # ISSUE-0080 fix.  ``interactions`` rows now carry ``session_id``
@@ -372,10 +330,8 @@ async def get_relationship_summary(
     return RelationshipSummary(
         other_participant_id=other_id,
         other_participant_type=other_participant_type,
-        trust_score=trust_score,
         interaction_count=interaction_count,
         last_interaction_at=last_interaction_at,
-        notes=notes,
         recent_interactions=recent,
         first_interaction_at=first_interaction_at,
     )
@@ -411,6 +367,10 @@ async def get_all_relationships(
     aggregations do not inherit the cross-session-inflated count or the
     cross-session ``last_interaction_at`` bump on the ``relationships``
     column.
+
+    Rows come back ordered by the peer: its id, then its participant
+    type.  They were ordered by the trust score until it was retired
+    (ISSUE-0291).
     """
     int_sess_clause, int_sess_params = session_in_clause(
         sessions, column="i.session_id",
@@ -435,14 +395,14 @@ async def get_all_relationships(
     # (ISSUE-0165); principal and epoch bind both sides.
     # ``COUNT(i.id)`` yields 0 and ``MAX(i.created_at)`` yields NULL for
     # relationships with no in-session interactions (a row that has only
-    # been seeded via config, for instance).  ``MAX(i.created_at)``
+    # had its identity written, for instance).  ``MAX(i.created_at)``
     # replaces ``r.last_interaction_at`` so list-mode reads do not
     # surface the cross-session ON-CONFLICT bump on the column (PR 5 /
     # ISSUE-0080).
     async with db.execute(
         "SELECT r.other_participant_id, r.other_participant_type, "
-        "r.trust_score, COUNT(i.id) AS in_session_count, "
-        "MAX(i.created_at) AS in_session_last, r.notes "
+        "COUNT(i.id) AS in_session_count, "
+        "MAX(i.created_at) AS in_session_last "
         "FROM relationships r "
         "LEFT JOIN interactions i ON "
         "  i.participant_id = r.participant_id "
@@ -453,20 +413,17 @@ async def get_all_relationships(
         "WHERE r.participant_id = ? AND r.participant_type = ?"
         f"{rel_princ_clause}{rel_epoch_clause} "
         "GROUP BY r.participant_id, r.participant_type, "
-        "  r.other_participant_id, r.other_participant_type, "
-        "  r.trust_score, r.notes "
-        # Deterministic tiebreak (issue #740; follows #739). `trust_score` is a
-        # coarse REAL that ties frequently, and `trust_score DESC` alone leaves
-        # tied rows in SQLite-implementation-defined order. The `facts.recall`
-        # `rowid` idiom does NOT fit here: this is a GROUP BY aggregate (a bare
-        # `r.rowid` would be an arbitrary per-group pick) over a table the
-        # migrations rebuild via `relationships_new` (which renumbers rowids).
-        # Break ties on the group identity instead: participant, principal, and
-        # epoch are all pinned above, so the `relationships` PK makes
-        # `(other_participant_id, other_participant_type)` unique per output row
-        # — a value-based, portable, provably-total order.
-        "ORDER BY r.trust_score DESC, "
-        "  r.other_participant_id, r.other_participant_type",
+        "  r.other_participant_id, r.other_participant_type "
+        # A deterministic order (issue #740; follows #739), which the RFC
+        # 0044 goldens need. The `facts.recall` `rowid` idiom does NOT fit
+        # here: this is a GROUP BY aggregate (a bare `r.rowid` would be an
+        # arbitrary per-group pick) over a table the migrations rebuild via
+        # `relationships_new` (which renumbers rowids). Order on the group
+        # identity instead: participant, principal, and epoch are all pinned
+        # above, so the `relationships` PK makes
+        # `(other_participant_id, other_participant_type)` unique per output
+        # row — a value-based, portable, provably-total order.
+        "ORDER BY r.other_participant_id, r.other_participant_type",
         (
             *int_sess_params, *int_princ_params, *int_epoch_params,
             agent_id, participant_type,
@@ -479,10 +436,8 @@ async def get_all_relationships(
         RelationshipSummary(
             other_participant_id=r[0],
             other_participant_type=r[1],
-            trust_score=r[2],
-            interaction_count=int(r[3]),
-            last_interaction_at=r[4],
-            notes=r[5],
+            interaction_count=int(r[2]),
+            last_interaction_at=r[3],
         )
         for r in rows
     ]

@@ -4,7 +4,7 @@ RFC 0029 Phase 1 promotes the RFC 0008 ``MemoryFacade`` to ``MemoryStore``:
 one Python class that owns every memory-backend connection and exposes a
 typed API.  Personal-tier methods (episodes, notes, facts, bonds-self,
 commitments) hit per-agent SQLite — behaviour identical to the legacy
-facade.  Society-tier methods (shared pools, inbound trust) hit Postgres
+facade.  Society-tier methods (shared pools) hit Postgres
 when a ``society_dsn`` is configured; Phase 1 ships single-agent mode
 only, so they raise the :class:`SocietyBackendUnavailable` hierarchy.
 
@@ -97,8 +97,8 @@ class MemoryStore(ProceduralFacadeMixin, SharedPoolFacadeMixin, SocietyFacadeMix
     and closes the DB.  The lifecycle satisfies
     :class:`~agents.memory.MemoryLifecycle` structurally.
 
-    Society-tier methods (:meth:`read_pool`, :meth:`query_inbound_trust`)
-    come from :class:`SocietyFacadeMixin` and raise
+    The society-tier method (:meth:`read_pool`)
+    comes from :class:`SocietyFacadeMixin` and raises
     :class:`SocietyBackendUnavailable` until the RFC 0029 Phase 3
     Postgres backend lands — Phase 1 ships single-agent mode only.
     """

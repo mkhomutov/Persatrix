@@ -93,8 +93,7 @@ __all__ = [
 ]
 
 
-# Budget totals / per-tier floors live in memory_budget.py; relationship
-# trust thresholds live in relationship_section.py beside their consumers.
+# Budget totals / per-tier floors live in memory_budget.py.
 
 
 # ─── Result type ───────────────────────────────────────────
@@ -431,7 +430,7 @@ class _MemoryContextMixin:
         # the positive-list class rule (channel-anchored types read the §B
         # wire stamp; the tick-shaped class floors to ``public`` — §A rule
         # (b)).  The relationship tier is deliberately ungated (§C write-
-        # through + the Non-Goals trust-score carve-out — see injection_gate).
+        # through — see injection_gate).
         gate = TurnInjectionGate(
             acting=acting, agent_id=self.agent_id, audience=audience,
         )

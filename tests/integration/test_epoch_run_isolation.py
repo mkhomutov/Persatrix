@@ -6,16 +6,16 @@ does not surface the prior run's rows.  But session is now
 **room-continuity** (`docs/memory-scope-axes.md`) — its recall predicate
 unions a ``legacy`` carve-out *for* continuity, and the
 relationship / person-fact tiers are keyed on the *participant*, so a
-rerun that merely renames the channel still inherits old trust and
-person-facts.  That residue is the **structural** half of F-3, and it
+rerun that merely renames the channel still inherits the old identity
+record and person-facts.  That residue is the **structural** half of F-3, and it
 lives on the orthogonal :mod:`agents.epoch_id` axis.
 
 This file is the acceptance gate named in
 :doc:`the epoch PR plan </rfcs/0031-epoch-pr-plan>` PR 6 and the
 :doc:`v0.3.5 plan </v0.3.5-plan>` Phase 3b: drive a *real rerun* under a
 fresh epoch and assert it inherits **nothing** — across every
-persona-memory tier at once (episodes, relationship trust + interaction
-history, person-facts).  The unit pins prove the predicate shape per
+persona-memory tier at once (episodes, the relationship's identity and
+interaction history, person-facts).  The unit pins prove the predicate shape per
 tier (`tests/unit/python/test_epoch_filter.py`,
 `test_epoch_scope.py`); what this adds is the end-to-end property a
 future refactor cannot regress without tripping.
@@ -50,6 +50,9 @@ from agents.memory.relationship import RelationshipMemory
 #: cannot reach the participant-keyed relationship / person-fact tiers.
 SHARED_ROOM = "shared-room"
 ALICE = "alice"
+#: What a run learns about alice.  It lives on the relationship row, which
+#: has no session filter at all, so only the epoch can keep it out of a rerun.
+IDENTITY: dict[str, object] = {"name": "Alice", "role": "kayak guide"}
 
 
 class _Bundle:
@@ -108,13 +111,13 @@ async def epoch_factory(
 async def _seed_run(b: _Bundle) -> None:
     """Write the full participant-keyed quartet under ``b``'s epoch.
 
-    Episodes (room-scoped) + relationship trust + relationship
+    Episodes (room-scoped) + the relationship's identity + its
     interaction history + a person-fact (all participant-scoped) — the
     surfaces a rerun must not inherit.  Session id is :data:`SHARED_ROOM`
     on every write so isolation cannot be attributed to the session axis.
     """
     await b.facade.store_observation("kayaked with alice on the lake")
-    await b.rels.update_trust(ALICE, 0.2, "delivered the kayak on time")
+    await b.rels.upsert_identity(ALICE, IDENTITY)
     await b.rels.record_interaction(
         ALICE, "task_delegation", outcome="kayak-rental",
         session_id=SHARED_ROOM,
@@ -137,20 +140,19 @@ class TestEpochRunIsolation:
     async def test_rerun_under_fresh_epoch_inherits_nothing(
         self, epoch_factory,
     ) -> None:
-        # Run 1 under epoch ``run-1`` — establish trust, an interaction,
-        # a person-fact, and an episode about alice.
+        # Run 1 under epoch ``run-1`` — establish an identity, an
+        # interaction, a person-fact, and an episode about alice.
         run1 = await epoch_factory("run-1")
         await _seed_run(run1)
 
         # Sanity: run 1 reads its own state back across every tier this
-        # test later asserts is isolated (episode, trust + interactions,
+        # test later asserts is isolated (episode, identity + interactions,
         # person-fact) — so each isolation assertion below is non-vacuous
         # in its own right, not only via TestWithinEpochContinuity.  The
         # filter narrows by epoch; it is not hiding everything.
         summary1 = await run1.rels.get_relationship_summary(ALICE)
-        assert summary1.trust_score > 0.5, (
-            "within-epoch sanity: run-1 must see the trust it built "
-            f"(got {summary1.trust_score})"
+        assert await run1.rels.get_identity(ALICE) == IDENTITY, (
+            "within-epoch sanity: run-1 must see the identity it recorded"
         )
         assert summary1.interaction_count == 1
         episodes1 = await run1.facade.retrieve_relevant("alice")
@@ -174,12 +176,12 @@ class TestEpochRunIsolation:
             "F-3 structural leak: run-1 episode surfaced under a fresh epoch"
         )
 
-        # Relationship trust + history — the participant-keyed residue.
+        # Relationship identity + history — the participant-keyed residue.
         summary2 = await run2.rels.get_relationship_summary(ALICE)
-        assert summary2.trust_score == 0.5, (
-            "F-3 structural leak: run-1 trust inherited under a fresh epoch "
-            f"(got {summary2.trust_score}, expected the 0.5 no-relationship "
-            "default)"
+        inherited = await run2.rels.get_identity(ALICE)
+        assert inherited is None, (
+            "F-3 structural leak: run-1 identity inherited under a fresh "
+            f"epoch (got {inherited!r})"
         )
         assert summary2.interaction_count == 0, (
             "F-3 structural leak: run-1 interaction surfaced under a fresh "
@@ -223,9 +225,9 @@ class TestEpochRunIsolation:
         # run-1 still reads its own arc back across every tier: the env
         # moved on, the construction-time snapshot did not.
         summary = await run1.rels.get_relationship_summary(ALICE)
-        assert summary.trust_score > 0.5, (
-            "snapshot retention: run-1 lost its trust once run-2 was built "
-            f"(got {summary.trust_score}) — a tier read the env at query time"
+        assert await run1.rels.get_identity(ALICE) == IDENTITY, (
+            "snapshot retention: run-1 lost its identity once run-2 was "
+            "built — a tier read the env at query time"
         )
         assert summary.interaction_count == 1
         facts = await run1.facts.recall(subject=ALICE)
@@ -270,7 +272,7 @@ class TestEpochHasNoCarveOut:
             "'run-2' — epoch must have no legacy-style carve-out"
         )
         summary = await run2.rels.get_relationship_summary(ALICE)
-        assert summary.trust_score == 0.5
+        assert await run2.rels.get_identity(ALICE) is None
         assert summary.interaction_count == 0
         facts = await run2.facts.recall(subject=ALICE)
         assert facts == [], (
@@ -302,8 +304,8 @@ class TestWithinEpochContinuity:
             "within-epoch continuity: episodic tier dropped the arc's row"
         )
         summary = await b.rels.get_relationship_summary(ALICE)
-        assert summary.trust_score > 0.5, (
-            "within-epoch continuity: relationship tier dropped the trust"
+        assert await b.rels.get_identity(ALICE) == IDENTITY, (
+            "within-epoch continuity: relationship tier dropped the identity"
         )
         assert summary.interaction_count == 1
         assert any(

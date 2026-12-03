@@ -8,7 +8,6 @@ created: 2026-12-02
 refs:
   - agents/memory/relationship.py
   - agents/memory/relationship_mutations.py
-  - agents/memory/relationship_decay.py
   - agents/memory/relationship_queries.py
   - agents/persona_runtime/relationship_section.py
   - evaluators/persona_driver.py
@@ -234,3 +233,43 @@ Open for the first PR to settle:
 > - **The goldens.** CI replays them on every PR. A PR that moves a
 >   request hash does not record them again: it stops, and the next
 >   amendment rules.
+>
+> 2026-12-04, the first PR — it took the score out of the runtime
+> (item 1) and settled the four points left open above. The Context
+> describes the tree before it; `agents/memory/relationship_decay.py` is
+> deleted.
+>
+> - **The note** goes with the score. Its field on the relationship
+>   record and the prompt's `Notes:` line are removed. `update_trust` was
+>   the only writer, and a new writer would be a new feature that needs
+>   its own rule on who may read the note. The `relationships.notes`
+>   column goes in the migration that drops `trust_score`.
+> - **The `relationships` block** is no longer read. Starting an agent
+>   seeds nothing, and `PersonaAgent.relationships` is removed. Until the
+>   configuration PR (item 2) the block still passes `make validate` and
+>   does nothing. That PR removes the whole block from the schema and
+>   the shipped file, not `trust_level` alone, and stops EXP-001's
+>   harness writing the empty block into the config it builds
+>   (`evaluators/exp001/deployment.py`). The harness's `panel.yaml` is
+>   recorded material and keeps its line.
+> - **`query_inbound_trust`** is removed, and
+>   [RFC 0029](../rfcs/0029-personal-society-storage-split.md) carries a
+>   dated note that its `bonds_inbound` projection needs a new design.
+>   The schema's `memory.relationship` object goes with `decay_rate` in
+>   the configuration PR.
+> - **The prompt.** In the one case that showed the line, the prompt
+>   before and after differs by `Trust: 0.90` and nothing else. The six
+>   goldens replay, and no request hash moved.
+>
+> Item 4 landed with it, since the eval driver called what item 1
+> removes. The driver seeds nothing now, and its end state holds
+> `persona:<id>:relationship.interactions.<peer>`, the number of
+> interactions recorded with a peer. `EVAL-MEMORY-001` checks that
+> count. `EVAL-WORKING-001`'s check is removed: its one interaction
+> never closes, so nothing is recorded. The five seeds are removed.
+>
+> Still open: items 2, 3 and 5. Left for item 5: two tests of the eval
+> engine (`test_eval_runner.py`, `test_eval_set_loader.py`) and RFCs 0042
+> and 0044 use the old key as an example, and the engine does not read
+> it. `test_validate_persona.py` checks the two schema keys and goes
+> with item 2.

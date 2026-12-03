@@ -3,8 +3,9 @@
 RFC 0029 draws the personal/society storage boundary behind the
 ``MemoryStore`` facade.  *Personal-tier* methods (episodes, notes, facts,
 bonds-self, commitments) hit per-agent SQLite.  *Society-tier* methods —
-the cross-agent shared pools and inbound-trust graph — hit Postgres when
-a ``society_dsn`` is configured.
+the cross-agent shared pools — hit Postgres when a ``society_dsn`` is
+configured.  The RFC's second society-tier method, a query over inbound
+trust, was removed with the trust score it would have read (ISSUE-0291).
 
 Phase 1 (v0.3.2) ships **single-agent mode only**: there is no Postgres
 backend, no ``asyncpg`` dependency.  The society-tier method *signatures*
@@ -105,17 +106,6 @@ class SocietyFacadeMixin:
         :class:`MemoryStore` also exposes.  ``read_pool`` is the society
         (cross-process Postgres) surface and raises until Phase 3;
         ``read_from_pool`` is the in-process registry path and works today.
-        """
-        raise self._society_unavailable()
-
-    async def query_inbound_trust(
-        self, threshold: float = 0.7,
-    ) -> list[Any]:
-        """Return agents whose trust in *this* agent is ≥ *threshold*.
-
-        Society-tier — a cross-agent query over the Postgres
-        ``bonds_inbound`` table.  Phase 3 narrows the return type to
-        ``list[InboundTrust]``.
         """
         raise self._society_unavailable()
 

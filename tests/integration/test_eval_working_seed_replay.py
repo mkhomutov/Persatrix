@@ -91,13 +91,18 @@ def test_working_seed_replays_green() -> None:
 
 
 def test_working_seed_is_pre_rfc0041_subset() -> None:
-    """The seed asserts only over ``final_transcript`` / ``terminal_state`` — no
-    typed-event assertions, which need RFC 0041. Guards the recipe from acquiring
-    an event assertion that would silently never run until 4b."""
+    """The seed asserts only over ``final_transcript`` — no typed-event
+    assertions, which need RFC 0041. Guards the recipe from acquiring an event
+    assertion that would silently never run until 4b.  It has no end-state
+    check either: its one interaction never closes, so the persona records
+    nothing the driver's end state could hold."""
     es = load_eval_set(_recipe_path())
     assert es.setup.channel, "the working-memory seed must declare a channel (engages RFC 0034)"
     assert es.assertions.final_transcript, "the working-memory seed asserts on the transcript"
-    assert es.assertions.terminal_state, "the working-memory seed asserts on terminal trust state"
+    assert not es.assertions.terminal_state, (
+        "the working-memory seed has no end state to assert on: its one "
+        "interaction never closes"
+    )
     assert not es.assertions.event_count, "event_count needs RFC 0041 — defer to 4b"
     assert es.assertions.event_sequence is None, "event_sequence needs RFC 0041 — defer to 4b"
     assert all(not t.events for i in es.interactions for t in i.turns), (

@@ -40,7 +40,7 @@ def _rich_inputs() -> dict[str, Any]:
     return {
         "episodes": [FakeEpisode(summary=big_summary, id=f"ep-{i}") for i in range(5)],
         "notes": [FakeNote(topic="fact", content="detailed knowledge snippet " * 150)],
-        "rel": FakeRelSummary(other_participant_id="alice", notes="rich notes " * 20),
+        "rel": FakeRelSummary(other_participant_id="alice"),
         "sender_id": "alice",
     }
 

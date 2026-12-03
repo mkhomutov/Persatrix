@@ -98,14 +98,6 @@ class FakeRelSummary:
     other_participant_id: str
     other_participant_type: str = "agent"
     interaction_count: int = 1
-    # Default away from _DEFAULT_TRUST_SCORE (0.5) so the trust-injection
-    # branch in _inject_memory_context (which only emits "Trust: ..." when
-    # the score deviates from the default by more than
-    # _TRUST_DEVIATION_THRESHOLD) is reachable from tests that do not
-    # explicitly set trust_score.
-    # (PR #146 re-review: trust branch unreachable with the prior 0.5 default.)
-    trust_score: float = 0.7
-    notes: str = ""
     # RFC 0021 PR 2: temporal fields accessed by recency + cadence rendering.
     last_interaction_at: float | None = None
     first_interaction_at: float | None = None
@@ -166,10 +158,15 @@ def make_mixin(
     episodes: list[FakeEpisode] | None = None,
     notes: list[FakeNote] | None = None,
     rel: FakeRelSummary | None = None,
+    identity: dict[str, Any] | None = None,
     sender_id: str | None = None,
     event_type: str = "CHANNEL_MESSAGE",
 ) -> tuple[ConcreteMemoryMixin, Any]:
-    """Return a wired _MemoryContextMixin instance and a matching fake event."""
+    """Return a wired _MemoryContextMixin instance and a matching fake event.
+
+    ``identity`` is what the relationship tier's separate identity read
+    returns for the sender: the one free text the relationship section shows.
+    """
     from agents.memory.working import WorkingMemory
     from agents.persona_types import EventType
 
@@ -188,6 +185,7 @@ def make_mixin(
     # Wire relationship memory mock.
     mixin._relationship_memory = AsyncMock()
     mixin._relationship_memory.get_relationship_summary.return_value = rel
+    mixin._relationship_memory.get_identity.return_value = identity
 
     et = getattr(EventType, event_type)
     event = MagicMock()

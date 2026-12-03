@@ -34,7 +34,7 @@
         "session_id": { "type": "string" },
         "seed_state": {
           "type": "object",
-          "description": "Scope-prefixed state keys seeded before the scenario runs (e.g. `persona:ember-owl:trust.scores.alice`)."
+          "description": "Scope-prefixed state keys (`persona:<id>:<path>`) seeded before the scenario runs. No family of keys is built yet: the driver logs each key as unsupported and skips it (docs/evaluators-guide.md)."
         },
         "llm_mode": {
           "enum": ["replay", "live"],

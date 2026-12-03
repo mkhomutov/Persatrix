@@ -37,15 +37,11 @@ from .working import ContextSection, WorkingMemory, estimate_tokens
 class MemoryLifecycle(Protocol):
     """Protocol for memory components that manage async resources.
 
-    ``EpisodicMemory`` and ``WorkingMemory`` satisfy this protocol
-    structurally.  ``RelationshipMemory`` does **not** — its
-    ``initialize()`` accepts an optional ``config_relationships``
-    parameter for trust seeding, so the signature differs.
+    ``EpisodicMemory``, ``WorkingMemory`` and ``RelationshipMemory``
+    satisfy this protocol structurally.
 
     Note: ``@runtime_checkable`` only checks method *existence*, not
-    signatures, so ``isinstance(rm, MemoryLifecycle)`` will return
-    ``True`` for ``RelationshipMemory`` even though argument lists
-    differ.  Callers needing strict type-safety should use static
+    signatures.  Callers needing strict type-safety should use static
     type checkers (mypy / pyright) rather than runtime ``isinstance``.
     """
 

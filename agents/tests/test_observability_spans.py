@@ -209,17 +209,14 @@ class TestMemorySpans:
         mem = RelationshipMemory("agent-x", db_path=db_path)
         await mem.initialize()
         try:
-            await mem.update_trust("agent-y", 0.1, "reason")
-            await mem.get_trust("agent-y")
+            await mem.upsert_identity("agent-y", {"name": "Wye"})
+            await mem.get_identity("agent-y")
         finally:
             await mem.close()
 
         update = _span(exporter, RELATIONSHIP_UPDATE_SPAN)
         assert update.attributes["agent.id"] == "agent-x"
         assert update.attributes["participant.id"] == "agent-y"
-        assert update.attributes["delta.kind"] == "trust"
-        assert pytest.approx(update.attributes["delta.value"]) == 0.1
-        assert "trust.new" in update.attributes
 
         lookup = _span(exporter, RELATIONSHIP_LOOKUP_SPAN)
         assert lookup.attributes["agent.id"] == "agent-x"

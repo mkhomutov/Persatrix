@@ -111,7 +111,7 @@ class _FakeAgent:
         self.events: list[Any] = []
 
         class _Rel:
-            async def get_all_relationships(self):
+            async def get_all_relationships(self, **_: object):
                 return []
 
         class _Memory:

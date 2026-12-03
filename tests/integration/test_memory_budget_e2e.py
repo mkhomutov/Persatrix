@@ -122,8 +122,6 @@ class _FakeRelSummary:
     other_participant_id: str
     other_participant_type: str = "user"
     interaction_count: int = 3
-    trust_score: float = 0.7
-    notes: str = "Prefers concise answers; domain: software engineering."
 
 
 class _ConcreteMemoryMixin(_MemoryContextMixin):

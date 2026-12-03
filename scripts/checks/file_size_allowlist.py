@@ -65,6 +65,15 @@ GRANDFATHERED_FILES: frozenset[str] = frozenset({
     # carries the version's dated heading (ISSUE-0139 — the archival mechanism
     # #838 found missing). Only the OPEN cycle's plan may appear below, as the
     # last resort at the cap, and its tag PR drops the entry.
+    # docs/v0.4.0-plan.md is that plan. It stood at 2 989 words until its
+    # release checklist gained the box for the trust score's retirement
+    # (ISSUE-0291), which took it to 3 021. Ruling (af) of the sequencing
+    # Amendment 2026-12-04 says the lines the retirement adds to a plan are
+    # not the release's scope, so the plan takes this entry without a cut or
+    # a split; the retirement's later PRs add Upgrade Notes lines under the
+    # same ruling. The v0.4.0 tag PR drops the entry, and the plan's release
+    # checklist has a box for that.
+    "docs/v0.4.0-plan.md",
     # docs/v0.3.x-sequencing.md is the sequencing record for the whole v0.3.x
     # line: the original 2026-05-10 decision is preserved verbatim and every
     # later scope decision is a dated amendment appended below it. That

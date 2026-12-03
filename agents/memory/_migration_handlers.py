@@ -410,7 +410,7 @@ async def _apply_migration_7(db: aiosqlite.Connection) -> None:
     true for episodes only: since ISSUE-0165 no read filters the
     relationship row on its session, so ``idx_rel_session`` serves no
     query — see
-    :func:`agents.memory.relationship_mutations.seed_trust`.
+    :func:`agents.memory.relationship_mutations.record_interaction`.
 
     The ``'legacy'`` default is the synthetic carve-out described by RFC
     0031 OQ #2 — Phase 3 CLI's ``persatrix session new --label legacy``

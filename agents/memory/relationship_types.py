@@ -9,10 +9,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-# Maximum per-call trust delta — prevents single interactions from
-# swinging trust dramatically.
-_MAX_TRUST_DELTA = 0.2
-
 # RFC 0031 amendment (F-7 Option D, ISSUE-0093): identity fields whose
 # value is a *list* and which union across turns rather than being
 # overwritten.  Everything else is scalar last-writer-wins.
@@ -26,9 +22,6 @@ _IDENTITY_LIST_KEYS = ("prefs",)
 # #1), so it accumulates instead — order-preserving, de-duplicated.
 _IDENTITY_TEXT_UNION_KEYS = ("raw",)
 _TEXT_UNION_SEP = ". "
-
-# Default trust score for unknown agent pairs.
-_DEFAULT_TRUST = 0.5
 
 # Maximum number of recent interactions returned by get_relationship_summary().
 _MAX_RECENT_INTERACTIONS = 10
@@ -152,10 +145,8 @@ class RelationshipSummary:
 
     other_participant_id: str
     other_participant_type: str
-    trust_score: float
     interaction_count: int
     last_interaction_at: float | None
-    notes: str | None
     recent_interactions: list[Interaction] = field(default_factory=list)
     # RFC 0021 PR 2: timestamp of the earliest stored interaction, used
     # to compute the relationship-cadence bucket ("frequent" / "regular"
@@ -171,6 +162,6 @@ class RelationshipSummary:
     # :func:`agents.persona_runtime.relationship_section.recall_relationship_summary`
     # via the dedicated, session-filter-free
     # :meth:`RelationshipMemory.get_identity` read, which reads the same row
-    # the summary does (:func:`agents.memory.relationship_queries.get_trust`
+    # the summary does (:func:`agents.memory.relationship_queries.get_identity`
     # states the session rule).  ``None`` when no identity is recorded.
     identity: dict[str, Any] | None = None

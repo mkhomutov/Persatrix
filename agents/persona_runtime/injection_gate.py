@@ -32,10 +32,11 @@ unknown: rule (c), below, withholds it in every mode.)
 Two deliberately ungated surfaces, recorded here so the review trail does
 not re-litigate them:
 
-* the **relationship** tier — its numeric trust score is unclassified by
-  the RFC's Non-Goals, and its cross-room *identity* fields are protected
-  at the WRITE side by the §C ≤-``internal`` write-through rule
-  (:mod:`agents.tools.identity_write_through`), not by a read gate;
+* the **relationship** tier — its cross-room *identity* fields are
+  protected at the WRITE side by the §C ≤-``internal`` write-through rule
+  (:mod:`agents.tools.identity_write_through`), not by a read gate.  Its
+  numeric trust score, which the RFC's Non-Goals left unclassified, was
+  retired (ISSUE-0291);
 * the **conversation window** — §H: it reconstructs only the turn's own
   channel transcript, which is by definition at the acting level.
 

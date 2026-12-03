@@ -78,10 +78,8 @@ def _alice(*, interaction_count: int = 0) -> RelationshipSummary:
     return RelationshipSummary(
         other_participant_id=_ALICE_ID,
         other_participant_type="user",
-        trust_score=0.5,
         interaction_count=interaction_count,
         last_interaction_at=None,
-        notes=None,
         identity=dict(_IDENTITY),
     )
 
@@ -123,10 +121,8 @@ class TestRelationshipAdmissionRegistry:
         peer = RelationshipSummary(
             other_participant_id="iron-fox",
             other_participant_type="agent",
-            trust_score=0.5,
             interaction_count=2,
             last_interaction_at=None,
-            notes=None,
         )
         assert relationship_item_id(peer) == "agent:iron-fox"
 
@@ -143,10 +139,8 @@ class TestRelationshipAdmissionRegistry:
         empty = RelationshipSummary(
             other_participant_id="iron-fox",
             other_participant_type="agent",
-            trust_score=0.5,
             interaction_count=0,
             last_interaction_at=None,
-            notes=None,
         )
         assert _render(empty, budget) is None
         assert budget.admissions_by_tier("relationship") == []

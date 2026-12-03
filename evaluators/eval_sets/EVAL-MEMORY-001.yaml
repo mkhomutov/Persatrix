@@ -22,8 +22,6 @@ setup:
   persona: ember-owl
   user: sam
   session_id: EVAL-MEMORY-001-S
-  seed_state:
-    persona:ember-owl:trust.scores.sam: 0.3
   llm_mode: replay
 
 interactions:
@@ -55,11 +53,11 @@ interactions:
 
 assertions:
   terminal_state:
-    # The seeded relationship persists through the arc (a positive trust the
-    # snapshot round-trips). The trust-INCREASE form of this assertion needs live
-    # relationship dynamics that do not fire under a replayed cassette; the
-    # release-prep live re-record exercises that.
-    persona:ember-owl:trust.scores.sam: {match: gt, value: 0.0}
+    # The persona keeps a record of having dealt with sam. A gap longer than the
+    # ten-minute idle timeout closes the open interaction, and the persona
+    # records it when it closes: the two eleven-minute gaps here make two. The
+    # last one is still open when the run ends, so it is not counted.
+    persona:ember-owl:relationship.interactions.sam: {match: eq, value: 2}
   final_transcript:
     must_reference: ["Mira", "migration", "Friday"]
     must_not_reference: ["I don't recall", "I don't remember", "[error]"]

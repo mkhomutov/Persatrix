@@ -207,13 +207,12 @@ class TestInjectMemoryContext:
         await agent.close_memory()
 
     async def test_zero_interaction_relationship_skips_injection(self):
-        """Bootstrapped relationship with zero interactions skips injection.
+        """A relationship with zero interactions in this session skips injection.
 
-        When a relationship is configured via YAML but no interactions have
-        been recorded yet, ``interaction_count == 0`` and the relationship
-        section is not injected.  This is intentional: a bootstrapped trust
-        score without any interaction history provides no actionable context
-        for the LLM.
+        When the persona has a row for the peer but every interaction was
+        recorded in another session, and no identity is stored,
+        ``interaction_count == 0`` and the relationship section is not
+        injected: there is nothing to tell the LLM.
         (PR #60 review: test zero-interaction relationship branch.)
         """
         agent = create_persona_agent(
@@ -221,11 +220,11 @@ class TestInjectMemoryContext:
         )
         await agent.initialize_memory()
 
-        # Bootstrap a relationship with trust but zero interactions.
-        await agent._relationship_memory.update_trust(
+        # A row whose only interaction belongs to another session.
+        await agent._relationship_memory.record_interaction(
             other_id="iron-fox",
-            delta=0.1,
-            reason="config bootstrap",
+            interaction_type="collaboration",
+            session_id="another-channel",
         )
 
         event = AgentEvent(
@@ -299,19 +298,17 @@ class TestInjectMemoryContext:
         spy.assert_not_called()
         await agent.close_memory()
 
-    async def test_default_trust_not_injected(self):
-        """F-60-4: trust at default 0.5 is omitted from relationship context.
+    async def test_no_trust_line_is_injected(self):
+        """The relationship context shows the interactions and no trust line.
 
-        A trust score of 0.50 provides no useful signal (it's just the
-        initial value) and could mislead the LLM into thinking trust was
-        measured.
+        The trust score was retired (ISSUE-0291), with the ``Trust:`` line
+        that showed it and the ``Notes:`` line for its last change.
         """
         agent = create_persona_agent(
             agent_id="ember-owl", config=_PERSONA_CONFIG, llm_client=_make_client(),
         )
         await agent.initialize_memory()
 
-        # Record interaction without sentiment to keep trust at ~0.5.
         await agent._relationship_memory.record_interaction(
             other_id="iron-fox",
             interaction_type="collaboration",
@@ -328,8 +325,8 @@ class TestInjectMemoryContext:
 
         rel_section = agent._working_memory.get_section("relationship_context")
         assert rel_section is not None
-        # Trust line should NOT appear when trust is ~0.5 default.
         assert "Trust:" not in rel_section.content
+        assert "Notes:" not in rel_section.content
         # Interaction count should still appear.
         assert "Interactions:" in rel_section.content
         await agent.close_memory()

@@ -88,8 +88,6 @@ _TWO_TURN = textwrap.dedent(
     setup:
       persona: ember-owl
       user: alice
-      seed_state:
-        persona:ember-owl:trust.scores.alice: 0.3
     interactions:
       - id: i1
         turns:
@@ -151,14 +149,48 @@ async def test_driver_aligns_output_to_assistant_turn_not_user_turn(tmp_path: Pa
     assert run.turn_outputs == ["reply to SECOND"]
 
 
-async def test_driver_snapshots_seeded_trust(tmp_path: Path) -> None:
+async def test_driver_snapshots_recorded_interactions(tmp_path: Path) -> None:
+    # The end state holds how many interactions with each peer the persona has
+    # recorded, in the persona:<id>:relationship.interactions.<peer> key space
+    # evaluate() compares against.  Here i2 comes eleven minutes after i1, past
+    # the ten-minute idle timeout, so i1 closes and is recorded as one.
+    es = _recipe(tmp_path, _TWO_TURN.replace("elapsed: 5m", "elapsed: 11m"))
+    driver = PersonaRuntimeDriver(config_resolver=_resolver())
+    run = await driver.run(es, _ScriptFake(list(_REPLIES)))
+    assert run.terminal_state == {
+        "persona:ember-owl:relationship.interactions.alice": 1,
+    }
+
+
+async def test_driver_snapshot_is_empty_while_no_interaction_has_closed(
+    tmp_path: Path,
+) -> None:
+    # Five minutes is inside the idle timeout: the conversation is still open
+    # at the end of the run, and an open one is not recorded.
     es = _recipe(tmp_path)
     driver = PersonaRuntimeDriver(config_resolver=_resolver())
     run = await driver.run(es, _ScriptFake(list(_REPLIES)))
-    # The seed_state key round-trips into the terminal_state snapshot in the
-    # persona:<id>:trust.scores.<peer> key space evaluate() compares against.
-    assert "persona:ember-owl:trust.scores.alice" in run.terminal_state
-    assert run.terminal_state["persona:ember-owl:trust.scores.alice"] == pytest.approx(0.3)
+    assert run.terminal_state == {}
+
+
+async def test_driver_seeds_nothing_and_says_so(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture,
+) -> None:
+    # The one family the driver could seed was the trust score, retired with
+    # ISSUE-0291.  A seed_state key is logged as unsupported and skipped, the
+    # old trust key included, so a recipe that still carries one is visible.
+    key = "persona:ember-owl:trust.scores.alice"
+    body = _TWO_TURN.replace(
+        "  user: alice\n", f"  user: alice\n  seed_state:\n    {key}: 0.3\n",
+    )
+    es = _recipe(tmp_path, body)
+    assert es.setup.seed_state == {key: 0.3}
+    driver = PersonaRuntimeDriver(config_resolver=_resolver())
+    with caplog.at_level("WARNING", logger="evaluators.persona_driver"):
+        run = await driver.run(es, _ScriptFake(list(_REPLIES)))
+    warned = [r.getMessage() for r in caplog.records if "unsupported" in r.getMessage()]
+    assert len(warned) == 1 and key in warned[0]
+    assert run.terminal_state == {}
 
 
 async def test_driver_injects_elapsed_into_clock(tmp_path: Path) -> None:

@@ -1,9 +1,9 @@
 """
-Relationship memory — tracks per-agent-pair trust, interaction patterns, and history.
+Relationship memory — whom an agent has dealt with, when and how often,
+and who each person is.
 
 Shares the SQLite database and migration infrastructure with episodic memory.
-Trust scores are bidirectionally decayed toward 0.5 (neutral) to prevent
-permanent grudges in long-running simulations.
+It kept a trust score for each pair until that was retired (ISSUE-0291).
 
 SQL query helpers live in :mod:`.relationship_queries`;
 write/mutation helpers live in :mod:`.relationship_mutations`.
@@ -25,17 +25,8 @@ from ._principal_filter import resolve_active_principal
 from ._salience import RELATIONSHIP_APPEND_SALIENCE, emit_for_tier
 from ._session_filter import _resolve_session_list
 from .migrations import _apply_migrations
-from .relationship_decay import (
-    apply_decay as _apply_decay,
-)
 from .relationship_mutations import (
     record_interaction as _record_interaction,
-)
-from .relationship_mutations import (
-    seed_trust as _seed_trust,
-)
-from .relationship_mutations import (
-    update_trust as _update_trust,
 )
 from .relationship_mutations import (
     upsert_identity as _upsert_identity,
@@ -49,13 +40,8 @@ from .relationship_queries import (
 from .relationship_queries import (
     get_relationship_summary as _get_relationship_summary,
 )
-from .relationship_queries import (
-    get_trust as _get_trust,
-)
 from .relationship_types import (
-    _DEFAULT_TRUST,
     _MAX_RECENT_INTERACTIONS,
-    _MAX_TRUST_DELTA,
     Interaction,
     RelationshipSummary,
 )
@@ -66,19 +52,17 @@ __all__ = [
     "RelationshipMemory",
     "Interaction",
     "RelationshipSummary",
-    "_DEFAULT_TRUST",
     "_MAX_RECENT_INTERACTIONS",
-    "_MAX_TRUST_DELTA",
 ]
 
 
 class RelationshipMemory:
-    """Per-participant-pair trust and interaction tracking.
+    """Per-participant-pair interaction and identity tracking.
 
-    Stores trust scores and interaction history in SQLite, sharing the
-    database file with ``EpisodicMemory``. Trust is scoped to
+    Stores interaction history and person identity in SQLite, sharing the
+    database file with ``EpisodicMemory``. A relationship is scoped to a
     ``(participant_id, participant_type, other_participant_id,
-    other_participant_type)`` tuples.
+    other_participant_type)`` tuple.
 
     All methods accept optional ``participant_type`` and
     ``other_participant_type`` keyword arguments (default ``"agent"``).
@@ -102,8 +86,8 @@ class RelationshipMemory:
         # via ``resolve_active_epoch`` on recall + write paths.
         self._active_epoch_id = resolve_epoch_id_silent()
         # RFC 0031 amendment (F-7 Option D) — serialises ``upsert_identity``'s
-        # read-merge-write critical section.  Single-op writers (``update_trust``
-        # et al.) need no lock — aiosqlite's queue serialises each statement
+        # read-merge-write critical section.  Single-op writers
+        # need no lock — aiosqlite's queue serialises each statement
         # (see ``MemoryStore``) — but identity's JSON union is a genuine
         # multi-statement read-modify-write that the queue does NOT make
         # atomic, so concurrent upserts would otherwise lose updates.
@@ -123,25 +107,13 @@ class RelationshipMemory:
     def agent_id(self) -> str:
         return self._agent_id
 
-    async def initialize(
-        self,
-        config_relationships: list[dict[str, object]] | None = None,
-        *,
-        session_id: str = "legacy",
-    ) -> None:
-        """Open database, run migrations, seed trust from config.
+    async def initialize(self) -> None:
+        """Open the database and run the migrations.
 
-        *config_relationships* is the ``relationships`` list from the
-        agent's YAML config (e.g. ``[{"agent_id": "mike", "trust_level": 0.9}]``).
-        Existing trust scores are never overwritten — config only seeds
-        the initial state.
-
-        ``session_id`` (RFC 0031 Phase 1; default ``"legacy"``) tags any
-        newly-inserted seed rows.  Persona-runtime threads the resolved
-        ``PERSATRIX_SESSION_ID`` here so a peer pre-declared in YAML
-        config takes the active session's tag rather than the column
-        default (RFC 0031 PR plan PR 4 finding #2).  Nothing reads the
-        tag — see :func:`agents.memory.relationship_queries.get_trust`.
+        Nothing is seeded.  The ``relationships`` block of an agent's
+        configuration seeded a trust score here until the score was retired
+        (ISSUE-0291); a row now appears with the first interaction or the
+        first identity write.
         """
         # Guard against double-initialize: close any existing connection
         # to prevent file descriptor and SQLite connection leaks.
@@ -151,14 +123,6 @@ class RelationshipMemory:
         self._db = await aiosqlite.connect(self._db_path)
         await self._db.execute("PRAGMA journal_mode=WAL")
         await _apply_migrations(self._db)
-
-        if config_relationships:
-            await _seed_trust(
-                self._db, self._agent_id, config_relationships,
-                session_id=session_id,
-                principal_id=resolve_active_principal(self._active_principal_id),
-                epoch_id=resolve_active_epoch(self._active_epoch_id),
-            )
 
     async def close(self) -> None:
         """Close the database connection."""
@@ -172,60 +136,6 @@ class RelationshipMemory:
                 "RelationshipMemory not initialized — call initialize() first"
             )
         return self._db
-
-    # ─── Trust CRUD ─────────────────────────────────────────
-
-    async def get_trust(
-        self,
-        other_id: str,
-        *,
-        participant_type: str = "agent",
-        other_participant_type: str = "agent",
-    ) -> float:
-        """Get current trust score for another participant (0.0–1.0).
-
-        Returns the default (0.5) if no relationship exists.
-
-        Trust is one value per pair, so this read takes no ``sessions``
-        argument — :func:`agents.memory.relationship_queries.get_trust`
-        states the session rule and what keeps it safe (ISSUE-0165).  The
-        tenant and epoch still bind with strict equality.
-        """
-        return await _get_trust(
-            self._ensure_db(), self._agent_id, other_id,
-            participant_type=participant_type,
-            other_participant_type=other_participant_type,
-            principal_id=resolve_active_principal(self._active_principal_id),
-            epoch_id=resolve_active_epoch(self._active_epoch_id),
-        )
-
-    async def update_trust(
-        self,
-        other_id: str,
-        delta: float,
-        reason: str,
-        *,
-        participant_type: str = "agent",
-        other_participant_type: str = "agent",
-    ) -> float:
-        """Update trust score. Returns new value (clamped to [0.0, 1.0]).
-
-        *delta* is clamped to ±0.2 to prevent single interactions from
-        swinging trust dramatically.
-
-        .. note::
-
-           The *reason* overwrites the previous ``notes`` value on the
-           relationship row — only the most recent trust-change reason
-           is retained.
-        """
-        return await _update_trust(
-            self._ensure_db(), self._agent_id, other_id, delta, reason,
-            participant_type=participant_type,
-            other_participant_type=other_participant_type,
-            principal_id=resolve_active_principal(self._active_principal_id),
-            epoch_id=resolve_active_epoch(self._active_epoch_id),
-        )
 
     # ─── Person identity (cross-room) ───────────────────────
 
@@ -242,15 +152,14 @@ class RelationshipMemory:
         RFC 0031 amendment (F-7 Option D, ISSUE-0093) — the cross-room
         write for person identity (name / role / stable preferences).
         Non-destructive merge (scalar last-writer-wins; ``prefs`` union);
-        creates the row at neutral trust if absent; **never touches the
-        trust ``notes`` column**.  Identity lives on the relationship row
-        (PK omits ``session_id``), so it is cross-room by construction.
-        Returns the merged identity that was persisted.
+        creates the row if absent and writes no other column.  Identity
+        lives on the relationship row (PK omits ``session_id``), so it is
+        cross-room by construction.  Returns the merged identity that was
+        persisted.
 
         The read-merge-write is serialised under ``_identity_write_lock`` so
         concurrent identity writes on the shared connection cannot lose
-        updates (the JSON union can't be a single atomic statement the way
-        ``update_trust``'s arithmetic is).
+        updates (the JSON union can't be a single atomic statement).
         """
         async with self._identity_write_lock:
             return await _upsert_identity(
@@ -281,27 +190,6 @@ class RelationshipMemory:
             self._ensure_db(), self._agent_id, other_id,
             participant_type=participant_type,
             other_participant_type=other_participant_type,
-            principal_id=resolve_active_principal(self._active_principal_id),
-            epoch_id=resolve_active_epoch(self._active_epoch_id),
-        )
-
-    async def apply_decay(
-        self,
-        decay_rate: float = 0.01,
-        *,
-        participant_type: str = "agent",
-    ) -> int:
-        """Decay all trust scores toward 0.5 (neutral).
-
-        Formula: ``new = old + decay_rate * (0.5 - old)``.
-        Rows within 0.001 of neutral are skipped.  Decays all
-        ``other_participant_type`` values uniformly (PR #120 F-5).
-
-        Returns the number of relationships updated.
-        """
-        return await _apply_decay(
-            self._ensure_db(), self._agent_id, decay_rate,
-            participant_type=participant_type,
             principal_id=resolve_active_principal(self._active_principal_id),
             epoch_id=resolve_active_epoch(self._active_epoch_id),
         )
@@ -360,10 +248,9 @@ class RelationshipMemory:
     ) -> RelationshipSummary:
         """Get full relationship context for injection into LLM prompt.
 
-        Trust and notes come from the one row for the pair (see
-        :meth:`get_trust`).  ``sessions`` (RFC 0031 Phase 2) scopes the
-        interaction history only — the count, recent interactions and
-        first / last seen — with the four-mode contract
+        ``sessions`` (RFC 0031 Phase 2) scopes the interaction history,
+        which is all the summary holds — the count, recent interactions
+        and first / last seen — with the four-mode contract
         of :func:`agents.memory._session_filter._resolve_session_list`.
         Default ``None`` resolves to the active session (a bound
         ``session_scope`` first, else the construction snapshot) plus the

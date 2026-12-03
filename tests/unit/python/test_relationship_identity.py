@@ -188,8 +188,8 @@ class TestIdentityMigration:
         assert "identity" in cols
 
     async def test_identity_defaults_null(self, memory):
-        """A row created without identity (e.g. via trust) has NULL identity."""
-        await memory.update_trust("peer", 0.1, "worked well")
+        """A row created without identity (by an interaction) has NULL identity."""
+        await memory.record_interaction("peer", "chat")
         async with memory._ensure_db().execute(
             "SELECT identity FROM relationships "
             "WHERE other_participant_id = 'peer'",
@@ -255,17 +255,6 @@ class TestUpsertIdentity:
         await memory.upsert_identity("local", {})
         assert await memory.get_identity("local") == {"name": "Max"}
 
-    async def test_upsert_does_not_set_trust_reason(self, memory):
-        """Creating a row via identity leaves notes (trust reason) NULL."""
-        await memory.upsert_identity("local", {"name": "Max"})
-        async with memory._ensure_db().execute(
-            "SELECT notes, trust_score FROM relationships "
-            "WHERE other_participant_id = 'local'",
-        ) as cursor:
-            notes, trust = await cursor.fetchone()
-        assert notes is None
-        assert trust == pytest.approx(0.5)
-
     async def test_second_upsert_merges(self, memory):
         await memory.upsert_identity(
             "local", {"name": "Max", "prefs": ["Rust"]},
@@ -278,18 +267,18 @@ class TestUpsertIdentity:
             "prefs": ["Rust", "Go"],
         }
 
-    async def test_identity_and_trust_do_not_clobber_each_other(self, memory):
-        """Identity write + trust write coexist on the same row."""
+    async def test_identity_and_interactions_do_not_clobber_each_other(self, memory):
+        """Identity write + interaction write coexist on the same row."""
         await memory.upsert_identity("local", {"name": "Max"})
-        await memory.update_trust("local", 0.2, "helpful in standup")
-        # Trust reason landed; identity survived.
+        await memory.record_interaction("local", "chat")
+        # The interaction landed; identity survived.
         assert await memory.get_identity("local") == {"name": "Max"}
-        summary = await memory.get_relationship_summary("local")
-        assert summary.notes == "helpful in standup"
-        # Now another identity write must not wipe the trust reason.
+        (row,) = await memory.get_all_relationships()
+        assert row.interaction_count == 1
+        # Now another identity write must not reset the count.
         await memory.upsert_identity("local", {"role": "engineer"})
-        summary = await memory.get_relationship_summary("local")
-        assert summary.notes == "helpful in standup"
+        (row,) = await memory.get_all_relationships()
+        assert row.interaction_count == 1
         assert await memory.get_identity("local") == {
             "name": "Max", "role": "engineer",
         }
@@ -372,12 +361,10 @@ class TestUpsertIdentityConcurrency:
     *statements* but NOT the multi-statement read-merge-write that
     ``upsert_identity`` performs.  Two concurrent upserts can each read the
     same ``existing`` identity, merge independently, and the later write
-    clobber the earlier — a lost update.  Unlike ``update_trust`` (whose
-    ``ON CONFLICT`` arithmetic is a single atomic statement), the JSON union
-    cannot be expressed as one statement, so the critical section is
+    clobber the earlier — a lost update.  The JSON union cannot be
+    expressed as one atomic statement, so the critical section is
     serialised with an instance lock instead.  This test constructs that
-    concurrency on purpose — mirroring ``test_relationship_memory_
-    concurrent_writes.py`` — so the fix is locked in before D2 wires a
+    concurrency on purpose, so the fix is locked in before D2 wires a
     write-through caller.
     """
 

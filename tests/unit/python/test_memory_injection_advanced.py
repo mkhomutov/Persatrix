@@ -15,58 +15,6 @@ class TestInjectMemoryContextAdvanced:
     """Truncation, stale-section clearing, and participant-type lookup tests
     for _inject_memory_context.  Counterpart to TestInjectMemoryContext."""
 
-    async def test_relationship_notes_truncated(self):
-        """F-60-5: relationship notes exceeding 300 chars are truncated."""
-        agent = create_persona_agent(
-            agent_id="ember-owl", config=_PERSONA_CONFIG, llm_client=_make_client(),
-        )
-        await agent.initialize_memory()
-
-        # Record interaction to create a relationship with long notes.
-        await agent._relationship_memory.record_interaction(
-            other_id="iron-fox",
-            interaction_type="collaboration",
-            outcome="success",
-            sentiment=0.8,
-        )
-        # Manually set long notes on the relationship.
-        # NOTE: RelationshipMemory has no public setter for the `notes`
-        # column (it accumulates notes through record_interaction() which
-        # does not directly expose the notes field).  Using the raw DB
-        # connection is the only way to inject a controlled long string
-        # without adding a test-only API to production code.  If the
-        # `relationships` table schema changes (e.g. column rename), this
-        # raw execute will fail with an sqlite3.OperationalError rather
-        # than an assertion error — treat that as a reminder to update
-        # the fixture.  (PR review: coupling note for future maintainers.)
-        long_notes = "n" * 600
-        # Include all composite PK columns in WHERE to be resilient
-        # against fixtures with both agent and user relationships
-        # sharing the same participant IDs.
-        # (PR #120 review F-8: incomplete WHERE clause.)
-        async with agent._relationship_memory._db.execute(
-            "UPDATE relationships SET notes = ? "
-            "WHERE participant_id = ? AND participant_type = 'agent' "
-            "AND other_participant_id = ? AND other_participant_type = 'agent'",
-            (long_notes, "ember-owl", "iron-fox"),
-        ):
-            pass
-        await agent._relationship_memory._db.commit()
-
-        event = AgentEvent(
-            event_type=EventType.CHANNEL_MESSAGE,
-            payload={"content": "Hello"},
-            sender_id="iron-fox",
-        )
-        await agent._inject_memory_context(event)
-
-        rel_section = agent._working_memory.get_section("relationship_context")
-        assert rel_section is not None
-        # Full 600-char notes should NOT appear — capped at 300.
-        assert long_notes not in rel_section.content
-        assert "n" * 300 in rel_section.content
-        await agent.close_memory()
-
     async def test_episode_summary_truncated_with_ellipsis(self):
         """F-60-R2-3: episode summaries exceeding 200 chars get word-boundary
         truncation with trailing '...' so the LLM knows text was truncated.

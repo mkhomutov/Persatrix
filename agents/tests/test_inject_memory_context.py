@@ -132,7 +132,7 @@ class TestInjectMemoryContextTierOrdering:
         self, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Relationship block consuming entire budget → episodic and notes admit zero."""
-        # Lift the ``rel.notes`` security cap to exercise budget-allocation
+        # Lift the identity line's security cap to exercise budget-allocation
         # ordering.  The cap is read inside ``relationship_section`` (extracted
         # from ``memory_context`` to keep the mixin file under the 500-line
         # cap), so the patch must target that module.
@@ -141,11 +141,10 @@ class TestInjectMemoryContextTierOrdering:
         monkeypatch.setattr(rs, "REL_NOTES_INTERIM_CHARS", 1_000_000)
 
         # Build a relationship block that is itself very large.
-        big_notes = "relationship detail word " * 600  # ~2400 tokens > budget
+        big_identity = "relationship detail word " * 600  # ~2400 tokens > budget
         rel = _FakeRelSummary(
             other_participant_id="bob",
             interaction_count=10,
-            notes=big_notes,
         )
         episodes = [_FakeEpisode(summary="short ep", id=f"ep-{i}") for i in range(3)]
         notes = [_FakeNote(topic="t", content="short note") for _ in range(3)]
@@ -154,6 +153,7 @@ class TestInjectMemoryContextTierOrdering:
             episodes=episodes,
             notes=notes,
             rel=rel,
+            identity={"raw": big_identity},
             sender_id="bob",
         )
         result = await mixin._inject_memory_context(event)
@@ -165,31 +165,34 @@ class TestInjectMemoryContextTierOrdering:
         assert "recent_notes" not in section_names
 
     @pytest.mark.asyncio
-    async def test_relationship_notes_capped_at_interim_char_limit(self) -> None:
-        """`rel.notes` longer than `_REL_NOTES_INTERIM_CHARS` is truncated before injection.
+    async def test_relationship_identity_capped_at_interim_char_limit(self) -> None:
+        """Identity longer than `_REL_NOTES_INTERIM_CHARS` is truncated before injection.
 
         Pins the security-mitigation cap (PR #146) so a future refactor that
-        removes the per-field char limit on relationship notes — leaving only
-        the per-block token budget (~6000 chars) — fails this test rather
-        than silently expanding the prompt-injection surface for peer-authored
-        notes.  The existing
+        removes the per-field char limit on the relationship section's free
+        text — leaving only the per-block token budget (~6000 chars) — fails
+        this test rather than silently expanding the prompt-injection surface
+        for peer-supplied identity.  The existing
         ``test_relationship_exhausting_budget_starves_other_tiers`` test had to
         monkeypatch the cap away to assert budget-allocation behaviour, so the
-        cap itself had no direct coverage.
+        cap itself had no direct coverage.  The cap was written for the
+        relationship note, retired with the trust score (ISSUE-0291); the
+        identity line is the text it bounds now.
         (PR #146 re-review: missing regression test for ``_REL_NOTES_INTERIM_CHARS``.)
         """
         from agents.persona_runtime import relationship_section as rs
 
-        # Notes well above the cap but small enough that the relationship
+        # Identity well above the cap but small enough that the relationship
         # tier comfortably fits in the budget.
-        long_notes = "x" * (rs.REL_NOTES_INTERIM_CHARS * 3)
+        long_identity = "x" * (rs.REL_NOTES_INTERIM_CHARS * 3)
         rel = _FakeRelSummary(
             other_participant_id="carol",
             interaction_count=2,
-            notes=long_notes,
         )
 
-        mixin, event = _make_mixin(rel=rel, sender_id="carol")
+        mixin, event = _make_mixin(
+            rel=rel, identity={"raw": long_identity}, sender_id="carol",
+        )
         await mixin._inject_memory_context(event)
 
         rel_section = next(
@@ -198,23 +201,23 @@ class TestInjectMemoryContextTierOrdering:
             None,
         )
         assert rel_section is not None, "relationship section should be admitted"
-        # Extract the notes line: "  Notes: <capped>"
-        notes_line = next(
+        # Extract the identity line: "  Identity: <capped>"
+        identity_line = next(
             (line for line in rel_section.content.splitlines()
-             if line.startswith("  Notes: ")),
+             if line.startswith("  Identity: ")),
             None,
         )
-        assert notes_line is not None, "Notes line should be present"
-        notes_payload = notes_line[len("  Notes: "):]
+        assert identity_line is not None, "Identity line should be present"
+        identity_payload = identity_line[len("  Identity: "):]
         # _truncate_with_ellipsis appends "..." (3 chars) after the cap;
         # zero-space input means the full slice is used (no word-boundary
         # backtrack), so the payload is exactly cap + 3.
-        assert len(notes_payload) <= rs.REL_NOTES_INTERIM_CHARS + 3, (
-            f"Notes payload {len(notes_payload)} chars exceeds cap "
+        assert len(identity_payload) <= rs.REL_NOTES_INTERIM_CHARS + 3, (
+            f"Identity payload {len(identity_payload)} chars exceeds cap "
             f"{rs.REL_NOTES_INTERIM_CHARS} + ellipsis"
         )
-        assert notes_payload.endswith("..."), (
-            "Truncated notes should end with '...' to match episodic/notes "
+        assert identity_payload.endswith("..."), (
+            "Truncated identity should end with '...' to match episodic/notes "
             "truncation UX (PR #146 re-review consistency fix)."
         )
 
@@ -380,9 +383,7 @@ class TestZeroBudgetIntegration:
     async def test_zero_budget_drops_all_sections(self) -> None:
         episodes = [_FakeEpisode(summary="historical context")]
         notes = [_FakeNote(topic="t", content="note content")]
-        rel = _FakeRelSummary(
-            other_participant_id="peer-1", notes="rich relationship notes"
-        )
+        rel = _FakeRelSummary(other_participant_id="peer-1")
         mixin, event = _make_mixin(
             episodes=episodes, notes=notes, rel=rel, sender_id="peer-1",
         )

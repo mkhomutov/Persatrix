@@ -73,8 +73,6 @@ class _FakeRelSummary:
     other_participant_id: str = "bob"
     other_participant_type: str = "user"
     interaction_count: int = 0
-    trust_score: float = 0.5
-    notes: str | None = None
     last_interaction_at: float | None = None
     first_interaction_at: float | None = None
 

@@ -32,8 +32,6 @@ setup:
   persona: ember-owl
   user: sam
   session_id: EVAL-MEMORY-003-S
-  seed_state:
-    persona:ember-owl:trust.scores.sam: 0.3
   llm_mode: replay
   memory:
     facts: {cross_room: live}

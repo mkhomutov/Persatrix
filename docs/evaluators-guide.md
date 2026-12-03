@@ -66,8 +66,6 @@ tier: stable                     # stable | experimental | nightly (CI gates `st
 setup:
   persona: ember-owl             # resolved against config/agents.yaml
   user: alice                    # the speaker the turns come from
-  seed_state:                    # scope-prefixed state seeded before the run
-    persona:ember-owl:trust.scores.alice: 0.0
   session_id: EVAL-MEMORY-001-S
   llm_mode: replay               # replay (default, CI-safe) | live
 
@@ -77,14 +75,14 @@ interactions:
       - user: "Hi Ember — I'm Alice, I work on the data-platform team."
       - assistant: {match: contains, value: "Alice"}
   - id: i2
-    elapsed: 5m                   # simulated time since i1 (never real wall-clock)
+    elapsed: 15m                  # simulated time since i1 (never real wall-clock)
     turns:
       - user: "What do you remember about me?"
       - assistant: {match: must_reference, values: ["Alice", "data-platform"]}
 
 assertions:
-  terminal_state:
-    persona:ember-owl:trust.scores.alice: {match: gt, value: 0.0}
+  terminal_state:                # i1 closed in the 15-minute gap and was recorded
+    persona:ember-owl:relationship.interactions.alice: {match: gte, value: 1}
   final_transcript:
     must_reference: ["Alice", "data-platform"]
     must_not_reference: ["I don't recall"]
@@ -124,17 +122,22 @@ operand is rejected so a check can never vacuously pass.
 
 ## State: `seed_state` and `terminal_state`
 
-State keys are **scope-prefixed**: `persona:<id>:<path>`. Phase 1 supports the
-**trust** family, `persona:<id>:trust.scores.<peer>`, which maps to the persona's
-relationship trust for that peer:
+State keys are **scope-prefixed**: `persona:<id>:<path>`.
 
-- **`seed_state`** sets the starting value before the run (seeded as an absolute
-  trust row).
-- **`terminal_state`** asserts on the value after the run.
+- **`terminal_state`** asserts on a value after the run. One family is built,
+  `persona:<id>:relationship.interactions.<peer>`: how many interactions with
+  that peer the persona has recorded, in every session. An interaction is
+  recorded when it closes, and a gap longer than the idle timeout closes it (ten
+  minutes unless the persona's config says otherwise). One that is still open
+  when the run ends is not counted, and a peer with none recorded has no key.
+- **`seed_state`** is for a starting value set before the run. No family is
+  built: a recipe that seeds a key gets a logged warning and the key is skipped,
+  so it is visibly unsupported rather than silently ignored.
 
-Other state families do not have a runtime seam yet; a recipe that seeds one gets
-a logged warning and the key is skipped, so it is visibly unsupported rather than
-silently ignored. More families are wired as recipes come to need them.
+The first family was the trust score, `persona:<id>:trust.scores.<peer>`, for
+both blocks. It went when the score was retired
+([ISSUE-0291](issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
+More families are wired as recipes come to need them.
 
 ## `elapsed` — simulated time
 
@@ -195,8 +198,8 @@ asked: `make eval-replay TIER=stable REPORT=<path>`. The CI step passes no
       "assertions": [
         {"name": "turn[0].contains", "passed": true, "detail": ""},
         {"name": "final_transcript.must_reference", "passed": true, "detail": ""},
-        {"name": "terminal_state.persona:ember-owl:trust.scores.alice",
-         "passed": false, "detail": "expected gt 0.0, got 0.0"}
+        {"name": "terminal_state.persona:ember-owl:relationship.interactions.alice",
+         "passed": false, "detail": "value not numeric: got None"}
       ]
     }
   ],

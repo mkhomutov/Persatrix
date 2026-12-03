@@ -32,7 +32,6 @@ from agents.epoch_id import DEFAULT_EPOCH_ID, epoch_scope
 from agents.memory.episodic import EpisodicMemory
 from agents.memory.facts import FactStore
 from agents.memory.relationship import RelationshipMemory
-from agents.memory.relationship_types import _DEFAULT_TRUST
 
 # ─── Episodic ───────────────────────────────────────────────
 
@@ -205,7 +204,7 @@ class TestRelationshipEpochIsolation:
         yield rel
         await rel.close()
 
-    async def test_trust_and_summary_isolated(
+    async def test_summary_isolated(
         self, rel: RelationshipMemory,
     ) -> None:
         with epoch_scope("run-a"):
@@ -213,11 +212,9 @@ class TestRelationshipEpochIsolation:
                 "peer", "chat", outcome="ok", sentiment=0.5,
                 session_id="legacy",
             )
-            await rel.update_trust("peer", 0.2, "warmed up")
 
-        # run-b sees the neutral default + an empty summary.
+        # run-b sees an empty summary.
         with epoch_scope("run-b"):
-            assert await rel.get_trust("peer") == 0.5
             summary_b = await rel.get_relationship_summary(
                 "peer", sessions="*",
             )
@@ -233,19 +230,25 @@ class TestRelationshipEpochIsolation:
             assert summary_a.interaction_count == 1
             assert len(summary_a.recent_interactions) == 1
 
-    async def test_update_trust_first_touch_tags_active_epoch(
+    async def test_identity_first_touch_tags_active_epoch(
         self, rel: RelationshipMemory,
     ) -> None:
-        """``update_trust`` as the *first* touch (no prior
+        """``upsert_identity`` as the *first* touch (no prior
         ``record_interaction``) must tag the new ``relationships`` row with
-        the active epoch, not the column default ``live`` — symmetric with
-        the principal axis review-H1 regression.
+        the active epoch, not the column default ``live``.
+
+        The regression was first seen on the trust score's writer (ISSUE-0081
+        PR 3 review H1), which went with the score (ISSUE-0291): the write
+        path read its value back as nothing, and the value leaked to the
+        default epoch.  The identity write is the first-touch writer left.
         """
         with epoch_scope("run-a"):
-            await rel.update_trust("peer", 0.2, "warmed up")
-            assert await rel.get_trust("peer") == pytest.approx(0.7)
-        # The default ``live`` epoch must NOT see run-a's trust.
-        assert await rel.get_trust("peer") == _DEFAULT_TRUST
+            await rel.upsert_identity("peer", {"name": "Pat"})
+            # run-a reads back the value it just wrote.
+            assert await rel.get_identity("peer") == {"name": "Pat"}
+        # The default ``live`` epoch must NOT see run-a's row.
+        assert await rel.get_identity("peer") is None
+        assert await rel.get_all_relationships(sessions="*") == []
 
     async def test_record_interaction_two_writers_isolated(
         self, rel: RelationshipMemory,
@@ -253,43 +256,30 @@ class TestRelationshipEpochIsolation:
         """Two epochs recording interactions with the *same* participant
         tuple must not share the aggregate ``relationships`` row — the
         epoch_id-in-PK guarantee (migration v12), symmetric with the
-        principal axis review-H2 regression.
+        principal axis review-H2 regression.  Each epoch reads back its
+        own count and its own identity.
         """
         with epoch_scope("run-a"):
             await rel.record_interaction(
                 "peer", "chat", outcome="ok", sentiment=0.5, session_id="legacy",
             )
-            await rel.update_trust("peer", 0.2, "a-warmed")
-            a_trust = await rel.get_trust("peer")
+            await rel.upsert_identity("peer", {"name": "Pat"})
         with epoch_scope("run-b"):
-            await rel.record_interaction(
-                "peer", "chat", outcome="bad", sentiment=-0.5, session_id="legacy",
-            )
-            await rel.update_trust("peer", -0.2, "b-cooled")
-            b_trust = await rel.get_trust("peer")
-        # run-b sees its own (independent) row, not the neutral default.
-        assert b_trust == pytest.approx(0.3)
-        # run-a's trust is untouched by run-b's write.
+            for _ in range(2):
+                await rel.record_interaction(
+                    "peer", "chat", outcome="bad", sentiment=-0.5,
+                    session_id="legacy",
+                )
+            await rel.upsert_identity("peer", {"name": "Quinn"})
+            # run-b sees its own (independent) row.
+            (b_row,) = await rel.get_all_relationships(sessions="*")
+            assert b_row.interaction_count == 2
+            assert await rel.get_identity("peer") == {"name": "Quinn"}
+        # run-a's row is untouched by run-b's writes.
         with epoch_scope("run-a"):
-            assert await rel.get_trust("peer") == pytest.approx(a_trust)
-            assert await rel.get_trust("peer") == pytest.approx(0.7)
-
-    async def test_apply_decay_is_epoch_scoped(
-        self, rel: RelationshipMemory,
-    ) -> None:
-        """``apply_decay`` must only decay rows under the active epoch —
-        a run-b maintenance pass cannot move run-a's trust.
-        """
-        with epoch_scope("run-a"):
-            await rel.update_trust("peer", 0.2, "a")  # → 0.7
-        with epoch_scope("run-b"):
-            await rel.update_trust("peer", 0.2, "b")  # → 0.7
-            await rel.apply_decay(decay_rate=0.5)      # run-b only
-            b_after = await rel.get_trust("peer")
-        with epoch_scope("run-a"):
-            a_after = await rel.get_trust("peer")
-        assert b_after < 0.7  # run-b decayed toward neutral
-        assert a_after == pytest.approx(0.7)  # run-a untouched
+            (a_row,) = await rel.get_all_relationships(sessions="*")
+            assert a_row.interaction_count == 1
+            assert await rel.get_identity("peer") == {"name": "Pat"}
 
 
 # ─── Procedural (facade path) ───────────────────────────────

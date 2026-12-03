@@ -131,14 +131,13 @@ MIN_TOKENS_CHANNEL_HISTORY: int = 32
 # config when a runtime YAML loader exists.
 CHANNEL_RECALL_LIMIT: int = 20
 
-# Interim per-field cap on ``rel.notes`` (chars).  The pre-RFC-0017 code
-# used 300 chars as an interim mitigation against prompt injection from
-# peer-authored relationship notes.  After the allocate-loop rewrite the
-# only remaining bound is the per-block budget, which is far larger than
-# the original cap.  Restore a per-field bound here so the prompt-injection
-# surface for ``rel.notes`` does not silently expand.
-# 400 chars (~100 tokens) matches the original cap with mild headroom.
-# (PR #146 review finding: prompt-injection surface regression.)
+# Per-field cap (chars) on the one line of free text the relationship
+# section renders: the ``Identity:`` line.  The per-block budget alone
+# allows ~6000 chars if the relationship tier wins it; this cap keeps the
+# prompt-injection surface for peer-supplied identity text bounded,
+# whatever the budget order.  400 chars is ~100 tokens.
+# The name is from the relationship note the cap was written for (PR #146
+# review), which was retired with the trust score (ISSUE-0291).
 REL_NOTES_INTERIM_CHARS: int = 400
 
 # Per-field char caps applied before the budget loop.  Prevents individual
