@@ -7,7 +7,10 @@
 > re-runs the commands and sees what moved. Measured at `main` = `cbeea7bc`
 > on 2026-09-11, and again where a column or row says so: at `04bc24d0` on
 > 2026-10-20 for the first review, and at `9ec80213` on 2026-11-28 for the
-> review held after EXP-001's result.
+> review held after EXP-001's result. The
+> [review of 2026-12-02](project-strategy-review-2026-12-02.md#5-what-was-measured-again),
+> held after EXP-002's pre-registration merged, keeps what had moved by then
+> in its own record.
 >
 > The four reviews this file preserves —
 > [#895](https://github.com/mkhomutov/Persatrix/pull/895),
@@ -146,12 +149,12 @@ at 2026-10-20 and at 2026-11-28.
 | The memory budget was a hardcoded constant | `agents/persona_runtime/memory_budget.py:107` — `MEMORY_BUDGET_TOKENS: int = 1500`; no key in `config/optimization.yaml`. Since v0.3.16 K1 ([#944](https://github.com/mkhomutov/Persatrix/pull/944)), `memory_budget.tokens` there sets it (the constant is now at :111) |
 | `agents/memory/` leans on sibling modules | Besides the standard library, `aiosqlite` and `opentelemetry`, it imports `..llm_client`, `..principal_id`, `..session_id`, `..epoch_id`, `..prompt_loader` and `..model_aliases`, and since 2026-09-11 `..clock` and `..llm_types` (corrected 2026-10-20; the row said it stood alone). Corrected 2026-11-28: it imports `..observability` and `..sender_type` too, both there on 2026-10-20 and missed by this row, and since 2026-11-07 `..security` ([#1087](https://github.com/mkhomutov/Persatrix/pull/1087)): `git ls-files 'agents/memory/*.py' \| xargs grep -hoE '^(from\|import) [a-zA-Z_.]+' \| sort \| uniq -c` |
 | No ablation or baseline result exists | `git grep -niE 'ablat' -- docs/ evaluators/ tests/` → 0; `git grep -niE 'baseline\|single[- ]call' -- evaluators/` → 0. At 2026-10-20 the greps return 3 (the strategy docs' own text) and 1 (a comment in `evaluators/exp001/costs.py`); EXP-001's harness builds the baseline, arm A (`evaluators/exp001/arm_a.py`), but no result exists. At 2026-11-28 one does: [EXP-001's result](experiments/EXP-001-result.md), published 2026-11-28, has five arms and five comparisons, two of them against arm A. The greps return 3 and 66: the comment, and 65 lines in EXP-001's published run records |
-| Trust reaches the model as one prompt line | `agents/persona_runtime/relationship_section.py:224-226` (now :281-284) injects the score only when it differs from 0.5; `EVAL-MEMORY-001.yaml:58-62` settles for `> 0.0` and notes the increase form "needs live". No EXP-001 arm varies trust, so its result says nothing about this row |
+| Trust reaches the model as one prompt line | `agents/persona_runtime/relationship_section.py:224-226` (now :281-284) injects the score only when it differs from 0.5; `EVAL-MEMORY-001.yaml:58-62` settles for `> 0.0` and notes the increase form "needs live". No EXP-001 arm varies trust, so its result says nothing about this row. EXP-002's pre-registration names no comparison for it either, and the review of 2026-12-02 ruled that the score is to be retired, once the next sequencing amendment ratifies it ([ISSUE-0291](issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)) |
 | The audience gate was shadow-only | [RFC 0037 audience amendment](rfcs/0037-amendment-audience-egress.md) status 🔄 Shadow; flip is verdict-gated (v0.3.16 PR A3). Live since A3 ([#950](https://github.com/mkhomutov/Persatrix/pull/950)) |
 | Live arcs cost cents | v0.3.11 autonomous arc $0.17, 99 s, about 47 000 tokens; v0.3.15 ten-leg arc $0.13 ([execution reports](manual-tests/)). EXP-001's scored run: 150 meetings, $44.09 for the arms and $4.44 for the judge |
 | Extraction RFCs are parked | RFC 0046: not standalone, rides the governance-core extraction if a strategy review orders one; the first ordered none, and [ruling (t)](v0.4.x-sequencing-2026-10-21.md#rulings) passes it to the next. The next ([2026-11-28](project-strategy-review-2026-11-28.md#3-the-maintainers-rulings)) ordered none either, and it reopens only on an outside ask recorded in an amendment's External evidence section ([ruling aa](v0.4.x-sequencing-2026-11-29.md#rulings)). RFC 0047: 📋 Proposed, target v0.4.0+, gated on RFC 0045 and the MIT↛BUSL CI gate |
 | Licence grant | Non-commercial use only, deployments under 10 users ([LICENSE](../LICENSE) Additional Use Grant) |
-| Interop drafts waiting | [#754](https://github.com/mkhomutov/Persatrix/pull/754) and [#755](https://github.com/mkhomutov/Persatrix/pull/755) (RFC 0041 Phase 1) open since 2026-07-18; still drafts at 2026-10-20, now v0.4.0's cuttable D4; still drafts at 2026-11-28, waiting with the pause; since the Amendment 2026-11-29 they wait with D4 for EXP-002's pre-registration |
+| Interop drafts waiting | [#754](https://github.com/mkhomutov/Persatrix/pull/754) and [#755](https://github.com/mkhomutov/Persatrix/pull/755) (RFC 0041 Phase 1) open since 2026-07-18; still drafts at 2026-10-20, now v0.4.0's cuttable D4; still drafts at 2026-11-28, waiting with the pause; since the Amendment 2026-11-29 they wait with D4 for EXP-002's pre-registration, which has merged ([#1154](https://github.com/mkhomutov/Persatrix/pull/1154)), so D4 may start |
 
 ## 7. The decision log, condensed
 
@@ -205,7 +208,7 @@ Sources are listed in #898's evidence file (fourteen links) and are not
 copied here; a review that relies on one re-fetches it. The first review
 (2026-10-20) did not re-check them, since none of its rulings relies on them.
 Nor did the review of 2026-11-28, for the same reason: it ordered no
-extraction.
+extraction. Nor did the review of 2026-12-02.
 
 ## Related documentation
 
@@ -215,6 +218,8 @@ extraction.
   [four-reviews companion](project-strategy-four-reviews.md).
 - [The review of 2026-11-28](project-strategy-review-2026-11-28.md) — what
   the review that measured the 2026-11-28 figures recorded and ruled.
+- [The review of 2026-12-02](project-strategy-review-2026-12-02.md) — what
+  had moved by then, and four counts its first ruling rests on.
 - [v0.3.x sequencing](v0.3.x-sequencing.md) — the decision log in §7.
 - [Documentation guide § Size limits](documentation-guide.md#size-limits) —
   the caps §4 measures against.

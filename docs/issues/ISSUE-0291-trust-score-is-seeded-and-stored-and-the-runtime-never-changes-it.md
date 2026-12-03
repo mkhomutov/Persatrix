@@ -1,0 +1,186 @@
+---
+id: ISSUE-0291
+summary: "Every persona's relationship memory keeps a trust score for each peer. The score is seeded from `config/agents.yaml`, and nothing in a deployment changes it afterwards: the functions that would update it and decay it are called only by tests. The one prompt line that shows it needs a chat caller that declares itself an agent under a seeded id, so a person chatting never sees its effect, and in a group channel it never appears. The strategy review of 2026-12-02 ruled that it is to be retired, once a sequencing amendment ratifies that."
+status: open
+severity: low
+area: agents/memory
+created: 2026-12-02
+refs:
+  - agents/memory/relationship.py
+  - agents/memory/relationship_mutations.py
+  - agents/memory/relationship_decay.py
+  - agents/memory/relationship_queries.py
+  - agents/persona_runtime/relationship_section.py
+  - evaluators/persona_driver.py
+  - evaluators/eval_sets/EVAL-MEMORY-001.yaml
+  - evaluators/eval_sets/EVAL-WORKING-001.yaml
+  - tests/unit/python/test_cross_session_read_sites.py
+  - agents/persona_runtime/state_persistence.py
+  - schemas/agent.schema.json
+  - config/agents.yaml
+  - docs/guides/persona-agents.md
+  - docs/ai-glossary.md
+  - docs/observability.md
+  - docs/project-strategy-review-2026-12-02.md
+  - docs/experiments/EXP-002-preregistration-decision.md
+---
+
+# ISSUE-0291: The trust score is seeded and stored, and the runtime never changes it
+
+## Summary
+
+A persona agent keeps a [trust level](../ai-glossary.md#trust-level) for
+each peer: a number from 0 to 1 on a row of its relationship memory. The
+guides describe it as something that moves as agents work together. In a
+deployment it does not move. It is set once from the configuration, and the
+code that would raise, lower or decay it is reached only by tests. One line
+of a persona's prompt can show it, and only in a case a group channel
+never meets.
+
+The [strategy review of 2026-12-02](../project-strategy-review-2026-12-02.md#3-the-maintainers-rulings)
+ruled that it is to be retired, as
+[ruling (ac)](../v0.4.x-sequencing-2026-11-29.md#rulings) said that review
+would unless EXP-002's pre-registration named a comparison that isolates the
+score. This issue holds the evidence and lists what goes.
+
+## Context
+
+Where the score lives:
+
+- **The column.** `relationships.trust_score`, default 0.5, in each
+  persona's memory store.
+- **The seed.** A `relationships` entry in `config/agents.yaml` may carry
+  `trust_level`. The shipped file sets five. `seed_trust`
+  (`agents/memory/relationship_mutations.py`) writes them when the agent
+  starts, each as a row between two agents.
+- **The decay rate.** The agent schema has a key for it,
+  `memory.relationship.decay_rate`. Nothing reads the key.
+- **The note.** `relationships.notes` holds the reason for the latest
+  change of trust. `update_trust` is its only writer, and a persona's prompt
+  shows it on a `Notes:` line.
+
+What would change it, and does not:
+
+- `update_trust` moves the score by a bounded step, and `apply_decay`
+  (`agents/memory/relationship_decay.py`) pulls it back toward 0.5 over
+  time. `RelationshipMemory` wraps both (`agents/memory/relationship.py`),
+  and nothing calls either wrapper outside the tests. A committed test
+  holds that: `tests/unit/python/test_cross_session_read_sites.py` fails
+  when either gains a caller in `agents/`.
+
+What reads it:
+
+- **A prompt line.** `agents/persona_runtime/relationship_section.py` adds
+  `Trust: 0.85` to a persona's prompt when two things hold: the agent has at
+  least one recorded interaction with that peer in the current session, and
+  the score differs from 0.5 by more than 0.01. Only a closed direct message records an
+  interaction, and the only thing that opens one is the chat endpoint. A
+  seed names an agent, and a person who chats is recorded as a user. So the
+  line appears only when a chat caller declares itself an agent under a
+  seeded id. In a group channel it does not appear.
+- **The eval driver.** `get_all_relationships` orders its rows by the score,
+  and its only caller is `evaluators/persona_driver.py`, which copies each
+  score into an eval's end state. Five eval sets seed a score, and two
+  check it: `EVAL-MEMORY-001` and `EVAL-WORKING-001` each check that the
+  seeded score is above zero. Each one's comment leaves the check for a
+  score that rose to a live run. No live run would raise it either.
+- `get_trust` has no caller outside the tests.
+
+What describes it as live:
+
+- The [glossary](../ai-glossary.md#trust-level) says the score is "updated
+  as interactions accumulate".
+- The [persona agents guide](../guides/persona-agents.md) says the action
+  loop calls `update_trust`, and walks through a score that rises.
+- [Observability](../observability.md) names `get_trust()` and
+  `update_trust()` as the calls behind two spans, and lists a `trust.new`
+  attribute. No deployment makes either call.
+- The [README](../../README.md) says a persona is "building trust with
+  people it talks to often" and remembers "how much they trust you". A
+  person's row stays at 0.5, and no prompt shows 0.5.
+
+How this was checked: a fixed-string search for each function's call, over
+`agents/`, `evaluators/` and `scripts/` with the tests left out. `git grep
+-E` was not used for it, since it drops `\b` without an error. No Go code,
+proto message, CLI command or web console page reads the score.
+
+## Impact
+
+- A reader of the guides plans around trust that grows with good work. It
+  does not grow.
+- An operator who sets `trust_level` changes nothing a person chatting with
+  the persona can see, and nothing in a group channel.
+- The memory package carries the column through every rebuild of the
+  relationships table, with the update, decay and read paths and their
+  tests, for a value that is constant in use.
+- [EXP-002](../experiments/EXP-002-preregistration-decision.md#6-what-this-document-answers-for-the-rulings)
+  could name no comparison for it: an arm with the score and an arm without
+  it would send the model the same prompts.
+
+## Proposed fix / investigation path
+
+Retire the score, in PRs of their own:
+
+1. **The runtime.** Remove the prompt line, `update_trust`, `apply_decay`,
+   `get_trust`, `seed_trust` and the score's field on the relationship
+   records. `get_all_relationships` needs another order: the peer's id
+   already breaks its ties. The test that pins "no caller" goes with them.
+2. **The configuration.** Remove `trust_level` and
+   `memory.relationship.decay_rate` from `schemas/agent.schema.json`, and
+   the five seeds from `config/agents.yaml`. A file that still sets either
+   then fails `make validate`, so the changelog and the release's upgrade
+   notes say so.
+3. **The store.** A migration drops the column. The earlier migrations stay
+   as they are, since they describe stores of their time.
+4. **The eval driver.** Both its seeding and its end state know one family
+   of keys, and that family is the trust score. Five eval sets seed with it
+   and two check it; the eval-set schema and the evaluators guide use it as
+   their example. The driver needs another family, or those checks go. The
+   six goldens are keyed by a hash of the request, so they are recorded
+   again if a prompt changes.
+5. **The documents.** The glossary's Trust Level entry and the three other
+   entries that name it, the persona agents guide, the sessions and auth
+   guides, the memory architecture diagram, the manual tests' README, six
+   ROADMAP lines, the two observability rows with their `trust.new`
+   attribute, and the manual tests that read a score (`MT-MEMORY-002` and
+   `MT-CHAT-004` name it most). The README's two lines change with the
+   README's rewrite
+   ([ruling (v)](../v0.4.x-sequencing-2026-10-21.md#rulings)), unless the
+   amendment lets these PRs correct them.
+
+Open for the first PR to settle:
+
+- **The note.** With `update_trust` gone, `relationships.notes` and the
+  prompt's `Notes:` line have no writer. They go with the score, or they
+  get one.
+- **The `relationships` block.** `seed_trust` is the only code that uses
+  it, and it reads `agent_id` and `trust_level`. An entry's `type` and
+  `notes` are read by nothing. `PersonaAgent.relationships` returns the
+  block and has no caller. Without the seed the block passes
+  `make validate` and does nothing, as a workflow step's `condition` does
+  ([ISSUE-0202](ISSUE-0202-workflow-condition-and-approval-validate-then-do-nothing.md)).
+  The PR removes the block or says what reads it. EXP-001's harness
+  copies an empty block from its `panel.yaml` into the agent config it
+  writes, so a schema without the block refuses that config.
+- **What rests on the score and is not built.** `query_inbound_trust` in
+  `agents/memory/society_facade.py` is a stub for
+  [RFC 0029](../rfcs/0029-personal-society-storage-split.md)'s
+  `bonds_inbound` projection, which is unslotted and designed around
+  `update_trust`. The PR removes the stub and marks that part of the RFC,
+  or says why not. The schema's `memory.relationship` object is left
+  empty once `decay_rate` goes.
+- **A prompt that changes.** The `Trust:` line is the only trace of a seed
+  in a prompt, so the PR compares a prompt from the one case that shows it,
+  before and after.
+
+## Notes
+
+> 2026-12-02 — filed with the strategy review of that day, which ruled
+> the retirement. Nothing binds until the sequencing amendment that
+> ratifies the review has merged. The PRs start then, and are meant to
+> land outside v0.4.0's rows and before its tag. Whether the tag waits
+> for them is the amendment's to say. The severity is proposed here, not
+> ruled; that amendment is the place to rule it. At filing, 34 test
+> files under `tests/` and `agents/tests/` name `trust_score`,
+> `update_trust`, `apply_decay`, `get_trust` or `seed_trust`. With
+> `trust_level` it is 35, and with the evals' `trust.scores` key 38.
