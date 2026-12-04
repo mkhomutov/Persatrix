@@ -282,6 +282,9 @@ Open for the first PR to settle:
 > beyond its list:
 >
 > - `MT-EPOCH-001`, and the PR plans of RFCs 0016 and 0044.
+> - `MT-SESSION-001` and `MT-MEMORY-MULTIUSER-001`. Each names a row
+>   seeded from the configuration, and speaks of a peer's trust. No
+>   start-up writes such a row now.
 > - [ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md),
 >   which names the deleted decay module.
 > - The old eval key, `trust.scores.<peer>`. Two tests of the eval
