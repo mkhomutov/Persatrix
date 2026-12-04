@@ -143,6 +143,13 @@ async def get_identity(
     :mod:`agents.tools.identity_write_through`).  The row is outside the
     §D read gate, so a new writer of text on it must meet that rule first.
 
+    Two migrations also wrote the column, once each and with no such
+    check.  v14 copied identity out of the ``contact:`` notes a store then
+    held; those are older than protection levels (v16), and RFC 0037 §C
+    backfills notes of that age to ``internal``, a residual risk it
+    records.  v17 merged the two rows one person had (ISSUE-0120): it
+    moved identity already on a row and added none.
+
     ``principal_id`` / ``epoch_id`` remain strict equality (each part of the
     PK), so cross-room is never cross-tenant or cross-epoch.
 

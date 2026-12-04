@@ -18,10 +18,14 @@ goes last.  These tests hold what lets that migration land:
 
 from __future__ import annotations
 
+import ast
 import copy
 import dataclasses
 import importlib.util
 import inspect
+import logging
+import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -35,6 +39,58 @@ from agents.persona import PersonaAgent, create_persona_agent
 from ._persona_test_helpers import _PERSONA_CONFIG, _make_client
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+
+#: The modules that hold every query on the ``relationships`` table.
+_RELATIONSHIP_MODULES = (
+    "relationship.py",
+    "relationship_queries.py",
+    "relationship_mutations.py",
+    "relationship_types.py",
+)
+
+
+def _tracked_python(*trees: str) -> list[str]:
+    """The tracked ``.py`` files under ``trees``.
+
+    Tracked, not on disk: a scratch file left in the tree is not the runtime.
+    """
+    done = subprocess.run(
+        ["git", "ls-files", "-z", "--", *trees],
+        cwd=_REPO_ROOT, capture_output=True, text=True, check=True,
+    )
+    return sorted(
+        name for name in done.stdout.split("\0")
+        if name.endswith(".py") and (_REPO_ROOT / name).is_file()
+    )
+
+
+def _code_strings(path: Path) -> list[str]:
+    """Every string a module's code holds: its queries and the names it
+    passes about.  Docstrings are left out, and comments are not strings."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    docstrings: set[int] = set()
+    for node in ast.walk(tree):
+        if not isinstance(
+            node, ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef,
+        ):
+            continue
+        first = node.body[0] if node.body else None
+        if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+            docstrings.add(id(first.value))
+    return [
+        node.value for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        and id(node) not in docstrings
+    ]
+
+
+def _block_warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """The warnings that name the configuration's ``relationships`` block."""
+    return [
+        record.getMessage() for record in caplog.records
+        if record.levelno >= logging.WARNING
+        and "`relationships`" in record.getMessage()
+    ]
 
 
 @pytest.fixture
@@ -82,15 +138,44 @@ class TestNothingKeepsTheScore:
         """The migrations describe stores of their time and keep the name;
         everything else under ``agents/`` and ``evaluators/`` has dropped it,
         which is what lets the last PR drop the column."""
-        named: list[str] = []
-        for tree in ("agents", "evaluators"):
-            for path in sorted((_REPO_ROOT / tree).rglob("*.py")):
-                rel = path.relative_to(_REPO_ROOT).as_posix()
-                if rel.startswith(("agents/tests/", "agents/memory/_migration")):
-                    continue
-                if "trust_score" in path.read_text(encoding="utf-8"):
-                    named.append(rel)
+        named = [
+            rel for rel in _tracked_python("agents", "evaluators")
+            if not rel.startswith(("agents/tests/", "agents/memory/_migration"))
+            and "trust_score" in (_REPO_ROOT / rel).read_text(encoding="utf-8")
+        ]
         assert named == []
+
+    def test_no_relationship_module_names_the_note_column(self) -> None:
+        """``relationships.notes`` goes in the same migration as the score.
+
+        Every query on the table is in these modules.  None of their
+        strings holds the word: no query, and no column list handed to a
+        query.  Their comments and docstrings may, since the notes tier is
+        where a person's identity first comes from."""
+        named = [
+            module for module in _RELATIONSHIP_MODULES
+            if any(
+                re.search(r"\bnotes\b", text)
+                for text in _code_strings(_REPO_ROOT / "agents" / "memory" / module)
+            )
+        ]
+        assert named == []
+
+    def test_the_note_column_check_reads_queries_and_not_docstrings(
+        self, tmp_path: Path,
+    ) -> None:
+        module = tmp_path / "m.py"
+        module.write_text(
+            '"""About the notes tier."""\n'
+            "def f(db):\n"
+            '    """Reads notes."""\n'
+            '    return db.execute(f"SELECT {COLS} FROM relationships")\n'
+            'COLS = "identity, notes"\n',
+            encoding="utf-8",
+        )
+        assert sorted(_code_strings(module)) == [
+            " FROM relationships", "SELECT ", "identity, notes",
+        ]
 
 
 class TestRunsOnAStoreWithoutTheColumns:
@@ -185,5 +270,46 @@ class TestTheConfigurationSeedsNothing:
         await agent.initialize_memory()
         try:
             assert await agent.memory.relationship.get_all_relationships(sessions="*") == []
+        finally:
+            await agent.close_memory()
+
+    async def test_a_configured_block_gets_one_warning(
+        self, caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """The block still passes ``make validate`` until the configuration
+        PR removes it, so start-up says that it does nothing."""
+        config = copy.deepcopy(_PERSONA_CONFIG)
+        config["relationships"] = [
+            {"agent_id": "iron-fox", "type": "reports_to_me", "trust_level": 0.9},
+            {"agent_id": "nova-sparrow", "trust_level": 0.6},
+        ]
+        agent = create_persona_agent(
+            agent_id="ember-owl", config=config, llm_client=_make_client(),
+        )
+        with caplog.at_level(logging.WARNING):
+            await agent.initialize_memory()
+        try:
+            warned = _block_warnings(caplog)
+            assert len(warned) == 1, warned
+            assert "ember-owl" in warned[0]
+            assert "ISSUE-0291" in warned[0]
+        finally:
+            await agent.close_memory()
+
+    @pytest.mark.parametrize("block", ["absent", "empty"])
+    async def test_no_block_no_warning(
+        self, block: str, caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        config = copy.deepcopy(_PERSONA_CONFIG)
+        config.pop("relationships", None)
+        if block == "empty":
+            config["relationships"] = []
+        agent = create_persona_agent(
+            agent_id="ember-owl", config=config, llm_client=_make_client(),
+        )
+        with caplog.at_level(logging.WARNING):
+            await agent.initialize_memory()
+        try:
+            assert _block_warnings(caplog) == []
         finally:
             await agent.close_memory()

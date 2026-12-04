@@ -247,7 +247,9 @@ Open for the first PR to settle:
 > - **The `relationships` block** is no longer read. Starting an agent
 >   seeds nothing, and `PersonaAgent.relationships` is removed. Until the
 >   configuration PR (item 2) the block still passes `make validate` and
->   does nothing. That PR removes the whole block from the schema and
+>   does nothing, and an agent whose configuration sets it logs one
+>   warning at start-up that says so. That PR removes the warning with
+>   the block. It removes the whole block from the schema and
 >   the shipped file, not `trust_level` alone, and stops EXP-001's
 >   harness writing the empty block into the config it builds
 >   (`evaluators/exp001/deployment.py`). The harness's `panel.yaml` is

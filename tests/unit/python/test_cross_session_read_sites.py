@@ -103,8 +103,25 @@ _IDENTITY_WRITER_HOMES = frozenset({
     "agents/memory/relationship_mutations.py",
 })
 
+# Where a caller of the writer is looked for: the runtime, and the two
+# trees that start a persona in their own process (the eval and experiment
+# harness, and the scripts).
+_IDENTITY_SCAN_TREES = ("agents", "evaluators", "scripts")
+
 # (module, function) -> the check it makes before it writes, and the test
 # that holds it.  Adding an entry is the moment to name that check.
+#
+# The list holds callers of ``upsert_identity``, found by name.  Two
+# migrations wrote the column with SQL of their own, once each and with no
+# check, and are not in it:
+#
+# * v14 (``_migration_identity_backfill.py``) copied identity out of the
+#   ``contact:`` notes a store then held.  Those notes are older than
+#   protection levels (v16), and RFC 0037 §C backfills notes of that age to
+#   ``internal``: a residual risk the RFC records.
+# * v17 (``_migration_split_participant.py``) merged the two rows one
+#   person had (ISSUE-0120).  It moved identity already on a row and added
+#   none.
 IDENTITY_WRITE_SITES: dict[tuple[str, str], str] = {
     ("agents/tools/identity_write_through.py", "maybe_write_through_identity"):
         "writes only when the acting classification is internal or below — "
@@ -221,14 +238,15 @@ def _writer_sites_in(source: str) -> set[str]:
 
 def _scan_identity_writers(repo_root: Path) -> set[tuple[str, str]]:
     found: set[tuple[str, str]] = set()
-    for path in sorted((repo_root / "agents").rglob("*.py")):
-        rel = path.relative_to(repo_root).as_posix()
-        if rel.startswith("agents/tests/") or rel in _IDENTITY_WRITER_HOMES:
-            continue
-        found |= {
-            (rel, site)
-            for site in _writer_sites_in(path.read_text(encoding="utf-8"))
-        }
+    for tree in _IDENTITY_SCAN_TREES:
+        for path in sorted((repo_root / tree).rglob("*.py")):
+            rel = path.relative_to(repo_root).as_posix()
+            if rel.startswith("agents/tests/") or rel in _IDENTITY_WRITER_HOMES:
+                continue
+            found |= {
+                (rel, site)
+                for site in _writer_sites_in(path.read_text(encoding="utf-8"))
+            }
     return found
 
 
@@ -297,6 +315,25 @@ class TestIdentityWriteSites:
 
     def test_ignores_the_identity_read(self) -> None:
         assert _writer_sites_in("async def f(rel):\n    await rel.get_identity('a')\n") == set()
+
+    def test_the_scan_reads_the_harness_and_the_scripts_too(
+        self, tmp_path: Path,
+    ) -> None:
+        """A persona runs inside the eval harness and the scripts as well,
+        so a caller there writes the same row."""
+        call = "async def f(rel):\n    await rel.upsert_identity('a', {'name': 'A'})\n"
+        for name in (
+            "agents/tools/x.py", "evaluators/y.py", "scripts/z.py",
+            "agents/tests/test_t.py", "docs/w.py",
+        ):
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(call, encoding="utf-8")
+        assert _scan_identity_writers(tmp_path) == {
+            ("agents/tools/x.py", "f"),
+            ("evaluators/y.py", "f"),
+            ("scripts/z.py", "f"),
+        }
 
 
 class TestSiteFinder:
