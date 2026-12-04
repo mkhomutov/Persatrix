@@ -41,11 +41,26 @@ from ._persona_test_helpers import _PERSONA_CONFIG, _make_client
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 #: The modules that hold every query on the ``relationships`` table.
+#: ``test_no_other_module_queries_the_relationships_table`` holds "every".
 _RELATIONSHIP_MODULES = (
-    "relationship.py",
-    "relationship_queries.py",
-    "relationship_mutations.py",
-    "relationship_types.py",
+    "agents/memory/relationship.py",
+    "agents/memory/relationship_queries.py",
+    "agents/memory/relationship_mutations.py",
+    "agents/memory/relationship_types.py",
+)
+
+#: Files git must list for a scan of tracked files to mean anything.
+_KNOWN_TRACKED = (
+    "agents/memory/relationship_queries.py",
+    "evaluators/persona_driver.py",
+)
+
+#: A string that names the table where a query names one.  A table name
+#: handed to a query in a variable is not seen.
+_QUERIES_THE_TABLE = re.compile(
+    r"\b(?:FROM|INTO|UPDATE|JOIN|TABLE)\s+relationships\b"
+    r"|table_info\(\s*relationships\b",
+    re.IGNORECASE,
 )
 
 
@@ -62,6 +77,27 @@ def _tracked_python(*trees: str) -> list[str]:
         name for name in done.stdout.split("\0")
         if name.endswith(".py") and (_REPO_ROOT / name).is_file()
     )
+
+
+def _runtime_python() -> list[str]:
+    """The tracked modules of the runtime and the eval harness: everything
+    under ``agents/`` and ``evaluators/`` but the agents' own tests and the
+    migrations, which describe stores of their time.
+
+    A list git returns empty would let every scan of it pass, so two files
+    that are always tracked must be in it.
+    """
+    tracked = _tracked_python("agents", "evaluators")
+    missing = [name for name in _KNOWN_TRACKED if name not in tracked]
+    if missing:
+        raise AssertionError(
+            f"git does not list {missing}, so a scan of tracked files would "
+            "read nothing and pass",
+        )
+    return [
+        rel for rel in tracked
+        if not rel.startswith(("agents/tests/", "agents/memory/_migration"))
+    ]
 
 
 def _code_strings(path: Path) -> list[str]:
@@ -139,27 +175,86 @@ class TestNothingKeepsTheScore:
         everything else under ``agents/`` and ``evaluators/`` has dropped it,
         which is what lets the last PR drop the column."""
         named = [
-            rel for rel in _tracked_python("agents", "evaluators")
-            if not rel.startswith(("agents/tests/", "agents/memory/_migration"))
-            and "trust_score" in (_REPO_ROOT / rel).read_text(encoding="utf-8")
+            rel for rel in _runtime_python()
+            if "trust_score" in (_REPO_ROOT / rel).read_text(encoding="utf-8")
         ]
         assert named == []
+
+    def test_a_scan_that_git_gives_no_files_fails(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """With no index git lists nothing, and a scan of nothing would
+        pass whatever the tree holds."""
+        monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "no-index"))
+        with pytest.raises((AssertionError, subprocess.CalledProcessError)):
+            _runtime_python()
 
     def test_no_relationship_module_names_the_note_column(self) -> None:
         """``relationships.notes`` goes in the same migration as the score.
 
-        Every query on the table is in these modules.  None of their
-        strings holds the word: no query, and no column list handed to a
-        query.  Their comments and docstrings may, since the notes tier is
-        where a person's identity first comes from."""
+        Every query on the table is in these modules (the next test holds
+        that).  None of their strings holds the word: no query, and no
+        column list handed to a query.  Their comments and docstrings may,
+        since the notes tier is where a person's identity first comes
+        from."""
         named = [
             module for module in _RELATIONSHIP_MODULES
             if any(
                 re.search(r"\bnotes\b", text)
-                for text in _code_strings(_REPO_ROOT / "agents" / "memory" / module)
+                for text in _code_strings(_REPO_ROOT / module)
             )
         ]
         assert named == []
+
+    def test_no_other_module_queries_the_relationships_table(self) -> None:
+        """The check above reads four modules, so it holds only while every
+        query on the table is in them.  A module outside them, the
+        migrations apart, whose code names the table in a query fails here:
+        move the query into the tier, or add the module to the list so that
+        its strings are read for the note column too."""
+        querying = {
+            rel for rel in _runtime_python()
+            if any(
+                _QUERIES_THE_TABLE.search(text)
+                for text in _code_strings(_REPO_ROOT / rel)
+            )
+        }
+        assert sorted(querying - set(_RELATIONSHIP_MODULES)) == []
+        # The pattern does find the tier's own queries, so "none outside"
+        # is not the answer of a pattern that matches nothing.
+        assert {
+            "agents/memory/relationship_queries.py",
+            "agents/memory/relationship_mutations.py",
+        } <= querying
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "SELECT notes FROM relationships",
+            "\n    INSERT INTO relationships\n        (participant_id)",
+            "UPDATE relationships SET identity = ?",
+            " LEFT JOIN relationships r ON r.id = i.id",
+            "ALTER TABLE relationships DROP COLUMN notes",
+            "PRAGMA table_info(relationships)",
+            "select identity from relationships",
+        ],
+    )
+    def test_the_table_pattern_finds_a_query(self, text: str) -> None:
+        assert _QUERIES_THE_TABLE.search(text)
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "relationships",
+            "Agent %s: the `relationships` block of its configuration is not read",
+            "SELECT * FROM relationships_new",
+            "SELECT * FROM interactions",
+        ],
+    )
+    def test_the_table_pattern_ignores_what_is_not_a_query_on_it(
+        self, text: str,
+    ) -> None:
+        assert not _QUERIES_THE_TABLE.search(text)
 
     def test_the_note_column_check_reads_queries_and_not_docstrings(
         self, tmp_path: Path,
@@ -281,7 +376,7 @@ class TestTheConfigurationSeedsNothing:
         config = copy.deepcopy(_PERSONA_CONFIG)
         config["relationships"] = [
             {"agent_id": "iron-fox", "type": "reports_to_me", "trust_level": 0.9},
-            {"agent_id": "nova-sparrow", "trust_level": 0.6},
+            {"agent_id": "nova-sparrow", "type": "peer", "trust_level": 0.6},
         ]
         agent = create_persona_agent(
             agent_id="ember-owl", config=config, llm_client=_make_client(),

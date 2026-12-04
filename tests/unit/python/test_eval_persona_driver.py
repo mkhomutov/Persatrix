@@ -176,9 +176,13 @@ async def test_driver_snapshot_is_empty_while_no_interaction_has_closed(
     assert run.terminal_state == {}
 
 
-async def _snapshot_after(*recorded: tuple[str, str, str]) -> dict[str, Any]:
+async def _snapshot_after(
+    *recorded: tuple[str, str, str],
+    identified: tuple[tuple[str, str], ...] = (),
+) -> dict[str, Any]:
     """The end state of a persona that recorded one interaction for each
-    ``(peer id, peer type, session)`` given."""
+    ``(peer id, peer type, session)`` given, and stored an identity for each
+    ``(peer id, peer type)`` in ``identified``."""
     agent = create_persona_agent(
         agent_id="ember-owl", config=dict(_CONFIG),
         llm_client=LLMClient(_ScriptFake([])),
@@ -189,6 +193,10 @@ async def _snapshot_after(*recorded: tuple[str, str, str]) -> dict[str, Any]:
             await agent.memory.relationship.record_interaction(
                 peer, "conversation", other_participant_type=kind,
                 session_id=session,
+            )
+        for peer, kind in identified:
+            await agent.memory.relationship.upsert_identity(
+                peer, {"name": peer.title()}, other_participant_type=kind,
             )
         return await _snapshot_state(agent, "ember-owl")
     finally:
@@ -212,6 +220,14 @@ async def test_snapshot_adds_the_agent_and_the_person_of_one_id() -> None:
         ("sam", "agent", "room-a"),
     )
     assert snapshot == {"persona:ember-owl:relationship.interactions.sam": 3}
+
+
+async def test_snapshot_holds_a_peer_known_only_by_identity_at_zero() -> None:
+    # A stored identity makes a relationship record with no interaction.  The
+    # evaluators guide says such a peer has the key at 0, not no key, so a
+    # recipe can tell a peer the persona knows of from one it does not.
+    snapshot = await _snapshot_after(identified=(("sam", "user"),))
+    assert snapshot == {"persona:ember-owl:relationship.interactions.sam": 0}
 
 
 async def test_driver_seeds_nothing_and_says_so(

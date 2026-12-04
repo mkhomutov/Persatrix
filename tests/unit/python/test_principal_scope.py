@@ -24,6 +24,7 @@ import tempfile
 
 import pytest
 
+from agents.memory import relationship_mutations
 from agents.memory.episodic import EpisodicMemory
 from agents.memory.facts import FactStore
 from agents.memory.relationship import RelationshipMemory
@@ -248,7 +249,7 @@ class TestRelationshipPrincipalIsolation:
         assert await rel.get_all_relationships(sessions="*") == []
 
     async def test_record_interaction_two_writers_isolated(
-        self, rel: RelationshipMemory,
+        self, rel: RelationshipMemory, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Two tenants recording interactions with the *same* participant
         tuple must not share the aggregate ``relationships`` row.
@@ -257,11 +258,18 @@ class TestRelationshipPrincipalIsolation:
         let tenant-b's ``ON CONFLICT DO UPDATE`` mutate tenant-a's
         row (and tenant-b could never read its own write back).
         """
+        # ``record_interaction`` stamps each row with ``agent_now()``.  A
+        # fixed time for each writer makes the first and the last
+        # interaction a summary reports exact: tenant-a's is at 100, tenant-b's
+        # two are at 200.
+        now = [100.0]
+        monkeypatch.setattr(relationship_mutations, "agent_now", lambda: now[0])
         with principal_scope("tenant-a"):
             await rel.record_interaction(
                 "peer", "chat", outcome="ok", sentiment=0.5, session_id="legacy",
             )
             await rel.upsert_identity("peer", {"name": "Pat"})
+        now[0] = 200.0
         with principal_scope("tenant-b"):
             for _ in range(2):
                 await rel.record_interaction(
@@ -273,11 +281,16 @@ class TestRelationshipPrincipalIsolation:
             (b_row,) = await rel.get_all_relationships(sessions="*")
             assert b_row.interaction_count == 2
             assert await rel.get_identity("peer") == {"name": "Quinn"}
-            # Both have a row for the peer, so the summary's own history
-            # reads are what keep the other's interactions out of it.
+            # Both have a row for the peer, so the summary's own three
+            # history reads (recent, count, first and last seen) are what
+            # keep the other's interactions out of it.
             b_summary = await rel.get_relationship_summary("peer", sessions="*")
             assert b_summary.interaction_count == 2
             assert {i.outcome for i in b_summary.recent_interactions} == {"bad"}
+            # The third read, first and last seen, is held apart too: with
+            # no principal clause on it, tenant-b's first would be tenant-a's 100.
+            assert b_summary.first_interaction_at == 200.0
+            assert b_summary.last_interaction_at == 200.0
         # tenant-a's row is untouched by tenant-b's writes.
         with principal_scope("tenant-a"):
             (a_row,) = await rel.get_all_relationships(sessions="*")
@@ -286,6 +299,8 @@ class TestRelationshipPrincipalIsolation:
             a_summary = await rel.get_relationship_summary("peer", sessions="*")
             assert a_summary.interaction_count == 1
             assert {i.outcome for i in a_summary.recent_interactions} == {"ok"}
+            assert a_summary.first_interaction_at == 100.0
+            assert a_summary.last_interaction_at == 100.0
 
 
 # ─── Procedural (facade path) ───────────────────────────────
