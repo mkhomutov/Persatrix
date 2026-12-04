@@ -247,13 +247,16 @@ Open for the first PR to settle:
 > - **The `relationships` block** is no longer read. Starting an agent
 >   seeds nothing, and `PersonaAgent.relationships` is removed. Until the
 >   configuration PR (item 2) the block still passes `make validate` and
->   does nothing, and an agent whose configuration sets it logs one
->   warning at start-up that says so. That PR removes the warning with
->   the block. It removes the whole block from the schema and
->   the shipped file, not `trust_level` alone, and stops EXP-001's
->   harness writing the empty block into the config it builds
->   (`evaluators/exp001/deployment.py`). The harness's `panel.yaml` is
->   recorded material and keeps its line.
+>   does nothing. A persona whose configuration sets it logs one
+>   warning that says so, each time it starts. The eval driver starts
+>   a persona from the shipped file for each recipe it runs, so a
+>   replay of the goldens prints the warning once per recipe. An agent
+>   that is not a persona logs nothing: its block was never read. That
+>   PR removes the warning with the block. It removes the whole block
+>   from the schema and the shipped file, not `trust_level` alone, and
+>   stops EXP-001's harness writing the empty block into the config it
+>   builds (`evaluators/exp001/deployment.py`). The harness's
+>   `panel.yaml` is recorded material and keeps its line.
 > - **`query_inbound_trust`** is removed, and
 >   [RFC 0029](../rfcs/0029-personal-society-storage-split.md) carries a
 >   dated note that its `bonds_inbound` projection needs a new design.
@@ -306,12 +309,18 @@ Open for the first PR to settle:
 > A row written before the first PR merged keeps its score, since
 > nothing writes the column in between.
 >
-> - **Which rows.** A seed names an agent. With the seed off, an
->   agent's row is first written when a direct message closes whose
->   caller declared itself an agent under that id, or when that
->   peer's identity is stored. Where the seed had run, the row already
->   exists. So it takes a store, a principal or an epoch first used
->   while the seed is off.
+> - **Which rows.** A seed names an agent, and the seed only ever
+>   wrote under the principal and epoch the agent starts under. A
+>   principal or epoch set for one request never had a seeded row,
+>   so a revert changes nothing for it. With the seed off, an agent's
+>   row is first written when a direct message closes whose caller
+>   declared itself an agent under that id, or when that peer's
+>   identity is stored. Two cases leave a seeded peer's row under
+>   that principal and epoch at 0.5. One is a store, or a principal
+>   or epoch the agent starts under, that is first used while the
+>   seed is off. The other is an entry added to the configuration,
+>   or first given a `trust_level`, while the seed is off: before,
+>   the next start would have seeded it ahead of any direct message.
 > - **What it changes.** After a revert, that peer's prompt has no
 >   `Trust:` line where it would have shown the seeded score, in the
 >   one case that shows the line at all.
