@@ -287,3 +287,33 @@ Open for the first PR to settle:
 > - The old eval key, `trust.scores.<peer>`. Two tests of the eval
 >   engine (`test_eval_runner.py`, `test_eval_set_loader.py`) and RFCs
 >   0042 and 0044 use it as an example. The engine does not read it.
+>
+> The first PR carries a changelog entry and an Upgrade Notes row of
+> its own, for what an operator can see: the two prompt lines, the
+> block that is no longer read and its warning, the removed methods
+> and the eval key. The configuration PR still adds its own entry, and
+> changes that row where it says `make validate` accepts the block.
+>
+> 2026-12-04, what a revert of the first PR leaves — found in that
+> PR's review. A revert brings the seed back, and the seed never
+> writes over a row that exists (`INSERT OR IGNORE`). While the seed is
+> off, a peer's row is first written without a score and takes the
+> column's default, 0.5. After a revert the seed skips that row for
+> good, so the peer never gets the score its configuration gives it.
+> A row written before the first PR merged keeps its score, since
+> nothing writes the column in between.
+>
+> - **Which rows.** A seed names an agent. With the seed off, an
+>   agent's row is first written when a direct message closes whose
+>   caller declared itself an agent under that id, or when that
+>   peer's identity is stored. Where the seed had run, the row already
+>   exists. So it takes a store, a principal or an epoch first used
+>   while the seed is off.
+> - **What it changes.** After a revert, that peer's prompt has no
+>   `Trust:` line where it would have shown the seeded score, in the
+>   one case that shows the line at all.
+> - **What a revert also does.** Its description names these rows, and
+>   says which of two things it does: set each to its seed, or leave
+>   it at 0.5. They cannot be told from a row the seed always skipped,
+>   one whose seed was added to the configuration after the row
+>   existed, so setting them changes those rows too.
