@@ -6,6 +6,7 @@ severity: low
 area: agents/memory
 created: 2026-12-02
 closed: 2026-12-06
+closed_pr: 1166
 refs:
   - agents/memory/relationship.py
   - agents/memory/relationship_mutations.py
