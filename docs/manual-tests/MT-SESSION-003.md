@@ -2,10 +2,16 @@
 
 **Test ID**: `MT-SESSION-003`
 **Feature Area**: Sessions (RFC 0031 Phase 2 — per-session recall filtering)
-**Version**: 1.2
+**Version**: 1.3
 **Created**: 2026-06-01
-**Last Updated**: 2026-09-23
+**Last Updated**: 2026-12-05
 **Status**: Active — **re-anchored for v0.3.12** (see the note below): the Step-3 absence bar moved to the **epoch** axis; facts + episodic absence across sessions is no longer asserted (RFC 0049 cross-room recall is live, classification-gated).
+
+**v1.3 (2026-12-05)**: the trust score is retired
+([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)),
+so the Purpose, Out of Scope and Edge Case 1 name the relationship row's identity,
+or the relationship itself, where they named trust. No step changed. Not re-run
+under v1.3.
 
 **v1.2 (2026-09-23)**: each arc is now scoped by exporting `PERSATRIX_SESSION_ID`
 in the shell the CLI runs in, not by starting the persona under it
@@ -42,11 +48,11 @@ recall is scoped to the active session, so a run under a *fresh*
 four tiers (episodes, relationships, facts, notes), **while** a within-session
 arc still continues normally. Two exceptions have accrued since v0.3.5: facts
 and episodes read across sessions behind the RFC 0037 §D gate (the v0.3.12
-re-anchor below), and the relationship *row* — one row per peer, so its trust
-and trust note read the same in a fresh session, and only its interaction
+re-anchor below), and the relationship *row* — one row per peer, so its identity
+reads the same in a fresh session, and only its interaction
 history is per session
 ([ISSUE-0165](../issues/ISSUE-0165-relationship-hidden-outside-its-first-session.md),
-2026-09-22; Edge Case 1 already said a fresh session does not reset trust). This is the F-3 cross-run state-bleed fix at the
+2026-09-22; Edge Case 1 already said a fresh session does not reset what is keyed on the participant). This is the F-3 cross-run state-bleed fix at the
 recall surface, and the OQ #1 tension made concrete: single-session default
 recall *is* the dementia-test continuity path
 ([OQ #1 1a](../rfcs/0031-per-session-namespacing-channels.md#open-questions)).
@@ -66,7 +72,7 @@ and [`test_session_continuity.py`](../../tests/integration/test_session_continui
 **Out of Scope**:
 - The operator verbs (`session new/use/...`) — [MT-SESSION-002](MT-SESSION-002.md).
 - Structural (same-participant) residue that a fresh session *cannot* reach
-  (relationship trust / person-facts keyed on `--user`) — that is the **epoch**
+  (relationships / person-facts keyed on `--user`) — that is the **epoch**
   axis, [MT-EPOCH-001](MT-EPOCH-001.md). This MT isolates by *session* (room),
   so it varies the channel/room, not the user.
 - The full qualitative dementia arc with idle windows — [MT-MEMORY-005](MT-MEMORY-005-dementia-test.md) V5.
@@ -260,7 +266,7 @@ A fresh **session** isolates *room* memory but a relationship/fact keyed on
 session whose rows already exist. The clean structural-isolation guarantee
 ("same room + same user, inherit nothing") is the **epoch** axis, not the session
 axis — see [MT-EPOCH-001](MT-EPOCH-001.md). Do not expect a fresh session alone
-to reset participant-keyed trust.
+to reset participant-keyed memory.
 
 ### Edge Case 2: Forgetting to pin the session id mid-arc
 

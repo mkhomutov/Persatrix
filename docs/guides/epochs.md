@@ -32,7 +32,8 @@ wrote this row?"* A fresh epoch sees **none** of a prior run's persona memory â€
 episodes, relationships, *and* person-facts all reset at once. That is the
 structural half of the F-3 fix a fresh channel name alone cannot deliver:
 relationships and person-facts are keyed on the participant, so a rerun reusing
-`--user alice` still inherits old trust until the epoch isolates it.
+`--user alice` still inherits what the persona stored about Alice until the
+epoch isolates it.
 
 Epoch is **strict-equality** isolation: there is **no `legacy` carve-out and no
 `*` wildcard** (contrast the [session axis](sessions.md), whose carve-out exists

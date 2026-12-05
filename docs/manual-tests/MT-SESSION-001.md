@@ -2,10 +2,21 @@
 
 **Test ID**: `MT-SESSION-001`
 **Feature Area**: Sessions (RFC 0031 Phase 1 — namespace + env-var threading)
-**Version**: 1.2
+**Version**: 1.3
 **Created**: 2026-05-13
-**Last Updated**: 2026-09-23
+**Last Updated**: 2026-12-05
 **Status**: Active
+
+**v1.3 (2026-12-05)**: the trust score is retired
+([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)),
+and with it the peer relationships a persona seeded from config when it started.
+The Purpose no longer names a seeded row, Step 7 no longer compares its rule with
+`trust_score`, and Edge Case 2's note of 2026-09-22 gains a line dated 2026-12-05
+under it. The v1.1 and v1.2 notes below stay as written; where they
+name a config-seeded row, none is written now. No step depended on one: when the
+persona had started under `run-a`, Step 4's count and Step 7's listing took in
+`ember-owl`'s seeded row for `iron-fox`, and both steps hold on the row Step 4's
+turn writes. Not re-run under v1.3.
 
 **v1.2 (2026-09-23)**: the Purpose and Step 4 no longer say the persona's
 start-up `PERSATRIX_SESSION_ID` tags every row it writes. Since
@@ -33,8 +44,7 @@ session, so Step 7 still holds.
 **Purpose**: Verify that `PERSATRIX_SESSION_ID` set in the operator's
 environment is read at orchestrator + persona-runtime boot and stamped on the
 storage rows each process writes on its own account — channels.db on the Go
-side (`channels.session_id`, `messages.session_id`) and, on the Python side, a
-`relationships.session_id` seeded from config. The rows a **chat turn** writes
+side (`channels.session_id`, `messages.session_id`). The rows a **chat turn** writes
 (`episodes.session_id`, and a peer's first-seen `relationships.session_id`)
 carry the session that turn sent instead, so Step 4 exports the same value in
 the shell it runs the CLI from.
@@ -302,8 +312,7 @@ sqlite3 data/memory.db "SELECT other_participant_id, session_id FROM relationshi
 **Expected**:
 - The `relationships` row for the peer carries `session_id='run-a'`
   (the first-seen value) — Phase 1's per-row contract for
-  relationships is "stamp on INSERT, preserve on UPDATE" (mirrors how
-  `trust_score` is preserved by `record_interaction`).
+  relationships is "stamp on INSERT, preserve on UPDATE".
 - A new `episodes` row exists with `session_id='run-b'`.
 
 **Verification**:
@@ -403,6 +412,10 @@ operator path `persatrix memory recall --sessions=…`).
 > What stays per session is its interaction history (count, recent
 > interactions, last seen). Facts and episodes have read across sessions
 > since v0.3.12; [MT-SESSION-003](MT-SESSION-003.md) records that re-anchor.
+
+> **2026-12-05 ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).**
+> The trust score is retired. What carries into a new session on that row is
+> the peer's identity.
 
 The Phase 2 PR sequence closed F-3 on every persona-memory recall
 surface:

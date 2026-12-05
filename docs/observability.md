@@ -206,8 +206,8 @@ querying for a specific channel id pivots from either span via the shared
 | `agent.persona.tick` | `_LLMPersonaAgent.on_tick()` | `agent.id`, `tick.reason`. Carries `Link(link.kind="trigger")` back to the event span when an event woke the tick scheduler (RFC 0019 § I). |
 | `agent.memory.episodic.recall` | `EpisodicMemory.recall()` | `agent.id`, `query.kind`, `query.empty`, `min_score`, `result.count` |
 | `agent.memory.episodic.remember` | `EpisodicMemory.store_episode()` | `agent.id`, `episode.kind` |
-| `agent.memory.relationship.lookup` | `RelationshipMemory.get_trust()` | `agent.id`, `participant.id` |
-| `agent.memory.relationship.update` | `RelationshipMemory.update_trust()` | `agent.id`, `participant.id`, `delta.kind`, `delta.value`, `trust.new` |
+| `agent.memory.relationship.lookup` | `RelationshipMemory.get_identity()`, the read of who a peer is | `agent.id`, `participant.id` |
+| `agent.memory.relationship.update` | `RelationshipMemory.upsert_identity()`, the write of who a peer is. It reads the stored identity first, so a lookup span nests inside it | `agent.id`, `participant.id` |
 | `agent.llm.call` | `LLMClient.create_message()` | OTEL **Gen-AI semantic conventions**: `gen_ai.system`, `gen_ai.request.model`, `gen_ai.operation.name`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.response.finish_reasons`. Plus `persatrix.lease_id` when the call acquired an RFC 0023 wallet lease, and `persatrix.llm.model_alias` when the model came in via a model alias (both § 10.5). |
 | `agent.tool.execute` | `@tool` decorator wrapper in `tools/registry.py` | `tool.name`, `tool.success` (+ optional payload — see § 10.4) |
 | `agent.subagent.spawn` | `ActionExecutor` SPAWN_SUB_AGENT case (stub for RFC 0009) | `agent.id`, `subagent.role`, `subagent.status`. The sub-agent's root span will emit `Link(link.kind="spawn")` back here when the spawner ships in RFC 0009. |
@@ -262,7 +262,7 @@ Persatrix uses **two** attribute conventions side-by-side, mirroring
 
 1. **Bare component-namespaced keys** — `agent.id`, `event.type`,
    `episode.kind`, `tool.name`, `tool.success`, `participant.id`,
-   `delta.kind`, `delta.value`, `trust.new`, `subagent.role`,
+   `subagent.role`,
    `subagent.status`, `tick.reason`, `link.kind`, `query.kind`,
    `query.empty`, `result.count`, `min_score`, `actions.count`,
    `tool.arguments.<name>` / `tool.arguments.<name>.type`. These describe

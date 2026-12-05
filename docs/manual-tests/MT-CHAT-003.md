@@ -20,7 +20,7 @@ episode written at interaction *close***, not per turn. Close, the two-phase sum
 cross-restart persistence (SQLite named volume), and post-restart recall.
 
 **Out of Scope**: REST endpoint shape validation (MT-CHAT-001); CLI REPL mechanics (MT-CHAT-002);
-relationship memory / trust evolution (MT-CHAT-004).
+relationship memory (MT-CHAT-004).
 
 > **v1.1 rewrite (RFC 0020 interaction-close model).** The v1.0 recipe queried episodic memory
 > *immediately after sending turns* and expected an episode to exist. Under [RFC 0020](../rfcs/0020-interaction-lifecycle.md)

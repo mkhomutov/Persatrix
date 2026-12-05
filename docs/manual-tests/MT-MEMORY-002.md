@@ -4,8 +4,21 @@
 **Feature Area**: Memory
 **Version**: 1.0
 **Created**: 2026-04-18
-**Last Updated**: 2026-04-18
-**Status**: Active
+**Last Updated**: 2026-12-05
+**Status**: Deprecated (ISSUE-0291)
+
+---
+
+> **DEPRECATED (2026-12-05, [ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)):**
+> this test exercises the trust score, which is retired. `get_trust()`,
+> `update_trust()` and `apply_decay()` are removed, and a relationship summary
+> has no `trust_score` field, so Steps 1 to 4 below fail on a current build
+> with `AttributeError`. Do not run it. The steps and the two results of
+> 2026-04-18 stay as the record of what was tested.
+>
+> **What to run instead**: [MT-CHAT-004](MT-CHAT-004.md) covers what
+> relationship memory records today, one interaction for each conversation
+> that closes.
 
 ---
 

@@ -277,7 +277,8 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 - **Aliases:** —
 - **Disallowed:** "store", "history", "context cache"
 - **Definition:** Persona-agent state with three tiers: **episodic**
-  (interaction events), **relationship** (per-agent trust and history), and
+  (interaction events), **relationship** (whom the agent has dealt with, how
+  often, and who each person is), and
   **working** (in-context scratch memory). See RFC 0008. The **working** tier
   here is the in-RAM bridged scratch tier (see also `Scratchpad (memory tier)`),
   *not* the live in-channel transcript the persona runtime feeds the LLM each
@@ -395,12 +396,16 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 ### Trust Level
 - **Aliases:** "trust score"
 - **Disallowed:** "rapport", "affinity", "reputation"
-- **Definition:** A `[0.0, 1.0]` floating-point value on a relationship row in
-  an agent's relationship-memory store, seeded from the `relationships` block
-  in `config/agents.yaml` and updated as interactions accumulate. Persisted
-  in `agents/memory/relationship.py`.
-- **Example:** "`iron-fox` is seeded with `trust_level: 0.9` toward
-  `ember-owl`."
+- **Definition:** Retired on 2026-12-05
+  ([ISSUE-0291](issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
+  It was a number from 0.0 to 1.0 that a persona agent kept for each peer on
+  a row of its relationship memory, seeded from a `relationships` block in
+  `config/agents.yaml`. Nothing in a deployment ever changed it, so the seed,
+  the prompt line that showed it and its configuration keys were removed. The
+  entry stays because the records of that decision link to it. Use the term
+  only for what was retired: no current feature has a trust level.
+- **Example:** "Before the trust level was retired, a persona's prompt could
+  show a `Trust:` line for a seeded peer."
 
 ### Persona
 - **Aliases:** —
@@ -704,8 +709,8 @@ Terms introduced by [docs/storage-architecture-roadmap.md](storage-architecture-
 ### Bonds (memory tier)
 - **Aliases:** —
 - **Disallowed:** "relationship table" (when meaning the tier), "rapport store"
-- **Definition:** The proposed v0.4 successor name for the relationship-memory tier; per-pair trust and interaction texture. Renamed from "relationship" to avoid collision with the relational *database*. Tracked as SA-2.
-- **Example:** "Bonds decay slowly between interactions; trust deltas land here at interaction close."
+- **Definition:** The proposed v0.4 successor name for the relationship-memory tier: per-pair interaction history and identity (the [storage architecture roadmap](storage-architecture-roadmap.md) proposed it as "per-pair trust + texture", before the trust score was retired). Renamed from "relationship" to avoid collision with the relational *database*. Tracked as SA-2.
+- **Example:** "Each direct-message conversation that closes adds one interaction to Bonds."
 
 ### Procedural Memory
 - **Aliases:** —
@@ -1426,7 +1431,7 @@ storage terms above.
 
 ### Authority Axis
 - **Aliases:** "the integrity axis"
-- **Disallowed:** "trust level" (a relationship score, not this), "permission level"
+- **Disallowed:** "trust level" (a retired relationship score, not this), "permission level"
 - **Definition:** RFC 0012's measure of how much an instruction binds the persona it reaches — the counterpart of RFC 0037's confidentiality axis, which governs what may be said where. An instruction binds only when its issuer directs the recipient through the organization graph and its channel's authority level (`observed`, `peer`, `operational`, `directive`) is `operational` or higher; the issuer's role authority caps the level that counts. An unknown level reads as `observed`, so an unlabelled channel binds no one.
 - **Example:** "On the authority axis, a manager's instruction in a `peer` channel is a request, not a directive."
 

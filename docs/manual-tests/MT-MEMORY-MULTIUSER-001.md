@@ -116,7 +116,7 @@ echo "What would be a good present for a kid that age?" | ./bin/persatrix chat e
 **Verification**:
 - [ ] The reply makes **no** reference to Mira, to a daughter, or to a seven-year-old. It asks for context or answers generically. *A reference here is the defect this release closes.*
 - [ ] `SELECT principal_id, COUNT(*) FROM episodes GROUP BY principal_id;` shows **both** `alice-person` and `bob-person` rows coexisting — isolation is a recall filter, not a delete.
-- [ ] Same query against `facts` and `relationships`: alice's and bob's rows are distinct. The relationship row is the sharp one — its primary key omits `session_id`, so before this release Bob's turn would have read Alice's trust and person-facts.
+- [ ] Same query against `facts` and `relationships`: alice's and bob's rows are distinct. The relationship row is the sharp one — its primary key omits `session_id`, so before this release Bob's turn would have read Alice's identity and person-facts.
 
 > **Record the values.** Paste the `principal_id` group-by output for `episodes`, `facts` and `relationships` into the execution report. A green absence bar with every row still reading `local` proves nothing except that recall is empty; the report must show the two principals actually landed.
 
@@ -151,7 +151,7 @@ UPDATE notes        SET principal_id='local' WHERE principal_id='alice-person';
 UPDATE interactions SET principal_id='local' WHERE principal_id='alice-person';
 -- relationships: `principal_id` is IN this tier's PRIMARY KEY, so the flip
 -- collides whenever a `local` twin of the participant tuple already exists
--- (the config-seeded row). DELETE the alice-person row instead of retagging
+-- (a row written before activation). DELETE the alice-person row instead of retagging
 -- it. Same end state for this leg: nothing readable.
 DELETE FROM relationships WHERE principal_id='alice-person';
 ```

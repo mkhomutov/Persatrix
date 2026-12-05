@@ -88,7 +88,7 @@ graph TB
     subgraph Stores["Tier modules — agents/memory/"]
         W["Working memory<br/>working.py<br/>context-window retention<br/>+ auto-summarization"]
         E["Episodic memory<br/>episodic.py + episodic_queries.py<br/>one entry per interaction (RFC 0020)<br/>scope tag = channel/DM id"]
-        R["Relationship memory<br/>relationship.py<br/>per-pair trust + history"]
+        R["Relationship memory<br/>relationship.py<br/>per-pair history + identity"]
         N["Agent notes<br/>notes.py<br/>agent-curated knowledge"]
         FCT["Declarative facts<br/>facts.py — FactStore (RFC 0026)<br/>(subject, predicate, object) tuples<br/>extracted at interaction close"]
     end
@@ -189,7 +189,7 @@ recall and the relationship/episodic tiers is pinned by
 |------|----------|--------------|-------------|
 | **Working** | Volatile — cleared on agent shutdown | In-process (Python) | Assemble the current prompt; priority-weighted retention; summarizes low-priority sections when the token budget is exceeded |
 | **Episodic** | Persistent | SQLite + FTS5 | Recall past interactions by relevance; outcome + decision log |
-| **Relationship** | Persistent | SQLite | Per-agent-pair trust score, bidirectionally decayed toward neutral (0.5) so grudges don't calcify |
+| **Relationship** | Persistent | SQLite | For each peer, agent or person: how often and when the two have dealt with each other, and who the peer is |
 | **Notes** | Persistent | SQLite | Agent-authored structured knowledge, reached via tool calls (`store_note`, `recall_notes`) |
 | **Facts** | Persistent | SQLite | Stated `(subject, predicate, object)` facts about users and named entities; extracted at interaction close, recalled by subject, reinforced on restatement, retracted on contradiction (RFC 0026) |
 
