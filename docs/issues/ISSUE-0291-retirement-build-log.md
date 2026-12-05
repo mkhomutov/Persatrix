@@ -136,12 +136,14 @@ A PR that reverts the retirement reads the second note first.
 >   block is not the empty list, which it could only drop. Its
 >   [record](../experiments/EXP-001-harness-choices-meetings.md#notes)
 >   has a dated note, and no frozen row changed. The pre-registration
->   allows no harness change after the first scored meeting, so EXP-001's
->   result names this one among
+>   allows no harness change after the first scored meeting, so, by the
+>   maintainer's ruling of 2026-12-05, EXP-001's result names this one
+>   among
 >   [what changed](../experiments/EXP-001-result-changes.md#1-what-changed-after-the-pre-registration-merged).
-> - **The changelog.** The first PR's Upgrade Notes row no longer says
->   that `make validate` accepts the block, or that start-up warns. A
->   row of its own says what an operator removes.
+> - **The changelog.** The first PR's entry and its Upgrade Notes row no
+>   longer say that start-up warns, and the row no longer says that
+>   `make validate` accepts the block. A row of its own says what an
+>   operator removes.
 >
 > The v0.4.0 plan's Upgrade Notes carry the removed keys, as the
 > issue's note of 2026-12-04 assigns. Still open: item 5, then item 3.

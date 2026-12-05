@@ -55,7 +55,7 @@ harness PR that says what changed and why, and from then on nothing changes.
 > schema dropped the block when the trust score was retired
 > ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)),
 > so the harness no longer writes it, and refuses a panel whose block is
-> not the empty list. Nothing read the empty list, so an adviser deployed
+> not the empty list. An empty list seeded nothing, so an adviser deployed
 > without it is the adviser the scored run deployed. `panel.yaml` keeps
 > its line; this note changes no row.
 
