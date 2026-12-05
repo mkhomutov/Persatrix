@@ -172,23 +172,40 @@ A PR that reverts the retirement reads the second note first.
 > - **The ROADMAP's six lines and the README's two.** Nothing else in
 >   the README changed, as ruling (af) requires.
 > - **The manual tests.** `MT-MEMORY-002` is deprecated: everything it
->   tested is removed. `MT-CHAT-004`, `MT-EPOCH-001`, `MT-SESSION-001`
->   and `MT-SESSION-003` each gain a version whose steps read no score.
->   None was run again, and every recorded result stays as written.
+>   tested is removed. `MT-CHAT-004` and `MT-EPOCH-001` each gain a
+>   version whose steps no longer read the score. `MT-SESSION-001` and
+>   `MT-SESSION-003` each gain a version for their wording; no step of
+>   either ever read it. `MT-EPOCH-001`'s first step now says its two
+>   storage checks run once the interaction has closed, a gap older
+>   than this change. `MT-CHAT-003` and `MT-MEMORY-MULTIUSER-001` have
+>   a few words corrected and keep their version and date: the second
+>   is at 2 998 words, so a version note there needs a split first. The
+>   manual tests' index has two rows changed. None was run again, and
+>   every recorded result stays as written.
+> - **One phrase** in the open-core reserved seams document, which
+>   listed "relationship/trust" among the tiers that exist.
 > - **Dated notes, not rewrites**, on RFCs 0042 and 0044 for the old
->   eval key, and on
+>   eval key, on
 >   [ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md)
 >   and
 >   [ISSUE-0237](ISSUE-0237-a-memory-write-of-several-statements-is-not-atomic.md)
->   for the removed functions they name.
+>   for the removed functions they name, and under the Relationship
+>   heading of the memory scope axes note. That note is a draft of
+>   2026-05-30 that later releases have amended and two guides link
+>   to, so it says the score is retired; its text stays.
+>
+> Of what the first PR's note gave this step beyond the fix list:
+> `MT-EPOCH-001`, `MT-SESSION-001`, `MT-MEMORY-MULTIUSER-001` and
+> ISSUE-0197 are done as above. The PR plans of RFCs 0016 and 0044 are
+> left: they describe PRs that have merged.
 >
 > Left as written, each a design or a record of its date: the two
-> specs, RFC 0005 and the other RFCs with their PR plans, the three
-> discussion notes on memory and storage, resolved issues, execution
-> reports, the sequencing amendments, the strategy documents and the
-> changelog. The two tests of the eval engine keep `trust.scores.alice`:
-> the engine matches a state key as a string, and a test is not a
-> document.
+> specs, RFC 0005 and the other RFCs with their PR plans, the two
+> roadmap notes on memory quality and storage, resolved issues,
+> execution reports, the sequencing amendments, the strategy documents
+> and the changelog. The two tests of the eval engine keep
+> `trust.scores.alice`: the engine matches a state key as a string, and
+> a test is not a document.
 >
 > Still open: item 3, the migration that drops
 > `relationships.trust_score` and `relationships.notes` and closes the
