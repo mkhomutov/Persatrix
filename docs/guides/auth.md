@@ -357,7 +357,7 @@ limiter degrades to a global one — WARN'd at startup under `enabled`.
   row survives — keep the post-activation one (`DELETE FROM relationships
   WHERE principal_id='local'`) or keep the pre-upgrade one (`UPDATE OR
   REPLACE`, which re-tags it and *deletes* the colliding post-activation row).
-  Neither merges the two: `trust_score` and `interaction_count` come from
+  Neither merges the two: `interaction_count` and `identity` come from
   whichever row you keep. Re-tag only when a single person really was the sole
   speaker; on a shared deployment it hands one account everyone else's
   disclosures — and note that agent-origin traffic writes `local` **by

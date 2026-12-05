@@ -12,7 +12,7 @@ other, and act on their own.**
 Most AI tools answer one question at a time and forget you the moment
 you close the tab. Persatrix is different: you describe an agent's
 personality, role, and goals once, then it sticks around — remembering
-past conversations, building trust with people it talks to often, and
+past conversations, getting to know the people it talks to often, and
 working alongside other agents in shared channels.
 
 > **Pre-1.0 — experimental.** Persatrix runs on commercial LLM APIs and
@@ -26,7 +26,7 @@ working alongside other agents in shared channels.
 - **A persona you talk to.** Define a "VP of Engineering" character in
   one YAML file — name, background, communication style, goals — and
   chat with them from your terminal. They remember your name, what you
-  asked yesterday, and how much they trust you, all across restarts.
+  asked yesterday, and how often you have talked, all across restarts.
   That memory is **session-scoped** (v0.3.5): a run reads only its own
   session's (room's) rows, so two concurrent conversations don't bleed
   into each other. A session is room continuity, not a clean slate — to

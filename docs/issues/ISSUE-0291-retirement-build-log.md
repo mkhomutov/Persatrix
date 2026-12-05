@@ -16,8 +16,8 @@ The first two notes are moved whole, as they stood in the issue's Notes. In
 the first, "the four points left open above" are the issue's
 [Open for the first PR to settle](ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md#proposed-fix--investigation-path),
 "the Context" is the issue's, and the items are those of its fix list. The
-third note was written with the configuration PR and has only ever stood
-here.
+third note was written with the configuration PR and the fourth with the
+documents PR; neither has stood anywhere else.
 
 A PR that reverts the retirement reads the second note first.
 
@@ -150,3 +150,47 @@ A PR that reverts the retirement reads the second note first.
 > Until item 5, the persona agents guide's example entry shows the
 > block and its text names `decay_rate`; a file copied from the example
 > fails `make validate`.
+>
+> 2026-12-05, the documents PR — item 5. The documents that say how
+> things work today no longer describe a trust score.
+>
+> - **The glossary** keeps its Trust Level entry, marked retired.
+>   Three records link to it (the strategy review, the sequencing
+>   amendment and EXP-002's pre-registration), and a record is not
+>   rewritten. No living document uses the term except to say what was
+>   retired. The Memory, Bonds and Authority Axis entries no longer
+>   describe a score.
+> - **The persona agents guide.** Its example entry has no
+>   `relationships` block, so a file copied from it passes
+>   `make validate` again. With the sessions, auth, epochs and channels
+>   guides and the memory architecture diagram, it now says what
+>   relationship memory holds: whom a persona has dealt with, when and
+>   how often, and who each person is.
+> - **Observability.** The two relationship spans are still emitted, by
+>   the read and the write of a peer's identity. `trust.new`,
+>   `delta.kind` and `delta.value` leave the tables: nothing sets them.
+> - **The ROADMAP's six lines and the README's two.** Nothing else in
+>   the README changed, as ruling (af) requires.
+> - **The manual tests.** `MT-MEMORY-002` is deprecated: everything it
+>   tested is removed. `MT-CHAT-004`, `MT-EPOCH-001`, `MT-SESSION-001`
+>   and `MT-SESSION-003` each gain a version whose steps read no score.
+>   None was run again, and every recorded result stays as written.
+> - **Dated notes, not rewrites**, on RFCs 0042 and 0044 for the old
+>   eval key, and on
+>   [ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md)
+>   and
+>   [ISSUE-0237](ISSUE-0237-a-memory-write-of-several-statements-is-not-atomic.md)
+>   for the removed functions they name.
+>
+> Left as written, each a design or a record of its date: the two
+> specs, RFC 0005 and the other RFCs with their PR plans, the three
+> discussion notes on memory and storage, resolved issues, execution
+> reports, the sequencing amendments, the strategy documents and the
+> changelog. The two tests of the eval engine keep `trust.scores.alice`:
+> the engine matches a state key as a string, and a test is not a
+> document.
+>
+> Still open: item 3, the migration that drops
+> `relationships.trust_score` and `relationships.notes` and closes the
+> issue. No step of a manual test still in use selects either column,
+> so none breaks on a migrated store.

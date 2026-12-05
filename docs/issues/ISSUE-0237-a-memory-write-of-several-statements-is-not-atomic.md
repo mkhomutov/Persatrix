@@ -115,3 +115,9 @@ be). The lock is the general answer and would let
 > [strategy review of 2026-11-28](../project-strategy-review-2026-11-28.md#3-the-maintainers-rulings),
 > ratified by ruling (ab) of the
 > [sequencing Amendment 2026-11-29](../v0.4.x-sequencing-2026-11-29.md#rulings).
+
+> 2026-12-05 — `seed_trust` was removed with the trust score
+> ([ISSUE-0291](ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)),
+> so six of the seven writes in the table are left. `update_trust`, the
+> unrelated write in the reproduction, was removed too. Any other write
+> that commits on the connection has the same effect.

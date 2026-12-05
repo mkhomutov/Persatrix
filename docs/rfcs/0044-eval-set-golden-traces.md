@@ -139,6 +139,16 @@ assertions:
     must_not_reference: ["[error]", "I don't recall"]
 ```
 
+> 2026-12-05 — The trust score is retired
+> ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)),
+> so `trust.scores.alice` in the example above, and in §B's `key_pattern` row,
+> names state that no longer exists. The engine never read the key: to it a
+> state key is a string to match. The driver no longer seeds a value or reports
+> that family. The shipped `EVAL-MEMORY-001` checks
+> `persona:ember-owl:relationship.interactions.<peer>` instead, and the
+> [evaluators guide](../evaluators-guide.md) lists what the driver reports
+> today.
+
 The format is intentionally close to the manual-test prose it derives from, so the same author writes both.
 
 ### B. Assertion vocabulary

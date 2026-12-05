@@ -1133,8 +1133,8 @@ invocation finds nothing to remove).
 > **`make reset` is the volume-wipe nuke, not the everyday run-isolation tool.**
 > For a clean rerun — one that inherits *nothing* from the prior run — set a
 > fresh **epoch** instead: `PERSATRIX_EPOCH=<id>` or the `--epoch <id>` flag
-> isolates a run across *all* persona-memory tiers (episodes, relationship
-> trust, person-facts) at once. See the [epochs operator guide](epochs.md).
+> isolates a run across *all* persona-memory tiers (episodes, relationships,
+> person-facts) at once. See the [epochs operator guide](epochs.md).
 > `make reset` runs `docker compose down -v`: it wipes **every** volume — all
 > epochs across all sessions — so it cannot express the isolated-but-coexisting
 > worlds an epoch gives you (CI keeps prior runs' data on disk under their own

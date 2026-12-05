@@ -31,7 +31,7 @@ so a managed implementation could drop in behind it later:
 tier.** The line between BUSL and Private is drawn *before* code is published,
 never after.
 
-- The memory tiers as they exist today — including relationship/trust — stay
+- The memory tiers as they exist today — including relationship memory — stay
   BUSL and self-hostable.
 - The Private differentiation is the **managed, scaled** society backend
   (operated, not shipped) plus **future** capabilities that ship straight to

@@ -114,12 +114,14 @@ The repository ships with `ember-owl`, a "VP of Engineering" persona (the
       max_notes: 500
       auto_reflect_after: 5
       inject_recent_notes: 3
-
-  relationships:
-    - agent_id: "iron-fox"
-      type: "reports_to_me"
-      trust_level: 0.9
 ```
+
+An agent entry has no `relationships` block. Until 2026-12-05 one seeded a
+[trust level](../ai-glossary.md#trust-level) for each peer it named. The
+trust level is retired
+([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)),
+and `make validate` now refuses a file that sets the block or
+`memory.relationship`.
 
 Neither tool on that `tools` line works for ember-owl yet. `mcp:github` gives
 it no tools: the [MCP bridge](../ai-glossary.md#mcp-bridge) is planned but not
@@ -217,10 +219,9 @@ after inactivity (`idle_after_ticks`).
 **`memory`** configures per-agent memory behaviour — see §2. Omit the block
 entirely to accept every default.
 
-**`relationships`** seeds initial trust scores. Seeding uses SQL
-`INSERT OR IGNORE` so re-deploying the same config will never overwrite a
-trust score already learned at runtime
-([agents/memory/relationship.py:77–98](../../agents/memory/relationship.py#L77-L98)).
+**`relationships`** is not a key any more. Nothing is seeded when an agent
+starts: a peer's relationship row appears with the first interaction recorded
+with that peer, or when the persona first stores who the peer is (see §2).
 
 ---
 
@@ -232,7 +233,7 @@ Every persona has three tiers of memory, composed on every event by
 | Tier | Module | Persistence | Rough purpose |
 |------|--------|-------------|--------|
 | **Episodic** | [agents/memory/episodic.py](../../agents/memory/episodic.py) | SQLite (`memory.db_path`) | "What happened, and did it work?" |
-| **Relationship** | [agents/memory/relationship.py](../../agents/memory/relationship.py) | SQLite (same DB) | "Who do I work with, and do I trust them?" |
+| **Relationship** | [agents/memory/relationship.py](../../agents/memory/relationship.py) | SQLite (same DB) | "Who have I dealt with, how often, and who are they?" |
 | **Working** | [agents/memory/working.py](../../agents/memory/working.py) | In-process | "What fits in this prompt?" |
 
 On each event, `_inject_memory_context` clears stale sections, queries each
@@ -392,7 +393,7 @@ prompt
 
 > **v0.3.9 — verbatim recall vs. the summary tiers.** The three tiers
 > above are the persona's *own summary* of what happened — what it
-> concluded, who it trusts, what fits in the prompt. The **`recall_channel_messages`**
+> concluded, whom it has dealt with, what fits in the prompt. The **`recall_channel_messages`**
 > tool ([agents/tools/recall.py](../../agents/tools/recall.py)) is the
 > verbatim sibling: it answers *what was literally said*, returning the
 > exact `{message_id, channel_id, sender, timestamp, content}` rows from
@@ -478,26 +479,34 @@ to retrieve ranked matches.
 
 ### Relationship memory
 
-Relationship memory tracks pairwise trust and the last N interactions between
-two agents.
+Relationship memory records whom a persona has dealt with, when and how
+often, and who each person is. It keeps one row for each peer, agent or
+person
+([agents/memory/relationship.py](../../agents/memory/relationship.py)).
 
-- `record_interaction(other, type, outcome, sentiment)` adds a row and bumps
-  the interaction counter.
-- `update_trust(other, delta, reason)` clamps the delta to ±0.2 per call to
-  prevent a single event from moving trust to extremes, then clamps the
-  result to `[0.0, 1.0]`
-  ([agents/memory/relationship.py:129–214](../../agents/memory/relationship.py#L129-L214)).
-- `apply_decay(decay_rate)` nudges every relationship toward the neutral
-  midpoint (0.5) each cycle — the rate comes from
-  `memory.relationship.decay_rate` (default `0.01`).
-- `get_relationship_summary(other)` returns trust, interaction count, and up
-  to 10 recent interactions. The guide uses this when assembling context for
-  a message from that agent.
+- `record_interaction(other, type, outcome, sentiment)` adds a row to the
+  interaction history and raises the peer's interaction count. The runtime
+  calls it once for each direct message that closes
+  ([agents/persona_runtime/record_close.py](../../agents/persona_runtime/record_close.py)).
+- `upsert_identity(other, fields)` stores who the peer is: a name, a role,
+  stable preferences. A later call is merged into what is stored.
+  `get_identity(other)` reads it back, the same from every session.
+- `get_relationship_summary(other)` returns the interaction count, the first
+  and last time the two dealt with each other, and up to 10 recent
+  interactions. The runtime uses this when assembling context for a message
+  from that peer.
 
-Relationship context is only injected into working memory when trust has
-moved at least 0.01 away from neutral — if the trust is effectively 0.5,
-the LLM wouldn't learn anything from seeing it, so the section is skipped
-([agents/persona_runtime/relationship_section.py:79](../../agents/persona_runtime/relationship_section.py#L79)).
+Relationship context reaches a prompt only when there is something to show:
+at least one interaction recorded with the peer in the current session, or a
+stored identity. The section then holds what there is of an `Identity:` line,
+the interaction count, a `Last seen:` line and a `Cadence:` line
+([agents/persona_runtime/relationship_section.py](../../agents/persona_runtime/relationship_section.py)).
+
+Relationship memory kept a [trust level](../ai-glossary.md#trust-level) for
+each peer until 2026-12-05, with `update_trust`, `apply_decay` and a
+`memory.relationship.decay_rate` key. Nothing outside the tests called them, so
+the number never moved, and all of it is removed
+([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
 
 ### Working memory
 
@@ -545,15 +554,15 @@ A single wake of `ember-owl` after receiving a pull-request event from
    read under `off` or `shadow` still counts every row it returns
    ([ISSUE-0163](../issues/ISSUE-0163-withheld-episodes-reinforced-before-the-gate.md)).
 3. **Relationship context** — `relationship_memory.get_relationship_summary("iron-fox")`
-   returns `trust_score=0.9` plus recent interactions. Because 0.9 is well
-   away from neutral, the section is injected at priority 8.
+   returns the interaction count and recent interactions, and
+   `get_identity("iron-fox")` returns who `iron-fox` is, if that is stored.
+   With either to show, the section is injected at priority 8.
 4. **LLM call** — the action loop
    ([agents/persona_runtime/action_loop.py](../../agents/persona_runtime/action_loop.py))
    runs up to `max_llm_calls` turns (see §3), subject to the budget check.
-5. **Record outcome** — after the decision the agent calls
-   `record_interaction("iron-fox", "code_review", outcome="approved", sentiment=0.8)`
-   and `update_trust("iron-fox", delta=+0.1, reason="delivered on time")`.
-   Trust stays at `1.0` (clamped).
+5. **Record outcome** — this wake records no interaction with `iron-fox`.
+   One is recorded only when a direct message closes: the close path then
+   calls `record_interaction(peer, "conversation", outcome=<the summary>)`.
 6. **Compression (if needed)** — if working memory is now over budget,
    `compress_if_needed` summarises the oldest conversation section before
    the next tick.
@@ -756,7 +765,7 @@ the CLI if you have it elsewhere.
 Persona memory persists across `docker compose down` via the
 `ember-owl-data` named volume (mounted at `/app/data/memory.db`). A
 second test run with the same `--user` identity inherits prior episodes,
-relationships, and trust scores — useful for long-running scenarios,
+relationships, and person-facts — useful for long-running scenarios,
 disruptive when you want a clean slate.
 
 For a hard reset, use `make reset` — `docker compose down -v` plus a
@@ -772,7 +781,7 @@ second invocation finds nothing to remove). Restart the stack with
 > **`make reset` wipes volumes; it is not the run-isolation tool — epoch is.**
 > For a clean rerun that inherits *nothing*, set a fresh **epoch**:
 > `PERSATRIX_EPOCH=<id>` (or `--epoch <id>`) isolates the run across every
-> persona-memory tier — episodes, relationship trust, *and* person-facts — at
+> persona-memory tier — episodes, relationships, *and* person-facts — at
 > once, the residue a fresh channel name alone leaves behind. See the
 > [epochs operator guide](epochs.md). `make reset` (`docker compose down -v`)
 > drops the whole stack — the `ember-owl-data` memory volume, the
@@ -855,13 +864,12 @@ thanks to the v0.2.1 generalization — `RelationshipMemory` now keys on
 `(participant_id, participant_type)` pairs rather than agent-only entity
 IDs.
 
-After a few exchanges with `--user alice` you can inspect the trust score
-and interaction count the same way you would for an agent–agent
-relationship (see [MT-CHAT-004](../manual-tests/MT-CHAT-004.md) for the
-recorded procedure). Trust starts at the seed value declared in
-`agents.yaml` (or `0.5` neutral if unseeded) and updates via
-`record_interaction` / `update_trust` calls in the action loop, exactly the
-same mechanism that drives agent–agent trust.
+Once a conversation with `--user alice` has closed you can inspect the
+interaction count the same way you would for an agent–agent relationship
+(see [MT-CHAT-004](../manual-tests/MT-CHAT-004.md) for the recorded
+procedure). The count rises by one for each closed conversation, not for
+each message. No trust level is kept for a person or for an agent
+([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
 
 User identity itself is persisted in a new `users` table in the agent
 SQLite database via `UserStore`

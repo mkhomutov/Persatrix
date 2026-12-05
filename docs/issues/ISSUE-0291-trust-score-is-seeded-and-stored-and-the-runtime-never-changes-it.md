@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0291
-summary: "Every persona's relationship memory kept a trust score for each peer, seeded from `config/agents.yaml` and never changed in a deployment: the functions that would update and decay it were called only by tests. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-04 ratified that. The retirement's first PR took the score out of the runtime, which no longer seeds, reads or shows it, and its second took the configuration keys out of the agent schema. Still to go: the documents that describe the score, then the two store columns."
+summary: "Every persona's relationship memory kept a trust score for each peer, seeded from `config/agents.yaml` and never changed in a deployment: the functions that would update and decay it were called only by tests. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-04 ratified that. The retirement's first PR took the score out of the runtime, which no longer seeds, reads or shows it, its second took the configuration keys out of the agent schema, and its third corrected the documents that described the score. Still to go: the two store columns."
 status: open
 severity: low
 area: agents/memory
@@ -244,3 +244,6 @@ Open for the first PR to settle:
 > the first PR leaves. Each later PR writes its note there. Done:
 > items 1 and 4, by the first PR, and item 2, by the configuration PR.
 > Open: item 5, then item 3, which closes this issue.
+>
+> 2026-12-05 — item 5 is done, by the documents PR; its note is in the
+> build log. Open: item 3, which closes this issue.

@@ -2,9 +2,9 @@
 
 **Test ID**: `MT-CHAT-004`
 **Feature Area**: Chat
-**Version**: 1.1
+**Version**: 1.2
 **Created**: 2026-04-20
-**Last Updated**: 2026-05-22
+**Last Updated**: 2026-12-05
 **Status**: Active
 
 ---
@@ -12,18 +12,22 @@
 ## Overview
 
 **Purpose**: Verify that chatting with a persona agent records a relationship interaction for the
-user participant, and that the interaction count and trust score behave per the RFC 0020 model:
-**one relationship interaction is recorded per *closed conversation*, not per turn**, with the
-trust score left at its neutral default.
+user participant, and that the interaction count behaves per the RFC 0020 model:
+**one relationship interaction is recorded per *closed conversation*, not per turn**.
 
 **Scope**: `RelationshipMemory.record_interaction()` called **once at interaction close** (via
 [`agents/persona_runtime/record_close.py`](../../agents/persona_runtime/record_close.py)),
 `interaction_count` semantics (closed conversations, not messages), `interaction_type="conversation"`,
-peer typing (`other_participant_type == "user"`; [ISSUE-0068](../issues/ISSUE-0068-chat-peer-recorded-as-agent-participant-type.md) ✅ fixed),
-and trust remaining at the `0.5` default.
+and peer typing (`other_participant_type == "user"`; [ISSUE-0068](../issues/ISSUE-0068-chat-peer-recorded-as-agent-participant-type.md) ✅ fixed).
 
 **Out of Scope**: REST endpoint shape (MT-CHAT-001); CLI mechanics (MT-CHAT-002); session
-continuity (MT-CHAT-003); trust decay `apply_decay` (MT-MEMORY-002).
+continuity (MT-CHAT-003).
+
+> **v1.2 (2026-12-05)**: the trust score is retired
+> ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)),
+> so this test no longer reads it. Step 5, which checked that `trust_score` stayed at `0.5`, is
+> withdrawn and keeps its number, and the queries in Steps 1 and 4 no longer select the column.
+> Not re-run under v1.2.
 
 > **v1.1 rewrite (RFC 0020 PR 4 interaction-close model).** The v1.0 recipe expected
 > `interaction_count >= 5` after 5 chat turns and `interaction_type == "chat"`. RFC 0020 PR 4
@@ -43,9 +47,8 @@ is called **once, at interaction close**, in the background finalize path
 `outcome` = the conversation summary, for `dm:` scopes only (human chat is a `dm:<agent>:<user>`
 scope, so it fires). It increments `interaction_count` by 1 and updates `last_interaction_at`.
 
-It does **not** change `trust_score` — trust moves only via the separate `update_trust()` /
-`apply_decay()` paths. RFC 0020's "trust delta from interaction outcome" is deferred (post-RFC
-MQ-1), so a closed chat leaves `trust_score` at the `0.5` default for a fresh peer.
+That is all a close writes to the relationship row. No trust level is kept for the peer: it was
+retired, and RFC 0020's "trust delta from interaction outcome" was never built.
 
 Close itself is **idle-gap-timeout only** on the live stack (no explicit end-chat endpoint),
 materialized by the next event — see [MT-CHAT-003 § How an interaction closes](MT-CHAT-003.md#how-an-interaction-closes-read-first).
@@ -58,7 +61,7 @@ materialized by the next event — see [MT-CHAT-003 § How an interaction closes
 - [docs/rfcs/0020-interaction-lifecycle.md](../rfcs/0020-interaction-lifecycle.md) — interaction model + migration notes.
 - [agents/persona_runtime/record_close.py](../../agents/persona_runtime/record_close.py) — `record_closed_interaction` (the single per-close bump).
 - [agents/server_servicers.py](../../agents/server_servicers.py) — `SendChatMessage` (per-turn `record_interaction` **removed**, RFC 0020 PR 4).
-- [agents/memory/relationship.py](../../agents/memory/relationship.py) — `RelationshipMemory`, `get_relationship_summary`, `update_trust`.
+- [agents/memory/relationship.py](../../agents/memory/relationship.py) — `RelationshipMemory`, `get_relationship_summary`.
 
 **Related Automated Tests**:
 - Integration: `tests/integration/test_summarize_on_close.py` (`TestRecordInteractionMove`: 11 turns → `interaction_count == 1`).
@@ -105,7 +108,7 @@ docker exec -i persatrix-agent-ember-owl-1 python - <<'PY'
 import sqlite3
 c = sqlite3.connect("/app/data/memory.db")
 rows = c.execute(
-    "select trust_score, interaction_count from relationships "
+    "select interaction_count from relationships "
     "where other_participant_id='mt-chat-004-user'"
 ).fetchall()
 print("baseline relationship rows:", rows or "none (clean)")
@@ -177,7 +180,7 @@ import sqlite3
 c = sqlite3.connect("/app/data/memory.db")
 u = "mt-chat-004-user"
 rel = c.execute(
-    "select trust_score, interaction_count, other_participant_type, last_interaction_at "
+    "select interaction_count, other_participant_type, last_interaction_at "
     "from relationships where other_participant_id=?", (u,)
 ).fetchone()
 print("relationship:", rel)
@@ -211,16 +214,10 @@ summary.
 
 ---
 
-### Step 5: Verify Trust Score Unchanged (default 0.5)
+### Step 5: Withdrawn (v1.2)
 
-**Action**: Read `trust_score` from the Step 4 output.
-
-**Expected Result**: `trust_score == 0.5`. `record_interaction` (the close-path call) records the
-interaction but does **not** adjust trust — trust changes only via explicit `update_trust()` /
-`apply_decay()`. RFC 0020's outcome→trust delta is deferred, so `0.5` is correct.
-
-**Verification**:
-- [ ] `trust_score` is `0.5` (default neutral)
+This step read `trust_score` and expected `0.5`. The trust score is retired, so there is nothing
+to read. The number is kept so that Steps 6 and 7 keep theirs.
 
 ---
 
@@ -254,7 +251,7 @@ Remove the temporary `interaction_idle_timeout_sec` line, `make validate`, resta
 | 2 | 5 turns return HTTP 200; no relationship row yet (interaction open) | ☐ |
 | 3 | Idle-gap + nudge closes the conversation | ☐ |
 | 4 | `interaction_count` += 1 (one conversation), type `"conversation"`; `other_participant_type` = `"user"` ([ISSUE-0068](../issues/ISSUE-0068-chat-peer-recorded-as-agent-participant-type.md) ✅ fixed) | ☐ |
-| 5 | Trust score is `0.5` (default neutral) | ☐ |
+| 5 | Withdrawn in v1.2 (the trust score is retired) | n/a |
 | 6 | (Optional) second closed conversation → count 2 | ☐ |
 | 7 | Config restored | ☐ |
 
@@ -287,6 +284,6 @@ returns none). Human chat (`dm:<agent>:<user>`) always has a distinct peer and r
 | 2 | Yes (agent calls LLM) |
 | 3 | Yes (nudge turn + Phase-2 close summary) |
 | 4 | No (direct DB query) |
-| 5 | No (read from Step 4) |
+| 5 | No (withdrawn) |
 | 6 | Yes (second conversation) |
 | 7 | No (config restore) |
