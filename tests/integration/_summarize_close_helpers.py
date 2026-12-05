@@ -65,7 +65,6 @@ PERSONA_CONFIG: dict = {
         # actually fires (RFC 0020 §H — gated on auto_reflect_after > 0).
         "notes": {"auto_reflect_after": 3},
     },
-    "relationships": [],
 }
 
 

@@ -86,8 +86,15 @@ class TestTheAdvisersConfig:
                 },
             },
             "conversation_window": {"enabled": True, "max_turns": 200, "max_tokens": 32000},
-            "relationships": [],
         }
+
+    def test_the_panels_empty_relationships_block_is_not_deployed(self) -> None:
+        """``panel.yaml`` writes ``relationships: []``, and the agent schema
+        has had no such block since the trust score was retired
+        (ISSUE-0291).  An empty block and no block deploy the same adviser."""
+        for adviser in PANEL.advisers:
+            entry = adviser_config(PANEL, adviser, memory_db=Path("/m.db"))
+            assert "relationships" not in entry
 
     def test_nothing_is_added_under_persona_and_no_reply_limit_is_set(self) -> None:
         """PR 4 leaves this to PR 5: arm A renders exactly what sits under

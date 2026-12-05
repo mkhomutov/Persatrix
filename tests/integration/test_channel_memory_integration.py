@@ -65,7 +65,6 @@ _PERSONA_CONFIG: dict = {
         "db_path": ":memory:",
         "working": {"max_tokens": 50000},
     },
-    "relationships": [],
 }
 
 

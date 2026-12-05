@@ -116,7 +116,6 @@ def adviser_config(panel: Panel, adviser: Adviser, *, memory_db: Path) -> dict[s
         "autonomy": {**SHIPPED_AUTONOMY, **settings["autonomy"]},
         "memory": {"db_path": str(memory_db), "notes": dict(SHIPPED_NOTES)},
         "conversation_window": settings["conversation_window"],
-        "relationships": settings["relationships"],
     })
     return entry
 

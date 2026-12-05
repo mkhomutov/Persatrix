@@ -68,7 +68,6 @@ def _config(db_path: str, **overrides: Any) -> dict[str, Any]:
         "persona": {"name": "Ember Owl", "background": "ISSUE-0198 test persona."},
         "autonomy": {"level": "reactive", "timers": []},
         "memory": {"db_path": db_path, "working": {"max_tokens": 50000}},
-        "relationships": [],
     }
     config.update(overrides)
     return config

@@ -11,7 +11,10 @@ goes last.  These tests hold what lets that migration land:
 * nothing in the runtime reads or writes ``relationships.trust_score`` or
   ``relationships.notes``, so every relationship call works on a store
   that has neither column;
-* the configuration's ``relationships`` block seeds nothing;
+* the configuration has no ``relationships`` block: the agent schema
+  refuses one (``test_validate_persona.py``), no tracked YAML file sets
+  one but EXP-001's recorded panel, and one that reaches the runtime
+  unchecked seeds nothing;
 * the functions that moved, decayed, read and seeded the score are gone,
   with the score's field and the note's field on the summary.
 """
@@ -24,11 +27,14 @@ import dataclasses
 import importlib.util
 import inspect
 import logging
+import os
 import re
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import yaml
 
 from agents.memory import relationship_mutations, relationship_queries
 from agents.memory.relationship import RelationshipMemory
@@ -54,6 +60,20 @@ _KNOWN_TRACKED = (
     "agents/memory/relationship_queries.py",
     "evaluators/persona_driver.py",
 )
+
+#: The same for a scan of tracked YAML files.  The last is one of EXP-001's
+#: materials: the scan leaves out one file beside it, so a listing without
+#: that tree would hide every other file there.
+_KNOWN_TRACKED_YAML = (
+    "config/agents.yaml",
+    "blueprints/software-team/blueprint.yaml",
+    "templates/personas.yaml",
+    "evaluators/experiments/EXP-001/practice.yaml",
+)
+
+#: The one tracked YAML file that keeps a retired key: EXP-001's panel, kept
+#: as the scored run read it.
+_RECORDED_PANEL = "evaluators/experiments/EXP-001/panel.yaml"
 
 #: A string that names the table where a query names one.  A table name
 #: handed to a query in a variable is not seen.
@@ -120,13 +140,59 @@ def _code_strings(path: Path) -> list[str]:
     ]
 
 
-def _block_warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
-    """The warnings that name the configuration's ``relationships`` block."""
-    return [
-        record.getMessage() for record in caplog.records
-        if record.levelno >= logging.WARNING
-        and "`relationships`" in record.getMessage()
-    ]
+def _all_tracked_yaml() -> list[str]:
+    """Every YAML file git tracks.
+
+    A list git returns empty, or without the experiments' materials, would
+    let a scan of it pass, so four files that are always tracked must be in
+    it.
+    """
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--", "*.yaml", "*.yml"],
+        cwd=_REPO_ROOT, check=True, capture_output=True, text=True,
+    ).stdout.split("\0")
+    missing = [name for name in _KNOWN_TRACKED_YAML if name not in listed]
+    if missing:
+        raise AssertionError(
+            f"git does not list {missing}, so a scan of tracked files would "
+            "read nothing and pass",
+        )
+    return [path for path in listed if path and (_REPO_ROOT / path).is_file()]
+
+
+def _tracked_yaml() -> list[str]:
+    """Every YAML file git tracks, EXP-001's recorded panel apart.
+
+    The panel is kept as the scored run read it (``_RECORDED_PANEL``), so
+    the empty block it wrote stays in it.  No other file is left out: the
+    rest of EXP-001's materials set no retired key, and a later
+    experiment's file that sets one fails the scan.
+    """
+    return [path for path in _all_tracked_yaml() if path != _RECORDED_PANEL]
+
+
+def _mappings(node: object) -> Iterator[dict[object, object]]:
+    """Every mapping in a parsed YAML document, at any depth."""
+    if isinstance(node, dict):
+        yield node
+        for value in node.values():
+            yield from _mappings(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _mappings(item)
+
+
+def _retired_keys(path: Path) -> list[str]:
+    """The retired configuration keys that the YAML file at *path* sets."""
+    found = []
+    for document in yaml.safe_load_all(path.read_text(encoding="utf-8")):
+        for mapping in _mappings(document):
+            if "relationships" in mapping:
+                found.append("relationships")
+            memory = mapping.get("memory")
+            if isinstance(memory, dict) and "relationship" in memory:
+                found.append("memory.relationship")
+    return found
 
 
 @pytest.fixture
@@ -246,7 +312,7 @@ class TestNothingKeepsTheScore:
         "text",
         [
             "relationships",
-            "Agent %s: the `relationships` block of its configuration is not read",
+            "persona_settings.relationships is {peers!r}, not the empty list",
             "SELECT * FROM relationships_new",
             "SELECT * FROM interactions",
         ],
@@ -346,7 +412,8 @@ class TestTheListReadIsOrderedByPeer:
 
 
 class TestTheConfigurationSeedsNothing:
-    """The ``relationships`` block of an agent's configuration is not read."""
+    """The ``relationships`` block is gone from an agent's configuration,
+    and one that is set anyway is not read."""
 
     def test_initialize_takes_no_seed(self) -> None:
         assert list(inspect.signature(RelationshipMemory.initialize).parameters) == ["self"]
@@ -355,6 +422,8 @@ class TestTheConfigurationSeedsNothing:
         assert not hasattr(PersonaAgent, "relationships")
 
     async def test_a_configured_peer_gets_no_row_at_start(self) -> None:
+        """Nothing checks the agent schema when an agent starts, so a file
+        the schema refuses can still reach the runtime."""
         config = copy.deepcopy(_PERSONA_CONFIG)
         config["relationships"] = [
             {"agent_id": "iron-fox", "type": "reports_to_me", "trust_level": 0.9},
@@ -368,15 +437,19 @@ class TestTheConfigurationSeedsNothing:
         finally:
             await agent.close_memory()
 
-    async def test_a_configured_block_gets_one_warning(
+    async def test_start_up_says_nothing_of_a_block_that_reaches_it(
         self, caplog: pytest.LogCaptureFixture,
     ) -> None:
-        """The block still passes ``make validate`` until the configuration
-        PR removes it, so start-up says that it does nothing."""
+        """The warning that the block is not read went with the block.
+
+        It was there while the agent schema still took the block.  The
+        schema refuses it now, so ``make validate`` is what tells an
+        operator, and the runtime treats the key as it treats any key it
+        does not know.
+        """
         config = copy.deepcopy(_PERSONA_CONFIG)
         config["relationships"] = [
             {"agent_id": "iron-fox", "type": "reports_to_me", "trust_level": 0.9},
-            {"agent_id": "nova-sparrow", "type": "peer", "trust_level": 0.6},
         ]
         agent = create_persona_agent(
             agent_id="ember-owl", config=config, llm_client=_make_client(),
@@ -384,27 +457,89 @@ class TestTheConfigurationSeedsNothing:
         with caplog.at_level(logging.WARNING):
             await agent.initialize_memory()
         try:
-            warned = _block_warnings(caplog)
-            assert len(warned) == 1, warned
-            assert "ember-owl" in warned[0]
-            assert "ISSUE-0291" in warned[0]
+            # However the block is spelled.  Below a warning the store's
+            # migrations and the SQL driver log lines that name the table.
+            assert [
+                record.getMessage() for record in caplog.records
+                if record.levelno >= logging.WARNING
+                and "relationships" in record.getMessage()
+            ] == []
         finally:
             await agent.close_memory()
 
-    @pytest.mark.parametrize("block", ["absent", "empty"])
-    async def test_no_block_no_warning(
-        self, block: str, caplog: pytest.LogCaptureFixture,
+    def test_no_tracked_yaml_file_sets_the_retired_keys(self) -> None:
+        """Every tracked YAML file but EXP-001's recorded panel: the shipped
+        configuration, the demos, the blueprints, the templates, the
+        fixtures and the experiments' other materials among them.
+        ``make validate`` reads the first two."""
+        setters = {
+            path: keys for path in _tracked_yaml()
+            if (keys := _retired_keys(_REPO_ROOT / path))
+        }
+        assert setters == {}
+
+    def test_a_yaml_scan_that_git_gives_no_files_fails(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        config = copy.deepcopy(_PERSONA_CONFIG)
-        config.pop("relationships", None)
-        if block == "empty":
-            config["relationships"] = []
-        agent = create_persona_agent(
-            agent_id="ember-owl", config=config, llm_client=_make_client(),
+        """With no index git lists nothing, and a scan of nothing would
+        pass whatever the tree holds."""
+        monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "no-index"))
+        with pytest.raises((AssertionError, subprocess.CalledProcessError)):
+            _tracked_yaml()
+
+    def test_a_yaml_scan_without_the_experiments_materials_fails(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A listing that holds the configuration and the panel, and none of
+        the experiments' other materials, would let one of them set a key
+        unseen.  The index built here is that listing."""
+        elsewhere = [
+            name for name in _KNOWN_TRACKED_YAML
+            if not name.startswith("evaluators/experiments/")
+        ]
+        entries = subprocess.run(
+            ["git", "ls-files", "-s", "-z", "--", *elsewhere, _RECORDED_PANEL],
+            cwd=_REPO_ROOT, check=True, capture_output=True, text=True,
+        ).stdout
+        assert entries.count("\0") == len(elsewhere) + 1
+        narrowed = tmp_path / "narrowed-index"
+        subprocess.run(
+            ["git", "update-index", "-z", "--index-info"],
+            cwd=_REPO_ROOT, check=True, input=entries, text=True,
+            env={**os.environ, "GIT_INDEX_FILE": str(narrowed)},
         )
-        with caplog.at_level(logging.WARNING):
-            await agent.initialize_memory()
-        try:
-            assert _block_warnings(caplog) == []
-        finally:
-            await agent.close_memory()
+        monkeypatch.setenv("GIT_INDEX_FILE", str(narrowed))
+        with pytest.raises(AssertionError, match="git does not list"):
+            _all_tracked_yaml()
+
+    def test_the_scan_leaves_out_the_recorded_panel_and_nothing_else(self) -> None:
+        """One file may keep the key.  The scan drops nothing else from
+        git's list, so the rest of EXP-001's materials and a later
+        experiment's are read.  That the list itself holds them is the
+        test above."""
+        left_out = set(_all_tracked_yaml()) - set(_tracked_yaml())
+        assert left_out == {_RECORDED_PANEL}
+
+    def test_the_scan_finds_each_retired_key(self, tmp_path: Path) -> None:
+        sample = tmp_path / "agents.yaml"
+        sample.write_text(
+            "agents:\n"
+            "  - id: ember-owl\n"
+            "    memory: {relationship: {decay_rate: 0.01}}\n"
+            "    relationships: []\n"
+            "---\n"
+            "persona_settings: {relationships: []}\n",
+            encoding="utf-8",
+        )
+        assert _retired_keys(sample) == [
+            "relationships", "memory.relationship", "relationships",
+        ]
+
+    def test_the_recorded_panel_keeps_its_line(self) -> None:
+        """EXP-001's panel is recorded material, which is why the scan
+        leaves that one file out: its block, and the empty list in it, are
+        as the run read them."""
+        panel = _REPO_ROOT / _RECORDED_PANEL
+        assert _retired_keys(panel) == ["relationships"]
+        recorded = yaml.safe_load(panel.read_text(encoding="utf-8"))
+        assert recorded["persona_settings"]["relationships"] == []

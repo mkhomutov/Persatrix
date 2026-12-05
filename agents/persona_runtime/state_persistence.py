@@ -117,20 +117,7 @@ class _StatePersistenceMixin:
         not yet route through the shared-pool API.  Wiring lands in a
         follow-on PR; the kwarg is accepted now so callers can pass it
         unconditionally.
-
-        The ``relationships`` block of the agent's configuration is not
-        read: it seeded a trust score for each peer until the score was
-        retired (ISSUE-0291).  The agent schema still accepts the block
-        until the retirement's configuration change removes it, so a
-        configuration that sets one is told here that it does nothing.
         """
-        if self.config.get("relationships"):
-            logger.warning(
-                "Agent %s: the `relationships` block of its configuration is "
-                "not read and changes nothing. It seeded a trust score, "
-                "which was retired (ISSUE-0291); the block can be removed.",
-                self.agent_id,
-            )
         await self._episodic_memory.initialize()
         await self._relationship_memory.initialize()
         await self._working_memory.initialize()

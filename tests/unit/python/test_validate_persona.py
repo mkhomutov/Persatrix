@@ -1,12 +1,14 @@
 """Tests for persona-specific validation.
 
-Covers behavior, autonomy, memory, additional properties, and range
-constraints.
+Covers behavior, autonomy, memory, the retired trust keys, additional
+properties, and range constraints.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -151,14 +153,79 @@ class TestMemoryValidation:
             str(config_dir), str(schemas_dir), str(workflow_dir)
         )
 
-    def test_invalid_decay_rate_fails(
-        self, config_dir: Path, schemas_dir: Path, workflow_dir: Path
+
+# ── The retired trust keys ──────────────────────────────
+
+
+#: Every value of the retired keys that the schema took until they went.
+_RETIRED_KEYS: dict[str, tuple[str, dict[str, Any]]] = {
+    "an empty block": ("relationships", {"relationships": []}),
+    "a peer": (
+        "relationships",
+        {"relationships": [{"agent_id": "iron-fox", "type": "peer"}]},
+    ),
+    "a seeded peer": (
+        "relationships",
+        {"relationships": [
+            {"agent_id": "iron-fox", "type": "peer", "trust_level": 0.9, "notes": "ally"},
+        ]},
+    ),
+    "a decay rate": ("relationship", {"memory": {"relationship": {"decay_rate": 0.01}}}),
+    "an empty relationship object": ("relationship", {"memory": {"relationship": {}}}),
+}
+
+
+class TestRetiredTrustKeys:
+    """The agent schema has no place for the trust score (ISSUE-0291).
+
+    An agent's ``relationships`` block seeded a trust score for each peer,
+    and ``memory.relationship.decay_rate`` named a rate that nothing read.
+    The score is retired, so a file that still sets either is refused,
+    whatever value it gives: the schema took every case below until then.
+    """
+
+    @pytest.mark.parametrize("case", list(_RETIRED_KEYS))
+    def test_a_persona_that_sets_one_is_refused(
+        self, config_dir: Path, schemas_dir: Path, workflow_dir: Path, case: str,
     ) -> None:
-        data = _persona_agent({"memory": {"relationship": {"decay_rate": 1.5}}})  # maximum is 1
-        _write_agents_yaml(config_dir, data)
-        assert not _validate_passes(
-            str(config_dir), str(schemas_dir), str(workflow_dir)
+        key, extra = _RETIRED_KEYS[case]
+        _write_agents_yaml(config_dir, _persona_agent(extra))
+        ok, errors, _ = validate_config_dir(
+            str(config_dir), str(schemas_dir), str(workflow_dir),
         )
+        assert not ok
+        # One refusal, and it names the key: the file fails for this and
+        # nothing else.
+        assert len(errors) == 1, errors
+        assert f"'{key}' was unexpected" in str(errors[0])
+
+    def test_a_task_agent_that_sets_the_block_is_refused(
+        self, config_dir: Path, schemas_dir: Path, workflow_dir: Path,
+    ) -> None:
+        """No task agent ever read the block, and the schema took it there too."""
+        agent: dict[str, Any] = {
+            "id": "code-reviewer", "name": "Reviewer", "role": "Reviews code",
+            "model": "quality", "instructions": "Review the change.",
+        }
+        data = {"schema_version": "0.2", "agents": [agent]}
+        _write_agents_yaml(config_dir, data)
+        assert _validate_passes(str(config_dir), str(schemas_dir), str(workflow_dir))
+
+        agent["relationships"] = [{"agent_id": "iron-fox", "type": "peer"}]
+        _write_agents_yaml(config_dir, data)
+        ok, errors, _ = validate_config_dir(
+            str(config_dir), str(schemas_dir), str(workflow_dir),
+        )
+        assert not ok
+        assert len(errors) == 1, errors
+        assert "'relationships' was unexpected" in str(errors[0])
+
+    def test_the_schema_defines_no_relationship_entry(self) -> None:
+        """Nothing is left behind that only the removed block pointed at."""
+        schema = json.loads(Path("schemas/agent.schema.json").read_text(encoding="utf-8"))
+        assert "relationship" not in schema["definitions"]
+        assert "relationship" not in schema["definitions"]["memory"]["properties"]
+        assert "relationships" not in schema["definitions"]["agent"]["properties"]
 
 
 # ── Persona additional properties ──────────────────────
@@ -215,24 +282,6 @@ class TestPersonaAdditionalProperties:
 
 class TestRangeConstraints:
     """Validates schema minimum/maximum constraints on numeric fields."""
-
-    def test_trust_level_above_max_fails(
-        self, config_dir: Path, schemas_dir: Path, workflow_dir: Path
-    ) -> None:
-        """relationship.trust_level has maximum: 1 in schema."""
-        data = _persona_agent({
-            "relationships": [
-                {
-                    "agent_id": "iron-fox",
-                    "type": "peer",
-                    "trust_level": 1.5,  # max is 1.0
-                }
-            ]
-        })
-        _write_agents_yaml(config_dir, data)
-        assert not _validate_passes(
-            str(config_dir), str(schemas_dir), str(workflow_dir)
-        )
 
     def test_temperature_above_max_fails(
         self, config_dir: Path, schemas_dir: Path, workflow_dir: Path
