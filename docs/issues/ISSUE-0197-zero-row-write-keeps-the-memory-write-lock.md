@@ -133,5 +133,6 @@ a write on the other tier would pin it.
 > 2026-12-05 — `apply_decay` and its module,
 > `agents/memory/relationship_decay.py`, were removed with the trust score
 > ([ISSUE-0291](ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
-> The table's last row, the note above and the `refs` line describe the
-> tree as it stood when this issue was fixed.
+> The table's last row describes the tree as this issue was filed, when
+> `apply_decay` was in `relationship_mutations.py`. The note above and the
+> `refs` line describe it as fixed, when the function had its own module.

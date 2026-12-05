@@ -222,14 +222,18 @@ temp::retry_count                              # no owner for temp
 app::llm.default_alias                         # no owner for app
 ```
 
+Double colon on owner-less scopes is intentional — it keeps the parser uniform.
+
 > 2026-12-05 — The trust score is retired
 > ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
-> `persona:ember-owl:trust.scores.alice`, here and in §A's table, is an example of
-> a key's shape and names state that no longer exists; nothing in this RFC rests
-> on it. The `MemoryStore` facade has no trust methods now, where §D lists them
-> among its typed tier methods.
-
-Double colon on owner-less scopes is intentional — it keeps the parser uniform.
+> `persona:ember-owl:trust.scores.alice`, here and in §A's table, and
+> `persona:<id>:trust.*` in §G, name state that no longer exists. As examples of
+> a key's shape they still serve. Two design statements say more than that: §E
+> counts trust methods among the typed tier methods and maps trust-style keys
+> onto the typed bond methods, and §G maps relationship state under `trust.*`
+> the same way. Relationship memory has no trust method now: it records
+> interactions and a peer's identity. Which relationship keys the wrapper
+> offers is for this draft's next revision to say.
 
 **Multi-owner facts.** Some state belongs to a *pair* of owners. The rule is: pick the *outer* owner (whose lifecycle the state lives and dies with) as the scope `owner_id`, and encode the *inner* owner inside the dotted key path — e.g. a per-session, per-persona counter:
 

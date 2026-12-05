@@ -89,6 +89,8 @@ Reaching across rooms ("what did I discuss with Alice in the other channel?") is
 
 ### Relationship — cross-room, per-individual
 
+> **2026-12-05.** The trust score is retired ([ISSUE-0291](issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)): relationship memory now holds a peer's identity and interaction history. This section and the tier table's row stay as written.
+
 Relationship is **trust + opinion about an individual** (user or persona), accumulated from interactions in *any* room. It attaches to the person, not the venue, so it crosses rooms. This validates — rather than contradicts — the existing schema, where `relationships` deliberately keeps `session_id` out of its primary key ([RFC 0031 §C amendment](rfcs/0031-per-session-namespacing-channels.md#c-storage-model)): the aggregate row is cross-session by design.
 
 Three properties this axis must carry:
