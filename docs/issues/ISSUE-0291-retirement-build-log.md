@@ -16,10 +16,12 @@ The first two notes are moved whole, as they stood in the issue's Notes. In
 the first, "the four points left open above" are the issue's
 [Open for the first PR to settle](ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md#proposed-fix--investigation-path),
 "the Context" is the issue's, and the items are those of its fix list. The
-third note was written with the configuration PR and the fourth with the
-documents PR; neither has stood anywhere else.
+third note was written with the configuration PR, the fourth with the
+documents PR and the fifth with the migration PR; none of the three has
+stood anywhere else.
 
-A PR that reverts the retirement reads the second note first.
+A PR that reverts the retirement reads the second note first, then the end
+of the fifth: since the migration, reverting commits is not enough.
 
 ---
 
@@ -211,3 +213,65 @@ A PR that reverts the retirement reads the second note first.
 > `relationships.trust_score` and `relationships.notes` and closes the
 > issue. No step of a manual test still in use selects either column,
 > so none breaks on a migrated store.
+>
+> 2026-12-06, the migration PR — item 3, the last. Memory migration 21
+> (`agents/memory/_migration_trust_columns.py`) drops
+> `relationships.trust_score` and `relationships.notes` and moves no
+> other data. It runs by itself the first time an agent opens its store.
+> The retirement is finished, so the tag rule of ruling (af) holds no
+> release back.
+>
+> - **A plain drop, not a rebuild.** It uses SQLite's own
+>   `ALTER TABLE ... DROP COLUMN`, with both drops in one transaction.
+>   Neither column is in the key, an index, a view or a constraint. The
+>   drop keeps the other columns, the row ids and the four indexes as
+>   they are, whatever shape a store's table has. A rebuild would spell
+>   the table out again and lose anything it did not name.
+> - **What it refuses.** A SQLite older than 3.35.5, before it changes
+>   anything: `DROP COLUMN` arrived in 3.35.0, and 3.35.5 fixed defects
+>   in it that could corrupt the file. The runtime already needs 3.35.
+>   SQLite itself refuses the drop on a store where someone has added an
+>   index or a view that names either column. That store is left as it
+>   was, and its agent does not start until the index or view is gone.
+> - **Proof on stores.** Three persona stores written by the last build
+>   before the first PR, from its shipped configuration, were migrated
+>   as copies. Every relationship row kept its row id and, in each
+>   surviving column, its value and storage type. Every other table and
+>   schema object was unchanged, and the integrity check was clean. A
+>   development store left at version 15 by a July build passed the same
+>   comparison in one start.
+> - **An older build on a migrated store.** v0.3.16 and the last build
+>   before the first PR were each run on one. Nothing refuses the store.
+>   With a `relationships` block in its configuration the agent does not
+>   start: the seed raises `table relationships has no column named
+>   trust_score`. Without one it starts and loses its relationship
+>   memory: every read and write but the identity read fails, and the
+>   runtime logs a warning and carries on. On v0.3.16 the failed write
+>   also keeps the store's write lock
+>   ([ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md),
+>   fixed since), so every later memory write fails until a restart. The
+>   changelog's Upgrade Notes and the v0.4.0 plan's Upgrade Note 1 say
+>   so.
+> - **Migrations 14 and 17 cannot be replayed after it.** Each names the
+>   two columns, as stores of their time had them. The runner replays a
+>   migration only when `schema_version` has lost its row, and on a
+>   store at 21 only an edit by hand can lose the row of 14 or 17. They
+>   stay as shipped, as item 3 says. The alternative is a guard in each
+>   that skips a store without the columns.
+> - **The tests.** Twenty-three existing tests in nine files met the
+>   change. Thirteen ran an earlier migration, or replayed the registry,
+>   on a store at the latest version. They now build the store as the
+>   build of that migration's time left it, with the registry capped at
+>   that version (`tests/unit/python/_migration_test_helpers.py`). Two
+>   pinned the number of migrations. The other eight wrote or read a
+>   dropped column in their own SQL.
+>
+> **A revert from here.** Reverting the four PRs' commits brings back
+> code that reads two columns a migrated store no longer has, and
+> removing migration 21 from the registry does not undo it on a store
+> that has run it. A revert needs a new migration, numbered after 21,
+> that adds both columns again. Every row then reads the default, 0.5,
+> with no note: the old scores and notes come back only from a backup
+> taken before the upgrade. The seed skips a row that exists, as the
+> second note says, so that migration also has to say whether it sets
+> each configured peer's row to its seed.

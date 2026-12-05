@@ -59,6 +59,8 @@ from agents.memory.migrations import (
     _apply_migrations,
 )
 
+from ._migration_test_helpers import registry_capped_at
+
 
 async def _columns(db: aiosqlite.Connection, table: str) -> set[str]:
     cursor = await db.execute(f"PRAGMA table_info({table})")
@@ -170,25 +172,30 @@ class TestMigrationIdempotency:
         try:
             await _seed_v8_baseline(db)
 
-            # First umbrella pass — brings DB to v9, records the row.
-            await _apply_migrations(db)
-            assert await _column_count(db, "notes", "session_id") == 1
-            assert await _index_exists(db, "idx_notes_session")
+            # The registry ends at v9 for both passes, as it did in the
+            # build that could crash here: a store that lost its v9 row
+            # never had a later migration.  Replaying the later ones on a
+            # store at the latest version is not this test's subject, and
+            # v17 cannot be replayed there since v21 dropped two columns
+            # it reads (ISSUE-0291).
+            with registry_capped_at(9):
+                # First umbrella pass — brings DB to v9, records the row.
+                await _apply_migrations(db)
+                assert await _column_count(db, "notes", "session_id") == 1
+                assert await _index_exists(db, "idx_notes_session")
 
-            # Simulate crash-between-DDL-and-version-record: drop the v9
-            # row from schema_version while leaving the column + index in
-            # place.  Also drop any later-version rows so the umbrella's
-            # ``current = MAX(version)`` reads as 8 and re-dispatches the
-            # v9 handler against an already-altered table — without this
-            # the addition of v10 (RFC 0031 Phase 2 PR 5) would leave
-            # ``current = 10`` and the v9 branch would be skipped.
-            await db.execute("DELETE FROM schema_version WHERE version >= 9")
-            await db.commit()
+                # Simulate crash-between-DDL-and-version-record: drop the
+                # v9 row from schema_version while leaving the column +
+                # index in place, so the umbrella's ``current =
+                # MAX(version)`` reads as 8 and re-dispatches the v9
+                # handler against an already-altered table.
+                await db.execute("DELETE FROM schema_version WHERE version >= 9")
+                await db.commit()
 
-            # Second umbrella pass — handler re-runs against
-            # already-altered notes table; PRAGMA guard skips ALTER,
-            # CREATE INDEX IF NOT EXISTS skips the index.
-            await _apply_migrations(db)
+                # Second umbrella pass — handler re-runs against
+                # already-altered notes table; PRAGMA guard skips ALTER,
+                # CREATE INDEX IF NOT EXISTS skips the index.
+                await _apply_migrations(db)
 
             assert await _column_count(db, "notes", "session_id") == 1
             assert await _index_exists(db, "idx_notes_session")
