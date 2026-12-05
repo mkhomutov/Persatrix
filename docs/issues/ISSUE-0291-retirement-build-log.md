@@ -227,12 +227,13 @@ of the fifth: since the migration, reverting commits is not enough.
 >   drop keeps the other columns, the row ids and the four indexes as
 >   they are, whatever shape a store's table has. A rebuild would spell
 >   the table out again and lose anything it did not name.
-> - **What it refuses.** A SQLite older than 3.35.5, before it changes
+> - **What it refuses.** A SQLite older than 3.35.5, before it drops
 >   anything: `DROP COLUMN` arrived in 3.35.0, and 3.35.5 fixed defects
 >   in it that could corrupt the file. The runtime already needs 3.35.
 >   SQLite itself refuses the drop on a store where someone has added an
->   index or a view that names either column. That store is left as it
->   was, and its agent does not start until the index or view is gone.
+>   index or a view that names either column, or a trigger on the table
+>   that does. That store keeps both columns, and its agent does not
+>   start until the index, view or trigger is gone.
 > - **Proof on stores.** Three persona stores written by the last build
 >   before the first PR, from its shipped configuration, were migrated
 >   as copies. Every relationship row kept its row id and, in each
@@ -242,22 +243,28 @@ of the fifth: since the migration, reverting commits is not enough.
 >   comparison in one start.
 > - **An older build on a migrated store.** v0.3.16 and the last build
 >   before the first PR were each run on one. Nothing refuses the store.
->   With a `relationships` block in its configuration the agent does not
->   start: the seed raises `table relationships has no column named
->   trust_score`. Without one it starts and loses its relationship
->   memory: every read and write but the identity read fails, and the
->   runtime logs a warning and carries on. On v0.3.16 the failed write
->   also keeps the store's write lock
+>   With a `relationships` block in its configuration the persona cannot
+>   open its memory: the seed raises `table relationships has no column
+>   named trust_score`. The later build then stops the process; v0.3.16
+>   keeps it up, and that persona takes no events. Without the block it
+>   starts and loses its relationship memory: every read and write but
+>   the identity read fails, and the runtime logs a warning and carries
+>   on. A failed record of an interaction leaves nothing on v0.3.16, and
+>   on the later build the interaction's row with no count. On v0.3.16
+>   the failed write also keeps the store's write lock
 >   ([ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md),
 >   fixed since), so every later memory write fails until a restart. The
 >   changelog's Upgrade Notes and the v0.4.0 plan's Upgrade Note 1 say
 >   so.
 > - **Migrations 14 and 17 cannot be replayed after it.** Each names the
->   two columns, as stores of their time had them. The runner replays a
->   migration only when `schema_version` has lost its row, and on a
->   store at 21 only an edit by hand can lose the row of 14 or 17. They
->   stay as shipped, as item 3 says. The alternative is a guard in each
->   that skips a store without the columns.
+>   two columns, as stores of their time had them. The runner starts
+>   again from the highest version on record, so it replays one of them
+>   only when `schema_version` has lost every row from that version up,
+>   and on a store at 21 only an edit by hand can do that. Such a start
+>   worked before this migration. It now fails on the missing column at
+>   every attempt and changes no data. They stay as shipped, as item 3
+>   says. The alternative is a guard in each that skips a store without
+>   the columns.
 > - **The tests.** Twenty-three existing tests in nine files met the
 >   change. Thirteen ran an earlier migration, or replayed the registry,
 >   on a store at the latest version. They now build the store as the

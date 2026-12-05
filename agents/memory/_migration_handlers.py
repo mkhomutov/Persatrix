@@ -9,7 +9,8 @@ rewrites tables with the 12-step ALTER TABLE pattern, performs an
 baselines where the migration must inspect the live schema before
 issuing DDL.  See each handler's docstring for per-version rationale.
 
-The registry currently covers ``v4`` through ``v13``.  Migration ``v8``
+The registry covers ``v4`` onwards, and the modules of ``v14`` and later
+are imported below.  Migration ``v8``
 (RFC 0026 PR 1 — declarative-facts table) lives in
 :mod:`agents.memory._migration_facts`, migration ``v9`` (RFC 0031
 Phase 2 PR 1 — ``session_id`` on notes) lives in

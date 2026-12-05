@@ -125,12 +125,8 @@ async def _dump(db: aiosqlite.Connection) -> dict[str, list[tuple[Any, ...]]]:
 async def _v19_store() -> aiosqlite.Connection:
     """A genuine v19 store, built by the real migrations capped at v19."""
     db = await aiosqlite.connect(":memory:")
-    original = list(MIGRATIONS)
-    MIGRATIONS[:] = [m for m in MIGRATIONS if m[0] <= 19]
-    try:
+    with registry_capped_at(19):
         await _apply_migrations(db)
-    finally:
-        MIGRATIONS[:] = original
     return db
 
 
