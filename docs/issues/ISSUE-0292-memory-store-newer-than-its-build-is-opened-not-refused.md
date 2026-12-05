@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0292
-summary: "An agent build opens a persona's memory store that a later build has already migrated, and says nothing: the migration runner applies what a store lacks and never checks for a store that is ahead of it. So going back to an older agent build after a forward-only migration fails later, in whatever query first meets the changed table, or not at all, where the channels and accounts stores refuse at open with `downgrade unsupported`. The v0.4.0 plan's tag-PR box for the migration gate reads as if the memory store refused too."
+summary: "An agent build opens a persona's memory store that a later build has already migrated, and says nothing: the migration runner applies what a store lacks and never checks for a store that is ahead of it. So going back to an older agent build after a forward-only migration fails later, in whatever query first meets the changed table, or not at all, where the channels and accounts stores refuse at open with `downgrade unsupported`. The v0.4.0 plan's tag-PR box for the migration gate, and two released upgrade notes, read as if the memory store refused too."
 status: open
 severity: low
 area: agents/memory
@@ -12,8 +12,17 @@ refs:
   - agents/memory/episodic.py
   - agents/memory/facts.py
   - agents/memory/commitments.py
+  - agents/memory/shared_pool.py
+  - agents/memory/store.py
+  - agents/server_persona.py
+  - agents/server_pools.py
+  - agents/server.py
   - internal/channels/sqlite_schema.go
   - internal/accounts/sqlite_schema.go
+  - cmd/orchestrator/channels.go
+  - cmd/orchestrator/auth.go
+  - docker-compose.yaml
+  - CHANGELOG.md
   - docs/v0.4.x-sequencing-2026-12-04.md
   - docs/v0.4.0-plan.md
   - docs/methodology/release-cycle.md
@@ -28,10 +37,10 @@ refs:
 
 ## Summary
 
-Each persona agent keeps its memory in one SQLite file, its memory
-store. When the agent starts, the store is brought up to date: every
-change to its tables that the file has not had yet (a *migration*) is
-applied. Nothing looks the other way. A store that a later build has
+Each persona agent keeps its memory in a SQLite file, its memory store.
+When the agent starts, the store is brought up to date: every change to
+its tables that the file has not had yet (a *migration*) is applied.
+Nothing checks the opposite case. A store that a later build has
 already migrated is opened as if it were current.
 
 So an operator who goes back to an older agent build gets no clear
@@ -53,10 +62,22 @@ the build's list of migrations (`MIGRATIONS` in
 `agents/memory/_migration_registry.py`) and applies each one whose
 version is higher. When the store's version is above the list's last
 entry, no entry is higher, nothing is applied, and the function
-returns. It compares nothing else and logs nothing. Four memory tiers
-open the store through it: episodic, facts, relationship and
-commitments, each in its `initialize`. No test was found that opens a
-store ahead of its build.
+returns. It compares nothing else and logs nothing. No test was found
+that opens a store ahead of its build.
+
+Four memory tiers call it, each in its `initialize`: episodic, facts,
+relationship and commitments. What runs differs from that list:
+
+- A persona opens three of them: episodic, relationship and facts.
+  Nothing in a deployment opens the commitments tier yet.
+- The shared pool and a task agent's memory store open through the
+  episodic tier too (`agents/memory/shared_pool.py`,
+  `agents/memory/store.py`).
+- Only a persona lets an error from the open stop the agent process
+  (`agents/server_persona.py`). A shared pool that fails to open is
+  logged and dropped (`agents/server_pools.py`), and a task agent whose
+  memory fails to open is logged and goes on serving
+  (`agents/server.py`).
 
 `applySchema` in `internal/channels/sqlite_schema.go` has the check the
 memory store lacks, and `internal/accounts/sqlite_schema.go` has the
@@ -69,9 +90,16 @@ if current > channelStoreSchemaVersion {
 }
 ```
 
-**Run on 2026-12-06** against `main` at `46da715c`, whose list ends at
-version 20. A new store in a temporary folder was opened, marked ahead
-by one more row in `schema_version`, and opened again:
+The orchestrator treats the two refusals differently. A refused
+accounts store ends its start. A refused channels store is logged as a
+warning, and the orchestrator runs on with its channel endpoints
+answering 503 (`cmd/orchestrator/auth.go`,
+`cmd/orchestrator/channels.go`).
+
+**The runner, run on 2026-12-06** against `main` at `46da715c`, whose
+list ends at version 20. On a new store in a temporary folder
+`_apply_migrations` was called directly, the store was marked ahead by
+one more row in `schema_version`, and it was called again:
 
 | The store's recorded version | `_apply_migrations` | Logged at `INFO` or above |
 |---|---|---|
@@ -79,39 +107,62 @@ by one more row in `schema_version`, and opened again:
 | 21 | returns | nothing |
 | 99 | returns | nothing |
 
-**What an older build then does.** Pull request
+A tier's `initialize` logs lines of its own on the way, such as `FTS5
+enabled for episodic memory`. None is about the version.
+
+**What an older build then does, run on 2026-12-06.** These runs used
+each build's memory classes, not the whole agent process. The store was
+written by commit `8409951f` at version 20: a seeded peer, a person's
+identity, an interaction and an episode.
+
+*A store ahead by migrations that only add.* The released `v0.3.16`,
+whose list ends at 19, and `v0.3.14`, whose list ends at 17, each
+opened the store at 20. Every call succeeded: the three opens, an
+episode write, an interaction write and a relationship read. There was
+no error and no warning, and the store stayed at 20. The migrations
+those builds lack add columns, an index and a table, so no query of
+theirs meets a change.
+
+*A store ahead by a migration that removes columns.* Pull request
 [#1166](https://github.com/mkhomutov/Persatrix/pull/1166), a draft when
-this was filed, shows it. Its migration 21 drops
-`relationships.trust_score` and `relationships.notes`. Its description
-records two older builds run on a store at version 21: the released
-`v0.3.16`, whose list ends at 19, and commit `8409951f`, whose list
-ends at 20. Neither refused the store.
+this was filed, adds migration 21, which drops
+`relationships.trust_score` and `relationships.notes`. A copy of the
+store was taken to 21 with its code, then opened by `v0.3.16` and by
+`8409951f`, whose list ends at 20. Neither refused it.
 
-- With a `relationships:` block in its config, the agent does not
-  start: `sqlite3.OperationalError: table relationships has no column
-  named trust_score`.
-- Without one it starts. Every relationship read and write then fails,
-  all but the read of a person's identity. Reads fail with `no such
-  column: trust_score`, writes with the text above. The runtime logs
-  each as a warning, `Failed to record interaction for agent <id> with
-  peer <peer>` and `relationship lookup for <peer> failed, skipping`,
-  and the persona carries on with no relationship block in its prompt.
-- On `v0.3.16` the failed write also keeps the store's write lock
+- Given the peers that a `relationships:` block in the agent's config
+  names, the relationship tier's open raises
+  `sqlite3.OperationalError: table relationships has no column named
+  trust_score`.
+- Without them all three tiers open. Every relationship read and write
+  then fails, all but the read of a person's identity. Reads fail with
+  `no such column: trust_score`, writes with the text above.
+- On `v0.3.16` the failed interaction write also keeps the store's
+  write lock
   ([ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md),
-  fixed since). Every later memory write of that agent fails with
-  `database is locked` after five seconds, until a restart.
+  fixed since). The next episode write failed with `database is locked`
+  after 5.3 seconds, and so did the one after it. On `8409951f` nothing
+  locked.
 
-**What the documents say.** The gap is written down twice, in passing.
-[Ruling (af)](../v0.4.x-sequencing-2026-12-04.md#rulings) of the
-sequencing Amendment 2026-12-04 says the tag PR's migration gate
-"covers the upgrade only" for the migration it names, and that the
-upgrade notes say an older agent build fails on a migrated store. The
-note of 2026-12-04 on
+That pull request's description records the same two builds in the real
+agent process. With a `relationships:` block the agent does not start.
+Without one the runtime logs each failure as a warning, `Failed to
+record interaction for agent <id> with peer <peer>` and `relationship
+lookup for <peer> failed, skipping`, and the persona carries on with no
+relationship block in its prompt.
+
+**What the documents say.** The gap is written down in two documents,
+in passing. The sequencing Amendment 2026-12-04 says it three times:
+outright ("The memory store refuses no store newer than its build, so
+an older agent build fails on a migrated one"), in
+[ruling (af)](../v0.4.x-sequencing-2026-12-04.md#rulings), which has
+the tag PR's migration gate cover "the upgrade only" for the migration
+it names, and in its table of risks ("not a refusal"). The note of
+2026-12-04 on
 [ISSUE-0291](ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)
-says the memory store "refuses no store newer than its build". No issue
-tracked it before this one.
+repeats the first. No issue tracked it before this one.
 
-The release documents still read as if every store refused:
+Other documents still read as if every store refused:
 
 - The [v0.4.0 plan](../v0.4.0-plan.md)'s tag-PR checklist has the box
   "Migration gate in the report's Final Pre-Tag Verification: a
@@ -120,9 +171,16 @@ The release documents still read as if every store refused:
   the same box, and the
   [release cycle](../methodology/release-cycle.md) asks for "the older
   build refusing the migrated store".
+- Two released notes in the [changelog](../../CHANGELOG.md) say it to
+  operators. The `[0.3.12]` Upgrade Notes, for a release that migrated
+  both stores: "a migrated store refuses to open under an older
+  binary". The `[0.3.15]` notes: a store at "persona-memory 19" under a
+  v0.3.14 binary "meets a `user_version` from the future". The memory
+  store keeps its version in a table, not in `user_version`, and
+  `v0.3.14` opened a store at 20 with no error, as above.
 
-That holds for the channels store and the accounts store. For a memory
-store the downgrade is not refused. The
+What they say holds for the channels store and the accounts store. For
+a memory store the downgrade is not refused. The
 [v0.3.12 report](../manual-tests/v0.3.12-execution-report.md) shows the
 split: its migration gate proved the refusal on the channels store, and
 for the memory store it proved the upgrade only. v0.4.0 migrates the
@@ -131,33 +189,46 @@ memory store too, so whoever ticks its box meets the same split.
 ## Impact
 
 It bites when an older agent build opens a store a newer one has
-migrated: a rollback after a bad release, or one agent left on an old
-image while the others moved on. Memory migrations are forward only, so
-the store does not go back with the build.
+migrated. The plain case is a rollback: after a bad release the agents
+go back to the one before, and each finds its store already migrated.
+Memory migrations are forward only, so the store does not go back with
+the build.
+
+An agent that was never upgraded is a different matter. Under the
+shipped Docker Compose file each persona has a volume of its own, so
+such an agent's store has not been migrated. It is this case only where
+agents on different builds share one store file. There a check at open
+would not help an agent that already had the file open when another
+build migrated it. This paragraph is reasoned from the files and was
+not run.
 
 - **It fails late, and the error does not say why.** The operator sees
   a missing column, or a persona that has lost part of its memory and
   logs warnings. Nothing names the version of the store or of the
   build.
 - **It may not fail at all.** A build fails only where one of its
-  queries meets a change. The same pull request records that `main` at
-  `46da715c` runs clean on a store at version 21, rightly: that build
-  no longer reads the two columns. A migration that adds a column, or
-  changes what rows mean and not their shape, would give an older build
-  no error, and it would read and write by the old rules. This case is
-  reasoned from the code and was not run.
-- **On `v0.3.16` one failed write stops every memory write** of that
-  agent until it restarts.
-- **The release gate promises more than is checked.** A ticked box says
-  the downgrade is refused, and for a memory store it is not.
+  queries meets a change. `v0.3.16` and `v0.3.14` ran on a store at
+  version 20 with no error. So did `main` at `46da715c` on a store at
+  21, with all four tiers open and every relationship call working,
+  because that build no longer reads the two columns. Whether the rows
+  an older build writes are right for the newer one was not examined.
+  `v0.3.14` knows nothing of the `speaker_id` column that migration 18
+  added. A migration that changes what rows mean and not their shape
+  would give an older build no error either.
+- **On `v0.3.16` one failed write stops later memory writes** of that
+  agent, each failing with `database is locked`.
+- **The documents promise more than is true.** A ticked box says the
+  downgrade is refused, and a released note told operators so. For a
+  memory store it is not.
 
 Proposed `low`. It needs a downgrade, and the v0.4.0 plan's Upgrade
-Note 1 already says its migrations are forward only. What the runs above
-showed is a persona that will not start, or one that runs without its
-relationship memory and records no interactions meanwhile. They were
-not checked for a write left half done. The case with no error at all
-is the one that would argue for `medium`. The severity is proposed
-here, not ruled.
+Note 1 already says its migrations are forward only. At worst the runs
+showed a persona that will not start, one that runs without its
+relationship memory and records no interactions meanwhile, or, on
+`v0.3.16`, one whose later memory writes fail. They were not checked
+for a write left half done. Two things argue for `medium`: running with
+no error at all is what released builds do today, and two released
+notes say the store refuses. The severity is proposed here, not ruled.
 
 ## Proposed fix / investigation path
 
@@ -168,40 +239,63 @@ A path, not a decision.
 build's list. A store that is ahead stops there, before anything is
 applied, with an error that names both versions, as the Go stores do:
 for example `memory store is at schema version 21, newer than this
-build supports (20); downgrade unsupported`. Each tier's `initialize`
-already lets a migration error stop the open. The pull request above
-showed a refusal by its own migration end the agent process at start
-with status 1. Prove the same for this one in the real process, with
-the shipped config.
+build supports (20); downgrade unsupported`.
+
+**Who the refusal stops.** A persona: its tiers let the error through
+and the process ends, as the description of #1166 shows for a refusal
+by its own migration (status 1). Prove the same for this one in the
+real process, with the shipped config. A task agent and a shared pool
+catch the error today and carry on. The fix has to say what each does
+with a refusal: stop, as a refused accounts store stops the
+orchestrator, or run without the store, as the orchestrator runs on
+without its channels.
+
+**What it costs.** The refusal is blunt. `main` at `46da715c` runs
+correctly on a store at 21 today, and with this check it would be
+refused. So would any build one migration behind its store: after a
+migration's pull request is reverted, during a bisect, or when a
+developer comes back from a branch that ran a newer migration. The Go
+stores accept that cost. The fix should say that it does too, or say
+what it does instead.
 
 **What a refusal cannot do.** The check lives in the build that
-carries it. `v0.3.16` and every build before the fix will go on opening
-newer stores as they do today. The fix protects a downgrade *to* a
-build that has it, so it helps from the release after the one that
-ships it. Until then the upgrade notes are the only guard, and a copy
-of each store file taken before the upgrade is the only way back, as
-that pull request tells an operator.
+carries it. `v0.3.16` and every build before the fix carry none and
+cannot gain one, so they will go on opening newer stores as they do
+today. The fix protects a downgrade *to* a build that has it, so it
+helps from the release after the one that ships it.
+
+One blunt thing does stop a released build at open. It is recorded
+here so the ruling has the whole picture, and it is not proposed. The
+runner reads `MAX(version)` from `schema_version` first, in `v0.3.16`
+as on `main`. With that column renamed, `v0.3.16` raised
+`OperationalError: no such column: version` in each tier's open, and
+the table kept its 20 rows (run on 2026-12-06). The error names no
+version, and what else reads the column was not surveyed.
+
+Short of that, the upgrade notes are the only guard for those builds,
+and a copy of each store file taken before the upgrade is the only way
+back, as the description of #1166 tells an operator.
 
 **The gate's wording.** The plan's box, the template and the release
 cycle could say which stores refuse. For v0.4.0 the older build in the
-gate is `v0.3.16`, which cannot refuse a memory store whatever v0.4.0
-ships, so the box cannot become true of the memory store at that tag.
-Rewording it is the maintainer's choice and is left alone here.
+gate is `v0.3.16`. A refusal that names both versions is not possible
+there, whatever v0.4.0 ships. Rewording the box, and correcting the two
+released notes, is the maintainer's choice and is left alone here.
 
 **Tests first.** A failing test before the code: a store marked ahead
-is refused by each of the four tiers, the error names both versions,
-and the store is left as it was, with no row added to
-`schema_version`.
+is refused by each tier that opens it, and through the shared pool and
+a task agent's memory store; the error names both versions; and the
+store is left as it was, with no row added to `schema_version`.
 
 Unslotted. No plan names this fix. Whether it lands, and in which
 release, is the maintainer's to rule.
 
 ## Notes
 
-> 2026-12-06 — filed. The finding is the one ruling (af) and
-> ISSUE-0291's note of 2026-12-04 record, shown by the older-build
-> runs in the description of
-> [#1166](https://github.com/mkhomutov/Persatrix/pull/1166). The code
-> was read again and the table above was run for this filing. No fix is
-> made, the severity is proposed and not ruled, and the issue is
-> unslotted.
+> 2026-12-06 — filed. The finding is the one the sequencing Amendment
+> 2026-12-04 and ISSUE-0291's note of that day record. The code was
+> read again and every run above was made for this filing; what is
+> taken from the description of
+> [#1166](https://github.com/mkhomutov/Persatrix/pull/1166) is marked
+> as such. No fix is made, the severity is proposed and not ruled, and
+> the issue is unslotted.
