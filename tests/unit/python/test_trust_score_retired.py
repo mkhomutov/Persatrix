@@ -12,8 +12,9 @@ goes last.  These tests hold what lets that migration land:
   ``relationships.notes``, so every relationship call works on a store
   that has neither column;
 * the configuration has no ``relationships`` block: the agent schema
-  refuses one (``test_validate_persona.py``), no tracked file sets one, and
-  one that reaches the runtime unchecked seeds nothing;
+  refuses one (``test_validate_persona.py``), no tracked YAML file sets
+  one but EXP-001's recorded panel, and one that reaches the runtime
+  unchecked seeds nothing;
 * the functions that moved, decayed, read and seeded the score are gone,
   with the score's field and the note's field on the summary.
 """
@@ -26,6 +27,7 @@ import dataclasses
 import importlib.util
 import inspect
 import logging
+import os
 import re
 import subprocess
 from collections.abc import Iterator
@@ -59,11 +61,14 @@ _KNOWN_TRACKED = (
     "evaluators/persona_driver.py",
 )
 
-#: The same for a scan of tracked YAML files.
+#: The same for a scan of tracked YAML files.  The last is one of EXP-001's
+#: materials: the scan leaves out one file beside it, so a listing without
+#: that tree would hide every other file there.
 _KNOWN_TRACKED_YAML = (
     "config/agents.yaml",
     "blueprints/software-team/blueprint.yaml",
     "templates/personas.yaml",
+    "evaluators/experiments/EXP-001/practice.yaml",
 )
 
 #: The one tracked YAML file that keeps a retired key: EXP-001's panel, kept
@@ -138,8 +143,9 @@ def _code_strings(path: Path) -> list[str]:
 def _all_tracked_yaml() -> list[str]:
     """Every YAML file git tracks.
 
-    A list git returns empty would let a scan of it pass, so three files
-    that are always tracked must be in it.
+    A list git returns empty, or without the experiments' materials, would
+    let a scan of it pass, so four files that are always tracked must be in
+    it.
     """
     listed = subprocess.run(
         ["git", "ls-files", "-z", "--", "*.yaml", "*.yml"],
@@ -462,8 +468,10 @@ class TestTheConfigurationSeedsNothing:
             await agent.close_memory()
 
     def test_no_tracked_yaml_file_sets_the_retired_keys(self) -> None:
-        """The shipped configuration, the demos, the blueprints, the
-        templates and the fixtures: ``make validate`` reads the first two."""
+        """Every tracked YAML file but EXP-001's recorded panel: the shipped
+        configuration, the demos, the blueprints, the templates, the
+        fixtures and the experiments' other materials among them.
+        ``make validate`` reads the first two."""
         setters = {
             path: keys for path in _tracked_yaml()
             if (keys := _retired_keys(_REPO_ROOT / path))
@@ -479,10 +487,36 @@ class TestTheConfigurationSeedsNothing:
         with pytest.raises((AssertionError, subprocess.CalledProcessError)):
             _tracked_yaml()
 
+    def test_a_yaml_scan_without_the_experiments_materials_fails(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A listing that holds the configuration and the panel, and none of
+        the experiments' other materials, would let one of them set a key
+        unseen.  The index built here is that listing."""
+        elsewhere = [
+            name for name in _KNOWN_TRACKED_YAML
+            if not name.startswith("evaluators/experiments/")
+        ]
+        entries = subprocess.run(
+            ["git", "ls-files", "-s", "-z", "--", *elsewhere, _RECORDED_PANEL],
+            cwd=_REPO_ROOT, check=True, capture_output=True, text=True,
+        ).stdout
+        assert entries.count("\0") == len(elsewhere) + 1
+        narrowed = tmp_path / "narrowed-index"
+        subprocess.run(
+            ["git", "update-index", "-z", "--index-info"],
+            cwd=_REPO_ROOT, check=True, input=entries, text=True,
+            env={**os.environ, "GIT_INDEX_FILE": str(narrowed)},
+        )
+        monkeypatch.setenv("GIT_INDEX_FILE", str(narrowed))
+        with pytest.raises(AssertionError, match="git does not list"):
+            _all_tracked_yaml()
+
     def test_the_scan_leaves_out_the_recorded_panel_and_nothing_else(self) -> None:
-        """One file may keep the key.  Every other tracked YAML file is
-        read, the rest of EXP-001's materials and a later experiment's
-        included."""
+        """One file may keep the key.  The scan drops nothing else from
+        git's list, so the rest of EXP-001's materials and a later
+        experiment's are read.  That the list itself holds them is the
+        test above."""
         left_out = set(_all_tracked_yaml()) - set(_tracked_yaml())
         assert left_out == {_RECORDED_PANEL}
 
@@ -503,5 +537,9 @@ class TestTheConfigurationSeedsNothing:
 
     def test_the_recorded_panel_keeps_its_line(self) -> None:
         """EXP-001's panel is recorded material, which is why the scan
-        leaves that one file out: its empty block is as the run read it."""
-        assert _retired_keys(_REPO_ROOT / _RECORDED_PANEL) == ["relationships"]
+        leaves that one file out: its block, and the empty list in it, are
+        as the run read them."""
+        panel = _REPO_ROOT / _RECORDED_PANEL
+        assert _retired_keys(panel) == ["relationships"]
+        recorded = yaml.safe_load(panel.read_text(encoding="utf-8"))
+        assert recorded["persona_settings"]["relationships"] == []
