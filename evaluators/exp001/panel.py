@@ -66,8 +66,10 @@ _MEMO_TURN_KEYS = {
 # The arms whose advisers meet in a channel, as persona agents.
 CHANNEL_ARMS = ("B", "C", "D", "D-prime")
 # The persona settings the channel arms deploy exactly as panel.yaml writes
-# them; its other persona settings are prose the harness carries out.
-_PERSONA_SETTINGS = ("permissions", "relationships", "autonomy", "conversation_window")
+# them; its other persona settings are prose the harness carries out. One is
+# read and not deployed: ``relationships``, which panel.yaml leaves empty
+# (see _persona_settings).
+_PERSONA_SETTINGS = ("permissions", "autonomy", "conversation_window")
 # How a channel member may respond, as config/channels.yaml spells it.
 _DISPOSITIONS = frozenset(
     {"chair", "participant", "always", "addressed", "when_mentioned", "observer", "never"},
@@ -274,6 +276,14 @@ def _check_advisers(advisers: tuple[Adviser, ...]) -> None:
 
 def _persona_settings(doc: Any) -> Mapping[str, Any]:
     settings = {key: copy.deepcopy(_at(doc, "persona_settings", key)) for key in _PERSONA_SETTINGS}
+    # panel.yaml writes ``relationships: []``. The block seeded a trust score,
+    # and the agent schema dropped it when the score was retired (ISSUE-0291),
+    # so no deployment's config can hold one. An empty block and no block
+    # deploy the same adviser; a block that names a peer would be dropped
+    # without a word, so it is refused here.
+    peers = _at(doc, "persona_settings", "relationships")
+    if peers != []:
+        raise PanelError(f"persona_settings.relationships is {peers!r}, not the empty list")
     window = settings["conversation_window"]
     if isinstance(window, dict):
         window.pop("why", None)  # the reason for the size, for readers; not a setting

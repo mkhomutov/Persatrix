@@ -74,7 +74,6 @@ _PERSONA_CONFIG: dict = {
         "working": {"max_tokens": 50000},
         "interaction_idle_timeout_sec": _TEST_IDLE_TIMEOUT_SEC,
     },
-    "relationships": [],
 }
 
 

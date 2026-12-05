@@ -135,7 +135,6 @@ def _persona_config(agent_id: str) -> dict:
             },
         },
         "memory": {"db_path": ":memory:", "working": {"max_tokens": 50000}},
-        "relationships": [],
     }
 
 

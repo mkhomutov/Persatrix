@@ -74,7 +74,6 @@ def _persona(db_path: str, *, autonomy: str = "reactive") -> _LLMPersonaAgent:
         "persona": {"name": "Ember Owl", "background": "ISSUE-0205 test persona."},
         "autonomy": {"level": autonomy, "timers": []},
         "memory": {"db_path": db_path, "working": {"max_tokens": 50000}},
-        "relationships": [],
     }
     return create_persona_agent(agent_id=AGENT, config=config, llm_client=_client())
 

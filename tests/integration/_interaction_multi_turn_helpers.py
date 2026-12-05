@@ -79,7 +79,6 @@ def persona_config(*, agent_id: str = "multi-turn-test-persona") -> dict:
             "working": {"max_tokens": 50000},
             "interaction_idle_timeout_sec": TEST_IDLE_TIMEOUT_SEC,
         },
-        "relationships": [],
     }
 
 

@@ -151,7 +151,6 @@ def _persona_config(agent_id: str) -> dict:
             "idle_after_ticks": 5,
         },
         "memory": {"db_path": ":memory:", "working": {"max_tokens": 50000}},
-        "relationships": [],
     }
 
 

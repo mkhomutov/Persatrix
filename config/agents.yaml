@@ -298,10 +298,6 @@ agents:
       enabled: true
       max_turns: 40
       max_tokens: 4096
-    relationships:
-      - agent_id: "iron-fox"
-        type: "reports_to_me"
-        trust_level: 0.9
 
   # ─── Demo Personas (v0.3.0 demo set) ──────────────────
   # Three personas + one `planning` channel in config/channels.yaml form the
@@ -371,13 +367,6 @@ agents:
       enabled: true
       max_turns: 40
       max_tokens: 4096
-    relationships:
-      - agent_id: "ember-owl"
-        type: "reports_to"
-        trust_level: 0.85
-      - agent_id: "nova-sparrow"
-        type: "peer"
-        trust_level: 0.6
 
   - id: "nova-sparrow"
     type: "persona"
@@ -441,13 +430,6 @@ agents:
       enabled: true
       max_turns: 40
       max_tokens: 4096
-    relationships:
-      - agent_id: "ember-owl"
-        type: "peer"
-        trust_level: 0.7
-      - agent_id: "iron-fox"
-        type: "peer"
-        trust_level: 0.6
 
 # ─── Shared Memory Pools (RFC 0008 Phase 4a) ──────────────
 # Named cross-agent memory pools with ACL + provenance enforcement.

@@ -61,7 +61,6 @@ def _persona_config(agent_id: str) -> dict:
             "working": {"max_tokens": 50000},
             "interaction_idle_timeout_sec": 5.0,
         },
-        "relationships": [],
     }
 
 

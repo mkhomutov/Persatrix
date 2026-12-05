@@ -153,7 +153,6 @@ def _persona_config() -> dict[str, Any]:
             "max_turns": 20,
             "max_tokens": 2048,
         },
-        "relationships": [],
     }
 
 

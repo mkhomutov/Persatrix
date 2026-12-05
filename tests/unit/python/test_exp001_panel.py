@@ -103,7 +103,6 @@ class TestTheChannelArms:
     def test_the_settings_the_advisers_are_deployed_with(self) -> None:
         assert load_panel(_PANEL).persona_settings == {
             "permissions": {"memory": {"read": True, "write": True}},
-            "relationships": [],
             "autonomy": {"level": "reactive", "timers": []},
             "conversation_window": {"enabled": True, "max_turns": 200, "max_tokens": 32000},
         }
@@ -130,7 +129,7 @@ class TestTheChannelArms:
         with pytest.raises(TypeError):
             panel.channels["B"].members["lunar-stoat"] = "observer"  # type: ignore[index]
         with pytest.raises(TypeError):
-            panel.persona_settings["relationships"] = ["x"]  # type: ignore[index]
+            panel.persona_settings["permissions"] = {}  # type: ignore[index]
 
 
 class TestPlaceholders:
@@ -285,6 +284,7 @@ class TestRefusals:
         ("instructions", "arm_a_by_meeting", "recall"),
         ("persona_settings",),
         ("persona_settings", "conversation_window"),
+        ("persona_settings", "relationships"),
         ("instructions", "memo_turn", "recall"),
         ("channel", "every_channel_arm", "goal"),
         ("memory", "D-prime", "memory_budget_tokens"),
@@ -312,6 +312,26 @@ class TestRefusals:
     ) -> None:
         doc["persona_settings"]["temperature"] = temperature
         with pytest.raises(PanelError, match="persona_settings.temperature is .*, not a number"):
+            load_panel(_write(tmp_path, doc))
+
+    @pytest.mark.parametrize("block", [
+        [{"agent_id": "lunar-stoat", "type": "peer"}],
+        [{"agent_id": "lunar-stoat", "type": "peer", "trust_level": 0.9}],
+        None,
+        {},
+        "",
+    ])
+    def test_a_relationships_block_that_is_not_the_empty_list(
+        self, tmp_path: Path, doc: dict[str, Any], block: object,
+    ) -> None:
+        """The panel writes ``relationships: []``.  The agent schema has had
+        no such block since the trust score was retired (ISSUE-0291), so the
+        harness deploys none, and a panel that names a peer asks for what no
+        deployment can hold."""
+        doc["persona_settings"]["relationships"] = block
+        with pytest.raises(
+            PanelError, match=r"persona_settings\.relationships is .*, not the empty list",
+        ):
             load_panel(_write(tmp_path, doc))
 
     @pytest.mark.parametrize("text", ["   ", ["Write a memo."]])

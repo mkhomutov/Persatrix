@@ -64,7 +64,6 @@ _CONFIG: dict = {
         "idle_after_ticks": 5,
     },
     "memory": {"db_path": ":memory:", "working": {"max_tokens": 50000}},
-    "relationships": [],
 }
 
 
