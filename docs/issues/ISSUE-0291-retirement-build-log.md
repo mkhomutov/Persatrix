@@ -6,7 +6,7 @@
 
 Split out of [ISSUE-0291](ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)
 on 2026-12-05, when the configuration PR's note would have taken the issue
-to 2 985 of its 3 000 words. Splitting rather than trimming follows the
+past its 3 000-word limit. Splitting rather than trimming follows the
 precedent of [ISSUE-0180](ISSUE-0180-design-record.md). The issue keeps the
 evidence, the fix list and the two notes that say what was ruled. This file
 holds what each PR did with them, and each later PR of the retirement

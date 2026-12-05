@@ -194,8 +194,10 @@ class TestRetiredTrustKeys:
             str(config_dir), str(schemas_dir), str(workflow_dir),
         )
         assert not ok
-        # The refusal names the key, so the file fails for this and nothing else.
-        assert [str(e) for e in errors if f"'{key}' was unexpected" in str(e)], errors
+        # One refusal, and it names the key: the file fails for this and
+        # nothing else.
+        assert len(errors) == 1, errors
+        assert f"'{key}' was unexpected" in str(errors[0])
 
     def test_a_task_agent_that_sets_the_block_is_refused(
         self, config_dir: Path, schemas_dir: Path, workflow_dir: Path,
@@ -215,7 +217,8 @@ class TestRetiredTrustKeys:
             str(config_dir), str(schemas_dir), str(workflow_dir),
         )
         assert not ok
-        assert [str(e) for e in errors if "'relationships' was unexpected" in str(e)], errors
+        assert len(errors) == 1, errors
+        assert "'relationships' was unexpected" in str(errors[0])
 
     def test_the_schema_defines_no_relationship_entry(self) -> None:
         """Nothing is left behind that only the removed block pointed at."""

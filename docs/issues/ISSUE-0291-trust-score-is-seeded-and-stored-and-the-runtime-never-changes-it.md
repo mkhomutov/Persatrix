@@ -17,6 +17,9 @@ refs:
   - agents/persona_runtime/state_persistence.py
   - schemas/agent.schema.json
   - config/agents.yaml
+  - evaluators/exp001/deployment.py
+  - evaluators/exp001/panel.py
+  - docs/issues/ISSUE-0291-retirement-build-log.md
   - docs/guides/persona-agents.md
   - docs/ai-glossary.md
   - docs/observability.md
@@ -236,8 +239,8 @@ Open for the first PR to settle:
 >
 > 2026-12-05 — the notes on the retirement's PRs moved, whole, to the
 > [build log](ISSUE-0291-retirement-build-log.md), when the
-> configuration PR's note would have taken this file to 2 985 of its
-> 3 000 words: the first PR's note, and the note on what a revert of
+> configuration PR's note would have taken this file past its
+> 3 000-word limit: the first PR's note, and the note on what a revert of
 > the first PR leaves. Each later PR writes its note there. Done:
 > items 1 and 4, by the first PR, and item 2, by the configuration PR.
 > Open: item 5, then item 3, which closes this issue.

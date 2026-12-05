@@ -66,8 +66,9 @@ _KNOWN_TRACKED_YAML = (
     "templates/personas.yaml",
 )
 
-#: Where an experiment's materials are kept as its run read them.
-_RECORDED_MATERIAL = "evaluators/experiments/"
+#: The one tracked YAML file that keeps a retired key: EXP-001's panel, kept
+#: as the scored run read it.
+_RECORDED_PANEL = "evaluators/experiments/EXP-001/panel.yaml"
 
 #: A string that names the table where a query names one.  A table name
 #: handed to a query in a variable is not seen.
@@ -134,12 +135,11 @@ def _code_strings(path: Path) -> list[str]:
     ]
 
 
-def _tracked_yaml() -> list[str]:
-    """Every YAML file git tracks, the recorded experiment material apart.
+def _all_tracked_yaml() -> list[str]:
+    """Every YAML file git tracks.
 
-    An experiment's materials are kept as its run read them
-    (``_RECORDED_MATERIAL``), so a key the product has since dropped stays
-    in them.
+    A list git returns empty would let a scan of it pass, so three files
+    that are always tracked must be in it.
     """
     listed = subprocess.run(
         ["git", "ls-files", "-z", "--", "*.yaml", "*.yml"],
@@ -151,10 +151,18 @@ def _tracked_yaml() -> list[str]:
             f"git does not list {missing}, so a scan of tracked files would "
             "read nothing and pass",
         )
-    return [
-        path for path in listed
-        if path and not path.startswith(_RECORDED_MATERIAL) and (_REPO_ROOT / path).is_file()
-    ]
+    return [path for path in listed if path and (_REPO_ROOT / path).is_file()]
+
+
+def _tracked_yaml() -> list[str]:
+    """Every YAML file git tracks, EXP-001's recorded panel apart.
+
+    The panel is kept as the scored run read it (``_RECORDED_PANEL``), so
+    the empty block it wrote stays in it.  No other file is left out: the
+    rest of EXP-001's materials set no retired key, and a later
+    experiment's file that sets one fails the scan.
+    """
+    return [path for path in _all_tracked_yaml() if path != _RECORDED_PANEL]
 
 
 def _mappings(node: object) -> Iterator[dict[object, object]]:
@@ -471,6 +479,13 @@ class TestTheConfigurationSeedsNothing:
         with pytest.raises((AssertionError, subprocess.CalledProcessError)):
             _tracked_yaml()
 
+    def test_the_scan_leaves_out_the_recorded_panel_and_nothing_else(self) -> None:
+        """One file may keep the key.  Every other tracked YAML file is
+        read, the rest of EXP-001's materials and a later experiment's
+        included."""
+        left_out = set(_all_tracked_yaml()) - set(_tracked_yaml())
+        assert left_out == {_RECORDED_PANEL}
+
     def test_the_scan_finds_each_retired_key(self, tmp_path: Path) -> None:
         sample = tmp_path / "agents.yaml"
         sample.write_text(
@@ -488,6 +503,5 @@ class TestTheConfigurationSeedsNothing:
 
     def test_the_recorded_panel_keeps_its_line(self) -> None:
         """EXP-001's panel is recorded material, which is why the scan
-        leaves that tree out: its empty block is as the run read it."""
-        panel = _REPO_ROOT / _RECORDED_MATERIAL / "EXP-001" / "panel.yaml"
-        assert _retired_keys(panel) == ["relationships"]
+        leaves that one file out: its empty block is as the run read it."""
+        assert _retired_keys(_REPO_ROOT / _RECORDED_PANEL) == ["relationships"]
