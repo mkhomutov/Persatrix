@@ -1,7 +1,7 @@
 # EXP-001 — Result, third part: what changed, and what is published
 
-> **Status**: ✅ **Implemented** — written once, with the [result](EXP-001-result.md).
-> **Last updated**: 2026-11-27
+> **Status**: ✅ **Implemented** — written once, with the [result](EXP-001-result.md). §1 gained one line on 2026-12-05, for a harness change made after the result was written.
+> **Last updated**: 2026-12-05
 > **Part of**: the [EXP-001 result](EXP-001-result.md), which gives the rule and every figure; the [second part](EXP-001-result-scoring.md) says how the run was scored. This part lists every change made after the pre-registration merged, and every record published with the result.
 
 The pre-registration asks the result to list every PR that changed its
@@ -77,6 +77,18 @@ day later for #969 and #1140.
     2026-11-20, corrects the check on a rater run's record, after the
     practice refused two runs that had followed the rules
     ([second part](EXP-001-result-scoring.md#2-the-runs-and-the-ones-held-again)).
+  - [#1164](https://github.com/mkhomutov/Persatrix/pull/1164) came after
+    this result was written, and the result's count of three does not
+    include it. The product took an agent's `relationships` block out
+    of its config schema
+    ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
+    So the harness no longer copies the panel's empty `relationships`
+    list into the config it builds for an adviser, and it refuses a
+    panel whose list is not empty. Nothing read the empty list, so an
+    adviser deployed without it is the adviser the scored run deployed.
+    The change touches no scoring code and no published record, and
+    `panel.yaml` keeps its line
+    ([the note of 2026-12-05](EXP-001-harness-choices-meetings.md#notes)).
 - **The raters.** Two AI raters in the two people's place, with eight
   smaller differences from the deviation's own rules
   ([second part](EXP-001-result-scoring.md#4-eight-differences-from-the-rater-rules)).

@@ -135,7 +135,10 @@ A PR that reverts the retirement reads the second note first.
 > - **EXP-001's harness** writes no block. It refuses a panel whose
 >   block is not the empty list, which it could only drop. Its
 >   [record](../experiments/EXP-001-harness-choices-meetings.md#notes)
->   has a dated note, and no frozen row changed.
+>   has a dated note, and no frozen row changed. The pre-registration
+>   allows no harness change after the first scored meeting, so EXP-001's
+>   result names this one among
+>   [what changed](../experiments/EXP-001-result-changes.md#1-what-changed-after-the-pre-registration-merged).
 > - **The changelog.** The first PR's Upgrade Notes row no longer says
 >   that `make validate` accepts the block, or that start-up warns. A
 >   row of its own says what an operator removes.
