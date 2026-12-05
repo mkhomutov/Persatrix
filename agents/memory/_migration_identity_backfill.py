@@ -63,9 +63,14 @@ import aiosqlite
 
 from ..sender_type import normalize_sender_type
 from .identity_parse import parse_identity_fields
-from .relationship_types import _DEFAULT_TRUST, merge_identity
+from .relationship_types import merge_identity
 
 __all__ = ["_apply_migration_14"]
+
+#: The ``trust_score`` a row this migration creates is given: the column's
+#: own default at v14.  Kept local, as the live code no longer has the
+#: score (ISSUE-0291) and this migration still writes a store of its time.
+_DEFAULT_TRUST = 0.5
 
 #: ``store_note`` topic prefix whose subject is a *person* — the same
 #: convention :mod:`agents.tools.identity_write_through` routes live.  Kept

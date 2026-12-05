@@ -59,9 +59,6 @@ SNAPSHOT_READ_SITES: dict[tuple[str, str, str], str] = {
         "handed to the NoteStore it builds, which resolves it per call",
     ("agents/memory/store.py", "MemoryStore.session_id", "_session_id"):
         "the public property that reports the snapshot itself",
-    ("agents/persona_runtime/state_persistence.py",
-     "_StatePersistenceMixin.initialize_memory", "_session_id"):
-        "start-up: nothing is bound yet, so a resolver would return the same value",
 }
 
 

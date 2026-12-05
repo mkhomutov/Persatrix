@@ -68,7 +68,7 @@ class _RacingFakeAgent:
         self._pending: set[asyncio.Task[None]] = set()
 
         class _Rel:
-            async def get_all_relationships(self):
+            async def get_all_relationships(self, **_: object):
                 return []
 
         class _Memory:

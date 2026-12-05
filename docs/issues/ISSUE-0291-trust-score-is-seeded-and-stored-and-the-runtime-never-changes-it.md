@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0291
-summary: "Every persona's relationship memory keeps a trust score for each peer. The score is seeded from `config/agents.yaml`, and nothing in a deployment changes it afterwards: the functions that would update it and decay it are called only by tests. The one prompt line that shows it needs a chat caller that declares itself an agent under a seeded id, so a person chatting never sees its effect, and in a group channel it never appears. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-04 ratified that."
+summary: "Every persona's relationship memory kept a trust score for each peer, seeded from `config/agents.yaml` and never changed in a deployment: the functions that would update and decay it were called only by tests. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-04 ratified that. The retirement's first PR took the score out of the runtime, which no longer seeds, reads or shows it. Still to go: the configuration keys, the two store columns and the documents that describe the score."
 status: open
 severity: low
 area: agents/memory
@@ -8,7 +8,6 @@ created: 2026-12-02
 refs:
   - agents/memory/relationship.py
   - agents/memory/relationship_mutations.py
-  - agents/memory/relationship_decay.py
   - agents/memory/relationship_queries.py
   - agents/persona_runtime/relationship_section.py
   - evaluators/persona_driver.py
@@ -234,3 +233,99 @@ Open for the first PR to settle:
 > - **The goldens.** CI replays them on every PR. A PR that moves a
 >   request hash does not record them again: it stops, and the next
 >   amendment rules.
+>
+> 2026-12-04, the first PR — it took the score out of the runtime
+> (item 1) and settled the four points left open above. The Context
+> describes the tree before it; `agents/memory/relationship_decay.py` is
+> deleted.
+>
+> - **The note** goes with the score. Its field on the relationship
+>   record and the prompt's `Notes:` line are removed. `update_trust` was
+>   the only writer, and a new writer would be a new feature that needs
+>   its own rule on who may read the note. The `relationships.notes`
+>   column goes in the migration that drops `trust_score`.
+> - **The `relationships` block** is no longer read. Starting an agent
+>   seeds nothing, and `PersonaAgent.relationships` is removed. Until the
+>   configuration PR (item 2) the block still passes `make validate` and
+>   does nothing. A persona whose configuration sets it logs one
+>   warning that says so, each time it starts. The eval driver starts
+>   a persona from the shipped file for each recipe it runs, so a
+>   replay of the goldens prints the warning once per recipe. An agent
+>   that is not a persona logs nothing: its block was never read. That
+>   PR removes the warning with the block. It removes the whole block
+>   from the schema and the shipped file, not `trust_level` alone, and
+>   stops EXP-001's harness writing the empty block into the config it
+>   builds (`evaluators/exp001/deployment.py`). The harness's
+>   `panel.yaml` is recorded material and keeps its line.
+> - **`query_inbound_trust`** is removed, and
+>   [RFC 0029](../rfcs/0029-personal-society-storage-split.md) carries a
+>   dated note that its `bonds_inbound` projection needs a new design.
+>   The schema's `memory.relationship` object goes with `decay_rate` in
+>   the configuration PR.
+> - **The prompt.** In the one case that showed the line, the prompt
+>   before and after differs by `Trust: 0.90` and nothing else. The six
+>   goldens replay, and no request hash moved.
+>
+> Item 4 landed with it, since the eval driver called what item 1
+> removes. The driver seeds nothing now, and its end state holds
+> `persona:<id>:relationship.interactions.<peer>`, the number of
+> interactions recorded with a peer. `EVAL-MEMORY-001` checks that
+> count. `EVAL-WORKING-001`'s check is removed: its one interaction
+> never closes, so nothing is recorded. The five seeds are removed.
+>
+> The test that pinned "no caller" went with the functions. In its
+> place `test_cross_session_read_sites.py` lists each caller that
+> writes a person's identity, the one text left on the row, with the
+> check it makes before it writes.
+>
+> Still open: items 2, 3 and 5. `test_validate_persona.py` checks the
+> two schema keys and goes with item 2. With the functions gone, item
+> 5's documents are false where they were misleading: the snippets in
+> `MT-MEMORY-002` call methods that no longer exist. Also for item 5,
+> beyond its list:
+>
+> - `MT-EPOCH-001`, and the PR plans of RFCs 0016 and 0044.
+> - `MT-SESSION-001` and `MT-MEMORY-MULTIUSER-001`. Each names a row
+>   seeded from the configuration, and speaks of a peer's trust. No
+>   start-up writes such a row now.
+> - [ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md),
+>   which names the deleted decay module.
+> - The old eval key, `trust.scores.<peer>`. Two tests of the eval
+>   engine (`test_eval_runner.py`, `test_eval_set_loader.py`) and RFCs
+>   0042 and 0044 use it as an example. The engine does not read it.
+>
+> The first PR carries a changelog entry and an Upgrade Notes row of
+> its own, for what an operator can see: the two prompt lines, the
+> block that is no longer read and its warning, the removed methods
+> and the eval key. The configuration PR still adds its own entry, and
+> changes that row where it says `make validate` accepts the block.
+>
+> 2026-12-04, what a revert of the first PR leaves — found in that
+> PR's review. A revert brings the seed back, and the seed never
+> writes over a row that exists (`INSERT OR IGNORE`). While the seed is
+> off, a peer's row is first written without a score and takes the
+> column's default, 0.5. After a revert the seed skips that row for
+> good, so the peer never gets the score its configuration gives it.
+> A row written before the first PR merged keeps its score, since
+> nothing writes the column in between.
+>
+> - **Which rows.** A seed names an agent, and the seed only ever
+>   wrote under the principal and epoch the agent starts under. A
+>   principal or epoch set for one request never had a seeded row,
+>   so a revert changes nothing for it. With the seed off, an agent's
+>   row is first written when a direct message closes whose caller
+>   declared itself an agent under that id, or when that peer's
+>   identity is stored. Two cases leave a seeded peer's row under
+>   that principal and epoch at 0.5. One is a store, or a principal
+>   or epoch the agent starts under, that is first used while the
+>   seed is off. The other is an entry added to the configuration,
+>   or first given a `trust_level`, while the seed is off: before,
+>   the next start would have seeded it ahead of any direct message.
+> - **What it changes.** After a revert, that peer's prompt has no
+>   `Trust:` line where it would have shown the seeded score, in the
+>   one case that shows the line at all.
+> - **What a revert also does.** Its description names these rows, and
+>   says which of two things it does: set each to its seed, or leave
+>   it at 0.5. They cannot be told from a row the seed always skipped,
+>   one whose seed was added to the configuration after the row
+>   existed, so setting them changes those rows too.

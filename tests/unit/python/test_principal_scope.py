@@ -24,10 +24,10 @@ import tempfile
 
 import pytest
 
+from agents.memory import relationship_mutations
 from agents.memory.episodic import EpisodicMemory
 from agents.memory.facts import FactStore
 from agents.memory.relationship import RelationshipMemory
-from agents.memory.relationship_types import _DEFAULT_TRUST
 from agents.principal_id import DEFAULT_PRINCIPAL_ID, principal_scope
 
 # ─── Episodic ───────────────────────────────────────────────
@@ -202,7 +202,7 @@ class TestRelationshipPrincipalIsolation:
         yield rel
         await rel.close()
 
-    async def test_trust_and_summary_isolated(
+    async def test_summary_isolated(
         self, rel: RelationshipMemory,
     ) -> None:
         with principal_scope("tenant-a"):
@@ -210,11 +210,9 @@ class TestRelationshipPrincipalIsolation:
                 "peer", "chat", outcome="ok", sentiment=0.5,
                 session_id="legacy",
             )
-            await rel.update_trust("peer", 0.2, "warmed up")
 
-        # tenant-b sees the neutral default + an empty summary.
+        # tenant-b sees an empty summary.
         with principal_scope("tenant-b"):
-            assert await rel.get_trust("peer") == 0.5
             summary_b = await rel.get_relationship_summary(
                 "peer", sessions="*",
             )
@@ -230,70 +228,79 @@ class TestRelationshipPrincipalIsolation:
             assert summary_a.interaction_count == 1
             assert len(summary_a.recent_interactions) == 1
 
-    async def test_update_trust_first_touch_tags_active_principal(
+    async def test_identity_first_touch_tags_active_principal(
         self, rel: RelationshipMemory,
     ) -> None:
-        """``update_trust`` as the *first* touch (no prior
+        """``upsert_identity`` as the *first* touch (no prior
         ``record_interaction``) must tag the new ``relationships`` row with
         the active principal, not the column default ``local``.
 
-        Regression for ISSUE-0081 PR 3 review H1: the write path read its
-        trust back as the neutral default (it filtered on ``tenant-a`` but
-        the row was created as ``local``), and the value leaked to the
-        default principal.
+        The regression was first seen on the trust score's writer (ISSUE-0081
+        PR 3 review H1), which went with the score (ISSUE-0291): the write
+        path read its value back as nothing, and the value leaked to the
+        default principal.  The identity write is the first-touch writer left.
         """
         with principal_scope("tenant-a"):
-            await rel.update_trust("peer", 0.2, "warmed up")
+            await rel.upsert_identity("peer", {"name": "Pat"})
             # tenant-a reads back the value it just wrote.
-            assert await rel.get_trust("peer") == pytest.approx(0.7)
-        # The default ``local`` principal must NOT see tenant-a's trust.
-        assert await rel.get_trust("peer") == _DEFAULT_TRUST
+            assert await rel.get_identity("peer") == {"name": "Pat"}
+        # The default ``local`` principal must NOT see tenant-a's row.
+        assert await rel.get_identity("peer") is None
+        assert await rel.get_all_relationships(sessions="*") == []
 
     async def test_record_interaction_two_writers_isolated(
-        self, rel: RelationshipMemory,
+        self, rel: RelationshipMemory, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Two tenants recording interactions with the *same* participant
         tuple must not share the aggregate ``relationships`` row.
 
         Regression for ISSUE-0081 PR 3 review H2: the 4-tuple primary key
         let tenant-b's ``ON CONFLICT DO UPDATE`` mutate tenant-a's
-        ``trust_score`` (and tenant-b could never read its own write back).
+        row (and tenant-b could never read its own write back).
         """
+        # ``record_interaction`` stamps each row with ``agent_now()``.  A
+        # fixed time for each writer makes the first and the last
+        # interaction a summary reports exact: tenant-a's is at 100, tenant-b's
+        # two are at 200.
+        now = [100.0]
+        monkeypatch.setattr(relationship_mutations, "agent_now", lambda: now[0])
         with principal_scope("tenant-a"):
             await rel.record_interaction(
                 "peer", "chat", outcome="ok", sentiment=0.5, session_id="legacy",
             )
-            await rel.update_trust("peer", 0.2, "a-warmed")
-            a_trust = await rel.get_trust("peer")
+            await rel.upsert_identity("peer", {"name": "Pat"})
+        now[0] = 200.0
         with principal_scope("tenant-b"):
-            await rel.record_interaction(
-                "peer", "chat", outcome="bad", sentiment=-0.5, session_id="legacy",
-            )
-            await rel.update_trust("peer", -0.2, "b-cooled")
-            b_trust = await rel.get_trust("peer")
-        # tenant-b sees its own (independent) row, not the neutral default.
-        assert b_trust == pytest.approx(0.3)
-        # tenant-a's trust is untouched by tenant-b's write.
+            for _ in range(2):
+                await rel.record_interaction(
+                    "peer", "chat", outcome="bad", sentiment=-0.5,
+                    session_id="legacy",
+                )
+            await rel.upsert_identity("peer", {"name": "Quinn"})
+            # tenant-b sees its own (independent) row.
+            (b_row,) = await rel.get_all_relationships(sessions="*")
+            assert b_row.interaction_count == 2
+            assert await rel.get_identity("peer") == {"name": "Quinn"}
+            # Both have a row for the peer, so the summary's own three
+            # history reads (recent, count, first and last seen) are what
+            # keep the other's interactions out of it.
+            b_summary = await rel.get_relationship_summary("peer", sessions="*")
+            assert b_summary.interaction_count == 2
+            assert {i.outcome for i in b_summary.recent_interactions} == {"bad"}
+            # The third read, first and last seen, is held apart too: with
+            # no principal clause on it, tenant-b's first would be tenant-a's 100.
+            assert b_summary.first_interaction_at == 200.0
+            assert b_summary.last_interaction_at == 200.0
+        # tenant-a's row is untouched by tenant-b's writes.
         with principal_scope("tenant-a"):
-            assert await rel.get_trust("peer") == pytest.approx(a_trust)
-            assert await rel.get_trust("peer") == pytest.approx(0.7)
-
-    async def test_apply_decay_is_principal_scoped(
-        self, rel: RelationshipMemory,
-    ) -> None:
-        """``apply_decay`` must only decay rows owned by the active tenant —
-        a tenant-b maintenance pass cannot move tenant-a's trust.
-        """
-        with principal_scope("tenant-a"):
-            await rel.update_trust("peer", 0.2, "a")  # → 0.7
-        with principal_scope("tenant-b"):
-            await rel.update_trust("peer", 0.2, "b")  # → 0.7
-            await rel.apply_decay(decay_rate=0.5)      # tenant-b only
-            b_after = await rel.get_trust("peer")
-        with principal_scope("tenant-a"):
-            a_after = await rel.get_trust("peer")
-        assert b_after < 0.7  # tenant-b decayed toward neutral
-        assert a_after == pytest.approx(0.7)  # tenant-a untouched
+            (a_row,) = await rel.get_all_relationships(sessions="*")
+            assert a_row.interaction_count == 1
+            assert await rel.get_identity("peer") == {"name": "Pat"}
+            a_summary = await rel.get_relationship_summary("peer", sessions="*")
+            assert a_summary.interaction_count == 1
+            assert {i.outcome for i in a_summary.recent_interactions} == {"ok"}
+            assert a_summary.first_interaction_at == 100.0
+            assert a_summary.last_interaction_at == 100.0
 
 
 # ─── Procedural (facade path) ───────────────────────────────

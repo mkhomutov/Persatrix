@@ -20,10 +20,12 @@ description: |
   turn 2's request, misses the cassette, and fails the replay — the automated bar
   the working-memory path has been missing.
 
-  RFC 0044 Phase 1 / pre-0041 subset: asserts only over `final_transcript` and
-  `terminal_state`. The golden is recorded offline against the mock provider
-  (`make eval-record-offline`), so it replays deterministically at $0 with no API
-  key; a live re-record against the `quality` model rides release-prep.
+  RFC 0044 Phase 1 / pre-0041 subset: asserts only over `final_transcript`. Its
+  one interaction is still open when the run ends, so the persona has recorded
+  none and the end state is empty. The golden is recorded offline
+  against the mock provider (`make eval-record-offline`), so it replays
+  deterministically at $0 with no API key; a live re-record against the
+  `quality` model rides release-prep.
 spawned_from: ../../docs/rfcs/0034-persona-conversational-working-memory.md
 tier: stable
 
@@ -35,8 +37,6 @@ setup:
   # prior turn. Omit it (as EVAL-MEMORY-001 does) for the current-event-only path.
   channel: dm:sam:ember-owl
   session_id: EVAL-WORKING-001-S
-  seed_state:
-    persona:ember-owl:trust.scores.sam: 0.3
   llm_mode: replay
 
 interactions:
@@ -50,12 +50,6 @@ interactions:
       - assistant: {match: must_reference, values: ["staging", "production"]}
 
 assertions:
-  terminal_state:
-    # The seeded relationship persists through the interaction (a positive trust
-    # the snapshot round-trips). The trust-INCREASE form needs live relationship
-    # dynamics that do not fire under a replayed cassette; the release-prep live
-    # re-record exercises that.
-    persona:ember-owl:trust.scores.sam: {match: gt, value: 0.0}
   final_transcript:
     must_reference: ["staging", "production"]
     must_not_reference: ["I don't recall", "what did you ask", "[error]"]

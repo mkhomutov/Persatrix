@@ -21,15 +21,16 @@ in under another name does not show here.  On the prompt path
 tier read actually gets.
 
 A read of a row whose key has no session is not a widening and is not
-listed: the relationship row (trust, notes, identity) reads the same
-from every session with no session predicate at all (ISSUE-0165), and
-only its interaction history takes ``sessions``.  That row needs no gate
-only while nothing said in a channel reaches the trust score or the
-trust note, so :class:`TestTrustWriteSites` below holds the other half
-of the rule: it fails when ``update_trust`` or ``apply_decay`` gains a
-caller in ``agents/``.  The module docstring of
-``agents/persona_runtime/relationship_section.py`` says what such a
-caller has to do first.
+listed: the relationship row (identity) reads the same from every
+session with no session predicate at all (ISSUE-0165), and only its
+interaction history takes ``sessions``.  Identity is the one text on that
+row, and the RFC 0037 §C write-side rule covers it; the module docstring
+of ``agents/persona_runtime/relationship_section.py`` says what another
+writer of text on the row has to do first.  :class:`TestIdentityWriteSites`
+holds that rule for the identity's writer: each caller of it is listed
+with the check it makes.  The file held the same for the trust score and
+its note, which had no caller at all, until both were retired with their
+writers (ISSUE-0291).
 """
 
 from __future__ import annotations
@@ -89,28 +90,48 @@ CROSS_SESSION_READ_SITES: dict[tuple[str, str], str] = {
 # The sentinel's own definition and resolver are not callers.
 _SKIPPED = frozenset({"agents/memory/_session_filter.py"})
 
-# The two writers of the relationship row's trust score and trust note.
+# The writer of the one text on the relationship row, a person's identity.
 # The row reads across sessions with no §D gate, which is safe only while
-# nothing said in a channel reaches either field — that is, while these
-# have no caller outside the tier itself (ISSUE-0165).  The aliases are
-# the ``as _name`` imports the facade delegates through.
-TRUST_WRITERS = frozenset({
-    "update_trust", "_update_trust", "apply_decay", "_apply_decay",
+# each caller writes it under the RFC 0037 §C write-side rule: only when
+# the acting channel is ``internal`` or below (ISSUE-0165).  The alias is
+# the ``as _name`` import the tier delegates through.
+IDENTITY_WRITERS = frozenset({"upsert_identity", "_upsert_identity"})
+
+# The tier's own wrapper hands the write on and is not a caller.  It is
+# exempt as one function, not as a file: any other function in the tier's
+# modules that reaches the writer is a caller like the rest.
+_IDENTITY_WRITER_WRAPPERS = frozenset({
+    ("agents/memory/relationship.py", "RelationshipMemory.upsert_identity"),
 })
 
-# The tier's own definition + facade modules are not callers.
-_TRUST_WRITER_HOMES = frozenset({
-    "agents/memory/relationship.py",
-    "agents/memory/relationship_mutations.py",
-})
+# Where a reference to the writer is looked for: the runtime, and the eval
+# harness, which runs a persona in its own process.  No script starts a
+# persona today; ``scripts/`` is scanned so that a caller added there is
+# seen.
+_IDENTITY_SCAN_TREES = ("agents", "evaluators", "scripts")
 
-# (module, function) -> what keeps that writer's text out of another
-# session's prompt.  Empty today.  Adding an entry is the moment to name
-# the RFC 0037 §C write-side rule it follows (write only when the acting
-# channel is ``internal`` or below, as the identity write-through does),
-# or the read gate that covers the row.
-TRUST_WRITE_SITES: dict[tuple[str, str], str] = {}
-
+# (module, function) -> the check it makes before it writes, and the test
+# that holds it.  Adding an entry is the moment to name that check.
+#
+# The list holds each function that refers to ``upsert_identity`` by one of
+# the two names above: a call, a reference handed on to be called elsewhere,
+# or an import of the writer under a third name.  The scan does not see a
+# name built at run time, such as ``getattr(rel, "upsert_" + "identity")``.
+# Two migrations wrote the column with SQL of their own, once each and with
+# no check, and are not in it:
+#
+# * v14 (``_migration_identity_backfill.py``) copied identity out of the
+#   ``contact:`` notes a store then held.  Those notes are older than
+#   protection levels (v16), and RFC 0037 §C backfills notes of that age to
+#   ``internal``: a residual risk the RFC records.
+# * v17 (``_migration_split_participant.py``) merged the two rows one
+#   person had (ISSUE-0120).  It moved identity already on a row and added
+#   none.
+IDENTITY_WRITE_SITES: dict[tuple[str, str], str] = {
+    ("agents/tools/identity_write_through.py", "maybe_write_through_identity"):
+        "writes only when the acting classification is internal or below — "
+        "test_identity_write_through.py::TestClassificationBound",
+}
 
 def _is_star(node: ast.AST | None) -> bool:
     return isinstance(node, ast.Constant) and node.value == "*"
@@ -137,7 +158,6 @@ class _SiteFinder(ast.NodeVisitor):
 
     def __init__(self) -> None:
         self.sites: set[str] = set()
-        #: Functions that call a writer of trust / the trust note.
         self.writer_sites: set[str] = set()
         self._scope: list[str] = []
 
@@ -168,14 +188,37 @@ class _SiteFinder(ast.NodeVisitor):
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
         self._visit_function(node)
 
+    def _writer_hit(self) -> None:
+        self.writer_sites.add(".".join(self._scope) or "<module>")
+
     def visit_Name(self, node: ast.Name) -> None:
         if node.id == "SESSIONS_ALL":
             self._hit()
+        if node.id in IDENTITY_WRITERS:
+            self._writer_hit()
 
     def visit_Attribute(self, node: ast.Attribute) -> None:
         if node.attr == "SESSIONS_ALL":
             self._hit()
+        if node.attr in IDENTITY_WRITERS:
+            self._writer_hit()
         self.generic_visit(node)
+
+    def _visit_import(self, node: ast.Import | ast.ImportFrom) -> None:
+        # The writer imported under a name the scan does not know: every
+        # later use of that name is out of its sight, so the import itself
+        # is the site.
+        for alias in node.names:
+            imported = alias.name.rpartition(".")[2]
+            bound = alias.asname or imported
+            if imported in IDENTITY_WRITERS and bound not in IDENTITY_WRITERS:
+                self._writer_hit()
+
+    def visit_Import(self, node: ast.Import) -> None:
+        self._visit_import(node)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        self._visit_import(node)
 
     def visit_Call(self, node: ast.Call) -> None:
         keywords = {kw.arg: kw.value for kw in node.keywords}
@@ -185,8 +228,6 @@ class _SiteFinder(ast.NodeVisitor):
         param = RESOLVED_LIST_HELPERS.get(callee) if callee else None
         if param is not None and _is_none_or_absent(keywords.get(param)):
             self._hit()
-        if callee in TRUST_WRITERS:
-            self.writer_sites.add(".".join(self._scope) or "<module>")
         self.generic_visit(node)
 
     def visit_Assign(self, node: ast.Assign) -> None:
@@ -221,16 +262,17 @@ def _writer_sites_in(source: str) -> set[str]:
     return finder.writer_sites
 
 
-def _scan_trust_writers(repo_root: Path) -> set[tuple[str, str]]:
+def _scan_identity_writers(repo_root: Path) -> set[tuple[str, str]]:
     found: set[tuple[str, str]] = set()
-    for path in sorted((repo_root / "agents").rglob("*.py")):
-        rel = path.relative_to(repo_root).as_posix()
-        if rel.startswith("agents/tests/") or rel in _TRUST_WRITER_HOMES:
-            continue
-        found |= {
-            (rel, site)
-            for site in _writer_sites_in(path.read_text(encoding="utf-8"))
-        }
+    for tree in _IDENTITY_SCAN_TREES:
+        for path in sorted((repo_root / tree).rglob("*.py")):
+            rel = path.relative_to(repo_root).as_posix()
+            if rel.startswith("agents/tests/"):
+                continue
+            found |= {
+                (rel, site)
+                for site in _writer_sites_in(path.read_text(encoding="utf-8"))
+            }
     return found
 
 
@@ -242,7 +284,7 @@ def found() -> set[tuple[str, str]]:
 
 @pytest.fixture(scope="module")
 def found_writers() -> set[tuple[str, str]]:
-    return _scan_trust_writers(Path(__file__).resolve().parents[3])
+    return _scan_identity_writers(Path(__file__).resolve().parents[3])
 
 
 class TestCrossSessionReadSites:
@@ -261,21 +303,24 @@ class TestCrossSessionReadSites:
         assert not stale, f"{stale} no longer read across sessions — remove them."
 
 
-class TestTrustWriteSites:
-    """Nothing said in a channel reaches trust or the trust note.
+class TestIdentityWriteSites:
+    """Each caller that writes a person's identity is listed with its check.
 
-    That is what lets the relationship row read across sessions without
-    the RFC 0037 §D gate (ISSUE-0165).  It is a property of the *writers*,
-    so it is checked here rather than left to a docstring.
+    Identity is the one text on the relationship row, and the row reads
+    across sessions without the RFC 0037 §D gate (ISSUE-0165).  What makes
+    that safe is a property of the *writers*, so it is checked here rather
+    than left to a docstring.
     """
 
     def test_no_unlisted_writer(self, found_writers: set[tuple[str, str]]) -> None:
-        unlisted = sorted(found_writers - TRUST_WRITE_SITES.keys())
+        unlisted = sorted(
+            found_writers - IDENTITY_WRITE_SITES.keys() - _IDENTITY_WRITER_WRAPPERS,
+        )
         assert not unlisted, (
-            f"{unlisted} write the relationship row's trust or trust note. "
+            f"{unlisted} write a person's identity onto the relationship row. "
             "That row reads across sessions with no §D gate, so add each to "
-            "TRUST_WRITE_SITES with the RFC 0037 §C write-side rule it "
-            "follows (write only when the acting channel is 'internal' or "
+            "IDENTITY_WRITE_SITES with the RFC 0037 §C write-side check it "
+            "makes (write only when the acting channel is 'internal' or "
             "below), or gate the read first — see the module docstring of "
             "agents/persona_runtime/relationship_section.py."
         )
@@ -283,22 +328,96 @@ class TestTrustWriteSites:
     def test_no_stale_writer_entry(
         self, found_writers: set[tuple[str, str]],
     ) -> None:
-        stale = sorted(TRUST_WRITE_SITES.keys() - found_writers)
-        assert not stale, f"{stale} no longer write trust — remove them."
+        stale = sorted(IDENTITY_WRITE_SITES.keys() - found_writers)
+        assert not stale, f"{stale} no longer write identity — remove them."
+
+    def test_no_stale_wrapper_entry(
+        self, found_writers: set[tuple[str, str]],
+    ) -> None:
+        stale = sorted(_IDENTITY_WRITER_WRAPPERS - found_writers)
+        assert not stale, f"{stale} no longer hand the write on — remove them."
+
+    def test_the_tiers_own_modules_are_scanned(self, tmp_path: Path) -> None:
+        """Only the wrapper is exempt.  Another function in the same file,
+        or in the file that defines the writer, is found."""
+        wrapper = (
+            "class RelationshipMemory:\n"
+            "    async def upsert_identity(self, other, fields):\n"
+            "        return await _upsert_identity(self._db, other, fields)\n"
+            "    async def name_peer(self, other):\n"
+            "        return await self.upsert_identity(other, {'name': 'A'})\n"
+        )
+        definition = (
+            "async def upsert_identity(db, other, fields):\n"
+            "    pass\n"
+            "async def name_peer(db, other):\n"
+            "    await upsert_identity(db, other, {'name': 'A'})\n"
+        )
+        memory = tmp_path / "agents" / "memory"
+        memory.mkdir(parents=True)
+        (memory / "relationship.py").write_text(wrapper, encoding="utf-8")
+        (memory / "relationship_mutations.py").write_text(definition, encoding="utf-8")
+        assert _scan_identity_writers(tmp_path) - _IDENTITY_WRITER_WRAPPERS == {
+            ("agents/memory/relationship.py", "RelationshipMemory.name_peer"),
+            ("agents/memory/relationship_mutations.py", "name_peer"),
+        }
 
     @pytest.mark.parametrize(
         "source",
         [
-            "async def f(rel):\n    await rel.update_trust('a', 0.1, 'why')\n",
-            "async def f(db):\n    await _update_trust(db, 'a', 'b', 0.1, 'why')\n",
-            "async def f(rel):\n    await rel.apply_decay(decay_rate=0.01)\n",
+            "async def f(rel):\n    await rel.upsert_identity('a', {'name': 'A'})\n",
+            "async def f(db):\n    await _upsert_identity(db, 'me', 'a', {})\n",
+            # A reference handed on without a call, to be called elsewhere.
+            "def f(rel):\n    return rel.upsert_identity\n",
+            "def f(rel, run):\n    return run(_upsert_identity, rel)\n",
+            # The writer imported under a name the scan does not know.
+            "def f():\n"
+            "    from agents.memory.relationship_mutations import (\n"
+            "        upsert_identity as write_it,\n"
+            "    )\n"
+            "    return write_it\n",
+            "def f():\n"
+            "    import agents.memory.relationship_mutations as m\n"
+            "    return m.upsert_identity\n",
         ],
     )
-    def test_finder_flags_a_writer(self, source: str) -> None:
+    def test_flags_a_reference_to_the_writer(self, source: str) -> None:
         assert _writer_sites_in(source) == {"f"}
 
-    def test_finder_ignores_a_read(self) -> None:
-        assert _writer_sites_in("async def f(rel):\n    await rel.get_trust('a')\n") == set()
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "async def f(rel):\n    await rel.get_identity('a')\n",
+            # The tier's own alias is a name the scan knows.
+            "from .relationship_mutations import upsert_identity as _upsert_identity\n",
+            "from agents.memory.relationship_mutations import upsert_identity\n",
+            # A definition and an export are not references.
+            "async def upsert_identity(db):\n    pass\n",
+            '__all__ = ["upsert_identity"]\n',
+        ],
+    )
+    def test_ignores_what_does_not_reach_the_writer(self, source: str) -> None:
+        assert _writer_sites_in(source) == set()
+
+    def test_the_scan_reads_the_harness_and_the_scripts_too(
+        self, tmp_path: Path,
+    ) -> None:
+        """The eval harness runs a persona, so a caller there writes the
+        same row.  No script does today; the tree is scanned so that a
+        caller added there is seen."""
+        call = "async def f(rel):\n    await rel.upsert_identity('a', {'name': 'A'})\n"
+        for name in (
+            "agents/tools/x.py", "evaluators/y.py", "scripts/z.py",
+            "agents/tests/test_t.py", "docs/w.py",
+        ):
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(call, encoding="utf-8")
+        assert _scan_identity_writers(tmp_path) == {
+            ("agents/tools/x.py", "f"),
+            ("evaluators/y.py", "f"),
+            ("scripts/z.py", "f"),
+        }
 
 
 class TestSiteFinder:

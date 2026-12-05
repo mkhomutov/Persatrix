@@ -37,7 +37,6 @@ from agents.memory.episodic_retention import (
 from agents.memory.interaction_janitor import cleanup_closing_interactions
 from agents.memory.migrations import _MIGRATION_HANDLERS, MIGRATIONS, _apply_migrations
 from agents.memory.relationship import RelationshipMemory
-from agents.memory.relationship_decay import apply_decay
 from agents.memory.relationship_mutations import record_interaction
 from agents.memory.scheduled_wakes import ScheduledWakeRow, ScheduledWakesCache
 
@@ -81,7 +80,9 @@ async def _assert_lock_released(
         await episodic.store_episode(summary="after the sweep", context={})
 
 
-# ─── The five writes that committed only when a row changed ──────────
+# ─── The writes that committed only when a row changed ───────────────
+# There were five.  The fifth, the trust decay pass, was retired with the
+# trust score (ISSUE-0291).
 
 
 async def _janitor(tiers: Tiers) -> aiosqlite.Connection:
@@ -129,21 +130,14 @@ async def _summarize_old(tiers: Tiers) -> aiosqlite.Connection:
     return db
 
 
-async def _decay(tiers: Tiers) -> aiosqlite.Connection:
-    db = tiers[1]._ensure_db()
-    assert await apply_decay(db, AGENT) == 0
-    return db
-
-
 @pytest.mark.parametrize(
     "zero_row_write",
-    [_janitor, _clear_failed, _delete_old, _summarize_old, _decay],
+    [_janitor, _clear_failed, _delete_old, _summarize_old],
     ids=[
         "cleanup_closing_interactions",
         "clear_failed_episode_for_interaction",
         "delete_old_episodes",
         "summarize_old_episodes",
-        "apply_decay",
     ],
 )
 async def test_a_write_that_changes_no_row_releases_the_lock(

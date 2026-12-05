@@ -54,10 +54,8 @@ class TestRenderIdentity:
         rel = RelationshipSummary(
             other_participant_id="user-alice",
             other_participant_type="user",
-            trust_score=0.5,
             interaction_count=0,
             last_interaction_at=None,
-            notes=None,
             identity={"name": "Alice", "role": "engineer", "prefs": ["Rust"]},
         )
         section = _render(rel)
@@ -75,10 +73,8 @@ class TestRenderIdentity:
         rel = RelationshipSummary(
             other_participant_id="iron-fox",
             other_participant_type="agent",
-            trust_score=0.5,
             interaction_count=0,
             last_interaction_at=None,
-            notes=None,
             identity=None,
         )
         assert _render(rel) is None
@@ -87,10 +83,8 @@ class TestRenderIdentity:
         rel = RelationshipSummary(
             other_participant_id="user-alice",
             other_participant_type="user",
-            trust_score=0.5,
             interaction_count=3,
             last_interaction_at=None,
-            notes=None,
             identity={"name": "Alice"},
         )
         section = _render(rel)
@@ -107,10 +101,8 @@ class TestRenderIdentity:
         rel = RelationshipSummary(
             other_participant_id="user-alice",
             other_participant_type="user",
-            trust_score=0.5,
             interaction_count=0,
             last_interaction_at=None,
-            notes=None,
             identity={"name": "Max", "raw": "Lives in Berlin"},
         )
         section = _render(rel)

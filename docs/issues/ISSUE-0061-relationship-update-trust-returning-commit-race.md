@@ -98,11 +98,13 @@ are unchanged; only the cursor-draining call changed, so the trust
 arithmetic and the `row is None` handling are behaviour-preserving.
 
 Regression test:
-[`tests/unit/python/test_relationship_memory_concurrent_writes.py`](../../tests/unit/python/test_relationship_memory_concurrent_writes.py)
-drives a real `RelationshipMemory` on a real `aiosqlite` connection — a
+`tests/unit/python/test_relationship_memory_concurrent_writes.py`
+drove a real `RelationshipMemory` on a real `aiosqlite` connection — a
 decay sweep (`apply_decay`, a plain `UPDATE` + `COMMIT` writer)
 concurrent with a burst of `update_trust` upserts. Red before the fix
 (the real `OperationalError`, 8/8 decay `COMMIT`s raced); green after.
+The test was removed with both functions when the trust score was retired
+([ISSUE-0291](ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
 
 ## Notes
 

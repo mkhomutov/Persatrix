@@ -109,12 +109,6 @@ async def test_read_pool_raises_society_disabled_in_single_agent_mode() -> None:
         await st.read_pool("design-notes")
 
 
-async def test_query_inbound_trust_raises_society_disabled_in_single_agent_mode() -> None:
-    st = MemoryStore(agent_id="alice", db_path=":memory:", society_dsn=None)
-    with pytest.raises(SocietyDisabled):
-        await st.query_inbound_trust()
-
-
 async def test_society_disabled_message_names_the_config_key() -> None:
     """The error tells the operator which config knob enables the tier."""
     st = MemoryStore(agent_id="alice", db_path=":memory:", society_dsn=None)

@@ -354,7 +354,7 @@ async def _speak(t: _Tiers, principal: str, marker: str, asserted_at: float) -> 
     """
     with principal_scope(principal):
         await t.facade.store_observation(f"{marker}: discussed the vendor")
-        await t.rels.update_trust("alice", 0.2, f"{marker}: kept a commitment")
+        await t.rels.upsert_identity("alice", {"role": marker})
         await t.rels.record_interaction("alice", "task_delegation", outcome=marker)
         await t.facts.store(
             subject=_SUBJECT, predicate="works_at", object=marker,
@@ -373,6 +373,7 @@ class TestTwoPrincipalsIsolatedInOneProcess:
             episodes = await tiers.facade.retrieve_relevant("vendor")
             facts = await tiers.facts.recall(subject=_SUBJECT)
             summary = await tiers.rels.get_relationship_summary("alice")
+            identity = await tiers.rels.get_identity("alice")
         assert any("alice-secret" in e.content for e in episodes), (
             "a principal must recall its own room episodes"
         )
@@ -386,17 +387,23 @@ class TestTwoPrincipalsIsolatedInOneProcess:
             "cross-tenant bleed: the participant-keyed relationship record "
             "(primary key omits session_id) counted the other account's turn"
         )
+        assert identity == {"role": "alice-secret"}, (
+            "cross-tenant bleed: the identity on the relationship record "
+            "crossed accounts"
+        )
 
         with principal_scope(_BOB):
             episodes = await tiers.facade.retrieve_relevant("vendor")
             facts = await tiers.facts.recall(subject=_SUBJECT)
             summary = await tiers.rels.get_relationship_summary("alice")
+            identity = await tiers.rels.get_identity("alice")
         assert any("bob-secret" in e.content for e in episodes)
         assert not any("alice-secret" in e.content for e in episodes), (
             "cross-tenant bleed: bob recalled alice's episode from the shared room"
         )
         assert [f.object for f in facts] == ["bob-secret"]
         assert summary.interaction_count == 1
+        assert identity == {"role": "bob-secret"}
 
     async def test_a_principal_reads_its_own_arc_back(self, tiers: _Tiers) -> None:
         """The complement: strictness must not narrow recall *within* a tenant.

@@ -141,7 +141,9 @@ def test_seed_recipe_is_pre_rfc0041_subset() -> None:
     assertion that would silently never run until 4b."""
     es = load_eval_set(_recipe_path())
     assert es.assertions.final_transcript, "the dementia seed asserts on the transcript"
-    assert es.assertions.terminal_state, "the dementia seed asserts on terminal trust state"
+    assert es.assertions.terminal_state, (
+        "the dementia seed asserts on the interactions the persona recorded"
+    )
     assert not es.assertions.event_count, "event_count needs RFC 0041 — defer to 4b"
     assert es.assertions.event_sequence is None, "event_sequence needs RFC 0041 — defer to 4b"
     assert all(not t.events for i in es.interactions for t in i.turns), (

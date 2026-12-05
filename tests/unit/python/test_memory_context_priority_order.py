@@ -112,8 +112,6 @@ class _FakeRel:
     other_participant_id: str = "agent-a"
     other_participant_type: str = "agent"
     interaction_count: int = 5
-    trust_score: float = 0.7
-    notes: str | None = "agent-a is detail-oriented"
     last_interaction_at: float | None = 1.0
     first_interaction_at: float | None = 0.0
 

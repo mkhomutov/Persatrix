@@ -1,25 +1,24 @@
 """ISSUE-0165 — a persona reads its relationship with a peer the same way
 in every session.
 
-A persona keeps one relationship row per peer: the trust score, the notes
-on the last trust change, and the peer's identity.  The row's primary key
-has no session in it, because a relationship follows the peer across
-channels (Decision 3 in ``docs/memory-scope-axes.md``).  The row still
-records the session it was first written in, and until this fix every
-read filtered on that tag.  So a peer whose row was first written in one
-session read as a stranger in every other one:
-
-* With ``PERSATRIX_SESSION_ID`` set at boot, a peer seeded from the
-  ``relationships:`` config is tagged with that boot session.  Channel
-  turns run under the orchestrator's per-channel session, so the
-  configured trust never reached a prompt.
-* A peer first met under one session was hidden in the next, together
-  with that next session's own conversations with the peer.
+A persona keeps one relationship row per peer, which holds the peer's
+identity.  The row's primary key has no session in it, because a
+relationship follows the peer across channels (Decision 3 in
+``docs/memory-scope-axes.md``).  The row still records the session it was
+first written in, and until this fix every read but identity's filtered
+on that tag.  So a peer whose row was first written in one session read
+as a stranger in every other one, together with that session's own
+conversations with the peer.
 
 The fix drops the session filter from the row read only.  The history
 drawn from the ``interactions`` table (count, recent interactions, first
 and last seen) stays per-session, as ISSUE-0080 set it.  The epoch and
 principal filters stay strict.
+
+The reported case was a trust score seeded from the ``relationships:``
+config under the boot session.  The score and its seed were retired
+(ISSUE-0291), so a row first written under the boot session stands in
+for it here.
 """
 
 from __future__ import annotations
@@ -45,17 +44,21 @@ from ._persona_test_helpers import _PERSONA_CONFIG, _make_client
 CHANNEL_SESSION = "0199a000-0000-7000-8000-000000000001"
 OTHER_SESSION = "0199a000-0000-7000-8000-000000000002"
 
-#: The ``relationships:`` block ``config/agents.yaml`` gives ember-owl.
-_SEEDS: list[dict[str, object]] = [{"agent_id": "iron-fox", "trust_level": 0.9}]
+#: The session the persona boots under when ``PERSATRIX_SESSION_ID`` is set.
+BOOT_SESSION = "run-boot"
 
 
 @pytest.fixture
-async def booted_with_session(monkeypatch: pytest.MonkeyPatch):
+async def met_at_boot(monkeypatch: pytest.MonkeyPatch):
     """ember-owl's relationship tier, booted with ``PERSATRIX_SESSION_ID``
-    set and seeded from config the way ``initialize_memory`` seeds it."""
-    monkeypatch.setenv(SESSION_ID_ENV_VAR, "run-boot")
+    set, with one row first written under that boot session."""
+    monkeypatch.setenv(SESSION_ID_ENV_VAR, BOOT_SESSION)
     mem = RelationshipMemory(agent_id="ember-owl", db_path=":memory:")
-    await mem.initialize(config_relationships=_SEEDS, session_id="run-boot")
+    await mem.initialize()
+    await mem.record_interaction(
+        "iron-fox", "conversation", outcome="met at boot", session_id=BOOT_SESSION,
+    )
+    await mem.upsert_identity("iron-fox", {"name": "Iron Fox"})
     yield mem
     await mem.close()
 
@@ -68,41 +71,37 @@ async def rel():
     await mem.close()
 
 
-class TestConfiguredPeerInEveryChannel:
-    """The reported case: a seed tagged with the boot session."""
+class TestPeerMetAtBootInEveryChannel:
+    """A row tagged with the boot session, read inside a channel."""
 
-    async def test_seeded_trust_reads_the_same_inside_a_channel(
-        self, booted_with_session: RelationshipMemory,
+    async def test_the_row_reads_the_same_inside_a_channel(
+        self, met_at_boot: RelationshipMemory,
     ) -> None:
-        assert await booted_with_session.get_trust("iron-fox") == pytest.approx(0.9)
+        assert await met_at_boot.get_identity("iron-fox") == {"name": "Iron Fox"}
         with session_scope(CHANNEL_SESSION):
-            assert await booted_with_session.get_trust("iron-fox") == pytest.approx(0.9)
-            summary = await booted_with_session.get_relationship_summary("iron-fox")
-        assert summary.trust_score == pytest.approx(0.9)
+            assert await met_at_boot.get_identity("iron-fox") == {"name": "Iron Fox"}
 
     async def test_the_channels_own_interactions_are_counted(
-        self, booted_with_session: RelationshipMemory,
+        self, met_at_boot: RelationshipMemory,
     ) -> None:
-        await booted_with_session.record_interaction(
+        await met_at_boot.record_interaction(
             "iron-fox", "conversation", outcome="planned the release",
             session_id=CHANNEL_SESSION,
         )
         with session_scope(CHANNEL_SESSION):
-            summary = await booted_with_session.get_relationship_summary("iron-fox")
-        assert summary.trust_score == pytest.approx(0.9)
+            summary = await met_at_boot.get_relationship_summary("iron-fox")
         assert summary.interaction_count == 1
         assert [i.outcome for i in summary.recent_interactions] == [
             "planned the release",
         ]
         assert summary.last_interaction_at is not None
 
-    async def test_the_list_read_shows_the_seed_inside_a_channel(
-        self, booted_with_session: RelationshipMemory,
+    async def test_the_list_read_shows_the_row_inside_a_channel(
+        self, met_at_boot: RelationshipMemory,
     ) -> None:
         with session_scope(CHANNEL_SESSION):
-            rels = await booted_with_session.get_all_relationships()
+            rels = await met_at_boot.get_all_relationships()
         assert [r.other_participant_id for r in rels] == ["iron-fox"]
-        assert rels[0].trust_score == pytest.approx(0.9)
         assert rels[0].interaction_count == 0
 
 
@@ -136,95 +135,102 @@ class TestPeerFirstMetInAnotherSession:
         assert first.interaction_count == 1
         assert [i.outcome for i in first.recent_interactions] == ["met at the lake"]
 
-    async def test_trust_is_one_value_for_the_pair(
+    async def test_identity_is_one_value_for_the_pair(
         self, rel: RelationshipMemory,
     ) -> None:
         await rel.record_interaction("peer-b", "conversation", session_id=CHANNEL_SESSION)
-        await rel.update_trust("peer-b", 0.2, "kept a promise")
-        readings: list[float] = []
+        await rel.upsert_identity("peer-b", {"name": "Bea"})
         for session in (CHANNEL_SESSION, OTHER_SESSION, "legacy"):
             with session_scope(session):
-                readings.append(await rel.get_trust("peer-b"))
-                summary = await rel.get_relationship_summary("peer-b")
-                readings.append(summary.trust_score)
-                assert summary.notes == "kept a promise"
-        assert readings == pytest.approx([0.7] * 6)
+                assert await rel.get_identity("peer-b") == {"name": "Bea"}
 
 
-class TestSeededRowStaysInsideItsEpochAndTenant:
+class TestRowStaysInsideItsEpochAndTenant:
     """Only the session axis came off the row read.
 
-    The seed is tagged with a boot session here, not ``legacy``, so the
+    The row is tagged with a boot session here, not ``legacy``, so the
     reads inside ``session_scope`` really are foreign-session reads: they
     find the row (that is ISSUE-0165) while a foreign epoch or tenant
-    still finds nothing.  These are also the only tests that a config
-    seed is tagged with the *active* epoch and principal rather than the
-    column defaults.
+    still finds nothing.
 
-    Each read that the prompt path uses is checked, ``get_relationship_summary``
-    above all: it is the one row read a persona turn makes, and since
-    ISSUE-0165 the epoch and principal predicates are all that bind it.
+    Each read that the prompt path uses is checked,
+    ``get_relationship_summary`` and ``get_identity``: since ISSUE-0165
+    the epoch and principal predicates are all that bind them.
     """
 
-    async def test_another_epoch_reads_neutral_trust(self) -> None:
+    @staticmethod
+    async def _meet(mem: RelationshipMemory) -> None:
+        await mem.initialize()
+        await mem.record_interaction(
+            "iron-fox", "conversation", session_id=BOOT_SESSION,
+        )
+        await mem.upsert_identity("iron-fox", {"name": "Iron Fox"})
+
+    async def test_another_epoch_reads_a_stranger(self) -> None:
         mem = RelationshipMemory(agent_id="ember-owl", db_path=":memory:")
         try:
             with epoch_scope("run-1"):
-                await mem.initialize(
-                    config_relationships=_SEEDS, session_id="run-boot",
-                )
+                await self._meet(mem)
             with epoch_scope("run-2"), session_scope(CHANNEL_SESSION):
-                assert await mem.get_trust("iron-fox") == 0.5
-                foreign = await mem.get_relationship_summary("iron-fox")
-                assert foreign.trust_score == 0.5
-                assert foreign.notes is None
+                foreign = await mem.get_relationship_summary("iron-fox", sessions="*")
+                assert foreign.interaction_count == 0
+                assert await mem.get_identity("iron-fox") is None
                 assert (await mem.get_all_relationships()) == []
             with epoch_scope("run-1"), session_scope(CHANNEL_SESSION):
-                assert await mem.get_trust("iron-fox") == pytest.approx(0.9)
-                own = await mem.get_relationship_summary("iron-fox")
-                assert own.trust_score == pytest.approx(0.9)
+                own = await mem.get_relationship_summary("iron-fox", sessions="*")
+                assert own.interaction_count == 1
+                assert await mem.get_identity("iron-fox") == {"name": "Iron Fox"}
         finally:
             await mem.close()
 
-    async def test_another_principal_reads_neutral_trust(self) -> None:
+    async def test_another_principal_reads_a_stranger(self) -> None:
         mem = RelationshipMemory(agent_id="ember-owl", db_path=":memory:")
         try:
             with principal_scope("tenant-a"):
-                await mem.initialize(
-                    config_relationships=_SEEDS, session_id="run-boot",
-                )
-                await mem.update_trust("iron-fox", -0.2, "missed the handover")
+                await self._meet(mem)
             with principal_scope("tenant-b"), session_scope(CHANNEL_SESSION):
-                assert await mem.get_trust("iron-fox") == 0.5
-                foreign = await mem.get_relationship_summary("iron-fox")
-                assert foreign.trust_score == 0.5
-                # tenant-a's trust note must not cross the tenant wall.
-                assert foreign.notes is None
+                foreign = await mem.get_relationship_summary("iron-fox", sessions="*")
+                assert foreign.interaction_count == 0
+                # tenant-a's identity must not cross the tenant wall.
+                assert await mem.get_identity("iron-fox") is None
                 assert (await mem.get_all_relationships()) == []
             with principal_scope("tenant-a"), session_scope(CHANNEL_SESSION):
-                assert await mem.get_trust("iron-fox") == pytest.approx(0.7)
-                own = await mem.get_relationship_summary("iron-fox")
-                assert own.trust_score == pytest.approx(0.7)
-                assert own.notes == "missed the handover"
+                own = await mem.get_relationship_summary("iron-fox", sessions="*")
+                assert own.interaction_count == 1
+                assert await mem.get_identity("iron-fox") == {"name": "Iron Fox"}
         finally:
             await mem.close()
 
 
-class TestConfiguredPeerReachesThePrompt:
-    """End to end through the persona: boot with the variable set, close a
-    DM with the configured peer in its channel, then take the next turn."""
+class TestPeerReachesThePrompt:
+    """End to end through the persona: boot with the variable set, meet a
+    peer under the boot session, close a DM with it in its channel, then
+    take the next turn.
+
+    The row is first written under the boot session, as the seed wrote it,
+    so the DM's turn has to read a row another session created (ISSUE-0165).
+    The peer is also one the configuration's ``relationships`` block names
+    with a ``trust_level``.  This was the one case in which a prompt showed
+    a ``Trust:`` line; the block is no longer read (ISSUE-0291), so the
+    section shows the DM's interaction and no score.
+    """
 
     async def test_relationship_section_renders_in_the_dm(
         self, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        monkeypatch.setenv(SESSION_ID_ENV_VAR, "run-boot")
+        monkeypatch.setenv(SESSION_ID_ENV_VAR, BOOT_SESSION)
         config = copy.deepcopy(_PERSONA_CONFIG)
-        config["relationships"] = copy.deepcopy(_SEEDS)
+        config["relationships"] = [
+            {"agent_id": "iron-fox", "type": "reports_to_me", "trust_level": 0.9},
+        ]
         agent = create_persona_agent(
             agent_id="ember-owl", config=config, llm_client=_make_client(),
         )
         await agent.initialize_memory()
         try:
+            await agent._relationship_memory.record_interaction(
+                "iron-fox", "conversation", session_id=BOOT_SESSION,
+            )
             now = time.time()
             # What the close path hands over: the interaction keeps the
             # session it was opened under, the DM channel's.
@@ -245,9 +251,9 @@ class TestConfiguredPeerReachesThePrompt:
                     metadata={"sender_participant_type": "agent"},
                 ))
             section = agent._working_memory.get_section("relationship_context")
-            assert section is not None, "the configured peer read as a stranger"
+            assert section is not None, "the peer read as a stranger"
             assert "Relationship with iron-fox" in section.content
-            assert "Trust: 0.90" in section.content
             assert "Interactions: 1" in section.content
+            assert "Trust:" not in section.content
         finally:
             await agent.close_memory()

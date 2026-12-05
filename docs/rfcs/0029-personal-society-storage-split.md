@@ -309,6 +309,14 @@ CREATE TABLE decision_records (...);
 CREATE TABLE audit_chain (...);
 ```
 
+> 2026-12-04 — The trust score is retired
+> ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
+> `update_trust`, `get_trust` and the facade's `query_inbound_trust` stub
+> are removed, and the retirement's last PR drops
+> `relationships.trust_score`. The `bonds_inbound` projection, its outbox and each passage of this RFC that
+> names them were designed around that score. They are unslotted and need a
+> new design before anything is built from them.
+
 **Why bonds get a projection rather than full lift.** Personal-tier `RelationshipMemory.get_trust("bob")` is on the persona's hot read path — every prompt assembly that mentions Bob asks for it. Network-distant Postgres reads would push tick latency up. The personal SQLite row stays authoritative; the Postgres projection is for the rare "who trusts X" queries that the personal layout cannot serve. Write amplification is one extra UPSERT per `update_trust` call — measured in single-digit milliseconds, paid by the writer (not the reader).
 
 **Bonds projection atomicity (write-through + outbox + nightly reconcile).** The naive write-through ("update SQLite, then UPSERT Postgres in the same call") has three failure modes that a hot-path projection cannot ignore: (a) SQLite commits, Postgres write fails (network blip, Postgres restart, transient credential rotation) and the projection drifts silently; (b) no rebuild path means a drifted projection stays wrong forever, defeating the SA-1 "compliance erasure is one JOIN-and-DELETE" promise; (c) `participant_type` was missing from the original sketch and the agent↔user / agent↔group cases (real per RFC 0011 chat-as-DM) would silently lose information. The schema above closes (c). The atomicity model is:

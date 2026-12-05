@@ -203,7 +203,6 @@ _ENDED_ELSEWHERE = {
 
 #: Statements whose text this check cannot read, each confirmed a read.
 _NOT_A_WRITE = {
-    "relationship_queries.py::get_trust": "a SELECT built by _pair_row_query",
     "relationship_queries.py::get_identity": "a SELECT built by _pair_row_query",
     "relationship_queries.py::get_relationship_summary":
         "a SELECT built by _pair_row_query",

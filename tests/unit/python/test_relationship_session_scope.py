@@ -4,8 +4,8 @@ Tests for RFC 0031 Phase 2 PR 3 — session-scoped recall on the
 
 PR 2 closed F-3 on episodes + notes; PR 3 extended the same §D contract
 to the relationship reads.  ISSUE-0165 took the relationship *row* back
-out of it: the row (trust, notes, identity) is one per pair and reads
-the same from every session, so ``get_trust`` takes no ``sessions`` and
+out of it: the row (identity) is one per pair and reads
+the same from every session, so ``get_identity`` takes no ``sessions`` and
 ``get_all_relationships`` lists every row.  What stays session-scoped is
 the interaction history — the count, recent interactions and first /
 last seen on ``get_relationship_summary`` and ``get_all_relationships``
@@ -20,7 +20,7 @@ last seen on ``get_relationship_summary`` and ``get_all_relationships``
   legacy-only collapse).
 
 This file keeps the ``sessions`` modes and the row pins that sit beside
-them; the reported seeded-peer case, the persona prompt path and the
+them; the peer met under the boot session, the persona prompt path and the
 epoch / principal guards on the row are in
 :mod:`tests.unit.python.test_relationship_row_cross_session`.  Both
 files pin the shared row, so a change to that rule fails tests in each.
@@ -193,55 +193,22 @@ class TestGetAllRelationshipsSessionFilter:
             await memory_at_run_a.get_all_relationships(sessions=[])
 
 
-# ─── get_trust — one value per pair ─────────────────────────
-
-
-class TestGetTrustIsPerPair:
-    """:meth:`get_trust` reads the one row for the pair, with no session
-    filter and no ``sessions`` argument (ISSUE-0165).
-
-    PR 3 filtered it, so a peer whose row was first written in a
-    non-active non-legacy session read as the neutral default (0.5).  A
-    peer seeded from config under the boot session therefore never
-    reached a channel's prompt.  There is no ``legacy`` case to pin any
-    more: with no filter on the read, a ``legacy``-tagged row is read
-    like any other, which is what the test below shows for ``run-b``.
-    """
-
-    async def test_row_first_written_in_another_session_is_read(
-        self, memory_at_run_a: RelationshipMemory,
-    ) -> None:
-        # Bump peer-b's trust on a row first written under run-b.
-        await memory_at_run_a.record_interaction(
-            "peer-b", "task_delegation", session_id="run-b",
-        )
-        await memory_at_run_a.update_trust(
-            "peer-b", 0.2, "ran a task",
-        )
-        # 0.5 default + 0.2 delta = 0.7, read from run-a.
-        trust = await memory_at_run_a.get_trust("peer-b")
-        assert trust == pytest.approx(0.7)
-
-
 # ─── get_relationship_summary — sessions parameter ──────────
 
 
 class TestGetRelationshipSummarySessionFilter:
-    async def test_default_reads_the_row_but_not_foreign_history(
+    async def test_default_shows_no_foreign_history(
         self, memory_at_run_a: RelationshipMemory,
     ) -> None:
-        """A row first written in another non-legacy session gives its
-        trust and notes under default recall, matching :meth:`get_trust`,
-        but none of that session's interactions.  PR 3 returned the "no
-        relationship" summary here (ISSUE-0165).
+        """A row first written in another non-legacy session shows none
+        of that session's interactions under default recall.  The row
+        itself is still read (ISSUE-0165): the list-read tests above and
+        ``test_relationship_row_cross_session.py`` hold that.
         """
         await memory_at_run_a.record_interaction(
             "peer-b", "task_delegation", session_id="run-b",
         )
-        await memory_at_run_a.update_trust("peer-b", 0.2, "ran a task")
         summary = await memory_at_run_a.get_relationship_summary("peer-b")
-        assert summary.trust_score == pytest.approx(0.7)
-        assert summary.notes == "ran a task"
         assert summary.interaction_count == 0
         assert summary.recent_interactions == []
         assert summary.first_interaction_at is None
@@ -319,11 +286,9 @@ class TestCrossRelationshipMemoryInstanceSharing:
                     "fingerprint-peer", "task_delegation",
                     session_id="run-a",
                 )
-                # Give the row something only a shared read can return:
-                # the "no relationship" summary PR 3 returned here carries
-                # the default trust and no notes.
-                await mem_a.update_trust(
-                    "fingerprint-peer", 0.2, "ran the migration",
+                # Give the row something only a shared read can return.
+                await mem_a.upsert_identity(
+                    "fingerprint-peer", {"name": "Finn"},
                 )
             finally:
                 await mem_a.close()
@@ -339,14 +304,13 @@ class TestCrossRelationshipMemoryInstanceSharing:
                 # PR 3 made this empty; since ISSUE-0165 the run-a row is
                 # listed, with none of run-a's interactions.
                 assert [
-                    (r.other_participant_id, r.interaction_count, r.trust_score)
-                    for r in rels
-                ] == [("fingerprint-peer", 0, pytest.approx(0.7))]
-                # The row's own fields cross: run-b reads run-a's trust and
-                # its trust note ...
-                assert summary.trust_score == pytest.approx(0.7)
-                assert summary.notes == "ran the migration"
-                assert await mem_b.get_trust("fingerprint-peer") == pytest.approx(0.7)
+                    (r.other_participant_id, r.interaction_count) for r in rels
+                ] == [("fingerprint-peer", 0)]
+                # The row's own field crosses: run-b reads the identity
+                # run-a wrote ...
+                assert await mem_b.get_identity("fingerprint-peer") == {
+                    "name": "Finn",
+                }
                 # ... while run-a's interactions stay in run-a.
                 assert summary.interaction_count == 0
                 assert summary.recent_interactions == []

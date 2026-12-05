@@ -1,8 +1,7 @@
 """
 Write/mutation helpers for RelationshipMemory.
 
-Contains trust updates, interaction recording, and trust seeding; decay is
-in ``relationship_decay.py``.
+Contains interaction recording and the identity write.
 All functions accept an open ``aiosqlite.Connection`` and an ``agent_id``
 string; they carry no object state and are safe to call from any async context.
 """
@@ -31,140 +30,15 @@ from .relationship_queries import (
     validate_other_id,
     validate_participant_types,
 )
-from .relationship_types import (
-    _DEFAULT_TRUST,
-    _MAX_TRUST_DELTA,
-    merge_identity,
-)
+from .relationship_types import merge_identity
 
 logger = logging.getLogger(__name__)
 _tracer = trace.get_tracer(__name__)
 
 __all__ = [
     "record_interaction",
-    "seed_trust",
-    "update_trust",
     "upsert_identity",
 ]
-
-
-@ends_transaction
-async def update_trust(
-    db: aiosqlite.Connection,
-    agent_id: str,
-    other_id: str,
-    delta: float,
-    reason: str,
-    *,
-    participant_type: str = "agent",
-    other_participant_type: str = "agent",
-    principal_id: str = DEFAULT_PRINCIPAL_ID,
-    epoch_id: str = DEFAULT_EPOCH_ID,
-) -> float:
-    """Update trust score. Returns new value (clamped to [0.0, 1.0]).
-
-    *delta* is clamped to ±0.2 to prevent single interactions from
-    swinging trust dramatically.
-
-    ``principal_id`` (ISSUE-0081 PR 3; default :data:`DEFAULT_PRINCIPAL_ID`)
-    tags the row and is part of the ``relationships`` primary key, so this
-    upsert lands on — and reads back — *this* tenant's row.  Without it a
-    first-touch ``update_trust`` created a row under the column default
-    ``local`` (invisible to the writing tenant, leaked to the default
-    principal) and a second tenant's upsert mutated the first's
-    ``trust_score`` (review H1 / H2).
-
-    ``epoch_id`` (ISSUE-0085 PR 3; default :data:`DEFAULT_EPOCH_ID`) is
-    likewise part of the ``relationships`` primary key (migration v12), so
-    the same first-touch / cross-writer guarantees hold for the run/test
-    isolation axis — a fresh epoch upserts its own row.
-
-    .. note::
-
-       The *reason* overwrites the previous ``notes`` value on the
-       relationship row — only the most recent trust-change reason
-       is retained.
-    """
-    validate_other_id(other_id)
-    validate_participant_types(participant_type, other_participant_type)
-    if math.isnan(delta) or math.isinf(delta):
-        raise ValueError(f"delta must be a finite number, got {delta}")
-    delta = max(-_MAX_TRUST_DELTA, min(_MAX_TRUST_DELTA, delta))
-    reason = truncate_field(agent_id, reason, other_id, "reason")
-
-    insert_trust = max(0.0, min(1.0, _DEFAULT_TRUST + delta))
-
-    attrs: dict[str, Any] = {
-        "agent.id": agent_id,
-        "participant.id": other_id,
-        "delta.kind": "trust",
-        "delta.value": delta,
-    }
-    with _tracer.start_as_current_span(RELATIONSHIP_UPDATE_SPAN, attributes=attrs) as span:
-        # SQL-level arithmetic in ON CONFLICT avoids TOCTOU race.
-        # RETURNING avoids a separate get_trust() round-trip (SQLite >= 3.35).
-        #
-        # ISSUE-0061: drain the RETURNING row with ``execute_fetchall``
-        # (one aiosqlite round-trip), not ``execute()`` + a separate
-        # ``fetchone()``.  ``execute()`` steps a RETURNING statement only
-        # to its first row, leaving the *write* VDBE active across the
-        # ``await`` before ``fetchone()``; on RelationshipMemory's shared
-        # connection a concurrent ``COMMIT`` in that gap raised "cannot
-        # commit transaction - SQL statements in progress".  One
-        # round-trip never suspends it — same fix as ISSUE-0055's
-        # increment_interaction_count on the episodic connection.
-        rows = list(await db.execute_fetchall(
-            """
-            INSERT INTO relationships
-                (participant_id, participant_type,
-                 other_participant_id, other_participant_type,
-                 trust_score, interaction_count,
-                 last_interaction_at, notes, principal_id, epoch_id)
-            VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?, ?)
-            ON CONFLICT(participant_id, participant_type,
-                        other_participant_id, other_participant_type,
-                        principal_id, epoch_id) DO UPDATE SET
-                trust_score = MAX(0.0, MIN(1.0, relationships.trust_score + ?)),
-                notes = ?
-            RETURNING trust_score
-            """,
-            (
-                agent_id,
-                participant_type,
-                other_id,
-                other_participant_type,
-                insert_trust,
-                reason,
-                principal_id,
-                epoch_id,
-                delta,
-                reason,
-            ),
-        ))
-        await db.commit()
-        row = rows[0] if rows else None
-
-        # Set ``trust.new`` on every code path so the most diagnostic
-        # attribute is always present.  When ``RETURNING`` yields no
-        # row the INSERT branch fired, so the trust value is the
-        # newly-inserted ``insert_trust`` (no ``MAX``/``MIN`` clamp
-        # applies on insert because we already clamped above).
-        if row is None:
-            new_trust = insert_trust
-        else:
-            new_trust = float(row[0])
-        span.set_attribute("trust.new", new_trust)
-        if row is None:
-            return insert_trust
-        logger.debug(
-            "Trust %s→%s: %.3f (delta=%.3f, reason=%s)",
-            agent_id,
-            other_id,
-            new_trust,
-            delta,
-            reason,
-        )
-        return new_trust
 
 
 @ends_transaction
@@ -191,12 +65,8 @@ async def upsert_identity(
     :func:`~agents.memory.relationship_types.merge_identity`-merged into the
     existing identity (scalar last-writer-wins; ``prefs`` order-preserving
     union), so partial updates across turns accumulate.  The row is created
-    with the neutral default trust if it does not yet exist.
-
-    **Never touches ``notes``.**  ``notes`` holds the latest *trust-change
-    reason* (overwritten by every :func:`update_trust`); identity gets its
-    own dedicated ``identity`` column (migration v13) so a trust write
-    cannot clobber a name, and vice versa.
+    if it does not yet exist.  Identity has its own ``identity`` column
+    (migration v13), and this write touches no other.
 
     ``principal_id`` / ``epoch_id`` are part of the relationship primary key,
     so cross-room is automatically never cross-tenant or cross-epoch — the
@@ -204,10 +74,10 @@ async def upsert_identity(
 
     Empty / all-``None`` ``fields`` that merge to nothing are a no-op (no
     phantom row, no NULL self-overwrite).  The read-merge-write is **not**
-    atomic — ``update_trust`` does its arithmetic in one ``ON CONFLICT``
-    statement, but the JSON union here cannot, so the facade
-    :meth:`RelationshipMemory.upsert_identity` serialises it under a lock to
-    prevent lost updates.  Returns the persisted identity (``{}`` on no-op).
+    atomic — the JSON union cannot be one ``ON CONFLICT`` statement — so
+    the facade :meth:`RelationshipMemory.upsert_identity` serialises it
+    under a lock to prevent lost updates.  Returns the persisted identity
+    (``{}`` on no-op).
     """
     validate_other_id(other_id)
     validate_participant_types(participant_type, other_participant_type)
@@ -230,20 +100,20 @@ async def upsert_identity(
             return merged
         identity_json = json.dumps(merged)
 
-        # Upsert writing ONLY the identity column: the INSERT branch seeds a
-        # neutral row (default trust, NULL notes) so identity can be the first
-        # thing learned about a peer; the conflict branch updates identity
-        # alone — trust / notes / counts untouched.  ``session_id`` falls to
-        # the column default ('legacy'), as in ``update_trust`` — identity
-        # recall is cross-room, so the first-seen session tag is immaterial.
+        # Upsert writing ONLY the identity column: the INSERT branch creates
+        # the row so identity can be the first thing learned about a peer;
+        # the conflict branch updates identity alone — the counts are
+        # untouched.  ``session_id`` falls to the column default ('legacy')
+        # — identity recall is cross-room, so the first-seen session tag is
+        # immaterial.
         await db.execute(
             """
             INSERT INTO relationships
                 (participant_id, participant_type,
                  other_participant_id, other_participant_type,
-                 trust_score, interaction_count,
-                 last_interaction_at, notes, identity, principal_id, epoch_id)
-            VALUES (?, ?, ?, ?, ?, 0, NULL, NULL, ?, ?, ?)
+                 interaction_count,
+                 last_interaction_at, identity, principal_id, epoch_id)
+            VALUES (?, ?, ?, ?, 0, NULL, ?, ?, ?)
             ON CONFLICT(participant_id, participant_type,
                         other_participant_id, other_participant_type,
                         principal_id, epoch_id) DO UPDATE SET
@@ -251,7 +121,7 @@ async def upsert_identity(
             """,
             (
                 agent_id, participant_type, other_id, other_participant_type,
-                _DEFAULT_TRUST, identity_json, principal_id, epoch_id,
+                identity_json, principal_id, epoch_id,
                 identity_json,
             ),
         )
@@ -283,10 +153,11 @@ async def record_interaction(
     RFC 0031 Phase 1: ``session_id`` (default ``"legacy"``) tags the
     relationship row on first creation.  Subsequent calls keep the
     first-seen value — the relationships row is a stable per-pair
-    identity, so we treat ``session_id`` like ``trust_score`` (write on
-    INSERT, preserved by the conflict path) rather than like
-    ``last_interaction_at`` (refreshed on every interaction).  Nothing
-    reads the tag — see :func:`seed_trust`.
+    identity, so ``session_id`` is written on INSERT and preserved by the
+    conflict path, unlike ``last_interaction_at`` (refreshed on every
+    interaction).  **The one caveat about the tag** (ISSUE-0165): no query
+    reads it and no plan uses ``idx_rel_session``, so a later row read
+    must not take it as a filter key.
 
     Returns the generated interaction ID.
     """
@@ -354,9 +225,9 @@ async def record_interaction(
         INSERT INTO relationships
             (participant_id, participant_type,
              other_participant_id, other_participant_type,
-             trust_score, interaction_count,
-             last_interaction_at, notes, session_id, principal_id, epoch_id)
-        VALUES (?, ?, ?, ?, ?, 1, ?, NULL, ?, ?, ?)
+             interaction_count,
+             last_interaction_at, session_id, principal_id, epoch_id)
+        VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)
         ON CONFLICT(participant_id, participant_type,
                     other_participant_id, other_participant_type,
                     principal_id, epoch_id) DO UPDATE SET
@@ -368,7 +239,6 @@ async def record_interaction(
             participant_type,
             other_id,
             other_participant_type,
-            _DEFAULT_TRUST,
             now,
             session_id,
             principal_id,
@@ -387,71 +257,3 @@ async def record_interaction(
     )
     return interaction_id
 
-
-@ends_transaction
-async def seed_trust(
-    db: aiosqlite.Connection,
-    agent_id: str,
-    config_relationships: list[dict[str, Any]],
-    *,
-    session_id: str = "legacy",
-    principal_id: str = DEFAULT_PRINCIPAL_ID,
-    epoch_id: str = DEFAULT_EPOCH_ID,
-) -> None:
-    """Seed trust scores from agent config. Never overwrites existing rows.
-
-    ``session_id`` (RFC 0031 Phase 1; default ``"legacy"``) tags every
-    newly-inserted seed row.  The caller (persona-runtime
-    ``initialize_memory``) passes its resolved ``PERSATRIX_SESSION_ID``
-    so MT-SESSION-001 Step 7 sees ``run-a`` on a config-seeded row, not
-    ``legacy``.  **The one caveat about the tag** (ISSUE-0165): no query
-    reads it and no plan uses ``idx_rel_session``, so a later row read
-    must not take it as a filter key.  Existing rows are untouched —
-    INSERT OR IGNORE keeps the first seen.
-
-    ``principal_id`` (ISSUE-0081 PR 3; default
-    :data:`DEFAULT_PRINCIPAL_ID`) tags the same seed rows with the active
-    tenant so a config-seeded relationship is visible to the principal
-    that booted the persona, not bridged across tenants.  ``epoch_id``
-    (ISSUE-0085 PR 3; default :data:`DEFAULT_EPOCH_ID`) tags them with the
-    active run/test epoch for the same reason.
-    """
-    for entry in config_relationships:
-        other_id = entry.get("agent_id")
-        trust_level = entry.get("trust_level")
-        if other_id is None or trust_level is None:
-            logger.debug(
-                "Skipping config relationship entry: "
-                "missing agent_id or trust_level: %r",
-                entry,
-            )
-            continue
-        try:
-            trust_level = max(0.0, min(1.0, float(trust_level)))
-        except (TypeError, ValueError):
-            logger.warning(
-                "Invalid trust_level for %s: %r, skipping",
-                other_id,
-                trust_level,
-            )
-            continue
-
-        # INSERT OR IGNORE — only seeds if no row exists.
-        # Types hardcoded to 'agent': config schema only has agent_id
-        # entries (PR #120 F-6).
-        await db.execute(
-            """
-            INSERT OR IGNORE INTO relationships
-                (participant_id, participant_type,
-                 other_participant_id, other_participant_type,
-                 trust_score, interaction_count,
-                 last_interaction_at, notes, session_id, principal_id,
-                 epoch_id)
-            VALUES (?, 'agent', ?, 'agent', ?, 0, NULL, NULL, ?, ?, ?)
-            """,
-            (
-                agent_id, other_id, trust_level, session_id, principal_id,
-                epoch_id,
-            ),
-        )
-    await db.commit()

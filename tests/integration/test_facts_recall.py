@@ -68,8 +68,6 @@ class _FakeRelSummary:
     other_participant_id: str = "bob"
     other_participant_type: str = "user"
     interaction_count: int = 0
-    trust_score: float = 0.5
-    notes: str | None = None
     last_interaction_at: float | None = None
     first_interaction_at: float | None = None
 
@@ -217,8 +215,7 @@ async def _seed_three_tier_mixin(
     )
     rel = _FakeRelSummary(
         other_participant_id="bob", other_participant_type="user",
-        interaction_count=3, trust_score=0.6,
-        notes="bob is detail-focused",
+        interaction_count=3,
         last_interaction_at=time.time() - 60,
         first_interaction_at=time.time() - 3600,
     )

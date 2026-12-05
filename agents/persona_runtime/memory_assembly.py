@@ -86,9 +86,9 @@ async def inject_admitted_sections(
     """
     truncate = _truncate_with_ellipsis
 
-    # Relationship tier (priority 8).  Admission, label formatting,
-    # default-trust filtering, and the temporal-recency metric live
-    # in ``relationship_section.render_relationship_section``.
+    # Relationship tier (priority 8).  Admission, label formatting and
+    # the temporal-recency metric live in
+    # ``relationship_section.render_relationship_section``.
     rel_section = render_relationship_section(
         rel, budget, now=now, timezone=timezone, truncate=truncate,
     )

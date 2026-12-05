@@ -118,20 +118,21 @@ class _StatePersistenceMixin:
         follow-on PR; the kwarg is accepted now so callers can pass it
         unconditionally.
 
-        RFC 0031 PR plan PR 4 finding #2: ``_session_id`` is threaded
-        into :meth:`RelationshipMemory.initialize` so a config-seeded
-        peer row carries the active session's tag from the start.
-        Without this, the seed inserted ``"legacy"`` and the
-        first-seen-wins contract on ``record_interaction`` prevented a
-        later overwrite — MT-SESSION-001 Step 7 silently failed.  Nothing
-        reads the tag (ISSUE-0165); see
-        :func:`agents.memory.relationship_mutations.seed_trust`.
+        The ``relationships`` block of the agent's configuration is not
+        read: it seeded a trust score for each peer until the score was
+        retired (ISSUE-0291).  The agent schema still accepts the block
+        until the retirement's configuration change removes it, so a
+        configuration that sets one is told here that it does nothing.
         """
+        if self.config.get("relationships"):
+            logger.warning(
+                "Agent %s: the `relationships` block of its configuration is "
+                "not read and changes nothing. It seeded a trust score, "
+                "which was retired (ISSUE-0291); the block can be removed.",
+                self.agent_id,
+            )
         await self._episodic_memory.initialize()
-        await self._relationship_memory.initialize(
-            config_relationships=self.config.get("relationships"),
-            session_id=self._session_id,
-        )
+        await self._relationship_memory.initialize()
         await self._working_memory.initialize()
         # RFC 0026 PR 2 — open the facts tier last so the umbrella
         # migration runner has already created the prerequisite tables

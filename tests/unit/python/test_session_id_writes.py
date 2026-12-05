@@ -288,9 +288,8 @@ class TestRecordInteractionSessionID:
         # interaction with a different value MUST NOT overwrite it.
         # The relationships row is a stable per-pair identity; the
         # write-path-only Phase 1 contract is that the column tracks
-        # the *first-seen* session id, mirroring how
-        # ``last_interaction_at`` updates while ``trust_score`` does
-        # not on a bare record_interaction.  This is the per-row
+        # the *first-seen* session id, unlike ``last_interaction_at``,
+        # which every record_interaction refreshes.  This is the per-row
         # storage tag — per-interaction session id lives on the
         # interactions table once Phase 2's recall path needs it.
         await rel_memory.record_interaction(

@@ -124,7 +124,7 @@ class TestInjectMemoryContextDefaultPath:
       no ``sessions`` at all), so the other session's note, channel turn
       and interaction history never reach the prompt in any mode.  The
       relationship row itself is one per pair and reads the same from
-      every session (ISSUE-0165), so its trust note does.
+      every session (ISSUE-0165), so the identity on it does.
     * A widened row reaches the prompt only through the RFC 0037 §D
       gate: the ``"*"`` read returns the ``restricted`` fact, the live
       episodic read the ``restricted`` episode, and the gate withholds
@@ -158,7 +158,7 @@ class TestInjectMemoryContextDefaultPath:
         )
         # The first write tags the relationship row ``arc-1``.
         await other.rels.record_interaction("alice", "chat", session_id="arc-1")
-        await other.rels.update_trust("alice", 0.1, "alice owes the ferry toll")
+        await other.rels.upsert_identity("alice", {"role": "ferry toll keeper"})
         lakeshore = await other.facts.store(
             subject="alice", predicate="works_at", object="lakeshore",
             source_interaction_id="ix-1", asserted_at=1000.0, session_id="arc-1",
@@ -234,7 +234,7 @@ class TestInjectMemoryContextDefaultPath:
         assert "guides lake tours" in rendered
         assert "boathouse" not in rendered
         assert "pier lantern" not in rendered
-        # The relationship row is one per pair (ISSUE-0165): the trust note
+        # The relationship row is one per pair (ISSUE-0165): the identity
         # written with arc-1's interaction arrives, but only this session's
         # interaction is counted.
         assert "ferry toll" in rendered

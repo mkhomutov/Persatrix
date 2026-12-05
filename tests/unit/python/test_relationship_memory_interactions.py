@@ -1,5 +1,5 @@
 """
-Tests for RelationshipMemory — per-agent-pair trust and interaction tracking.
+Tests for RelationshipMemory — per-agent-pair interaction tracking.
 
 All tests use in-memory SQLite (:memory:) for isolation and speed.
 """
@@ -7,7 +7,6 @@ All tests use in-memory SQLite (:memory:) for isolation and speed.
 import pytest
 
 from agents.memory.relationship import (
-    _DEFAULT_TRUST,
     _MAX_RECENT_INTERACTIONS,
     RelationshipMemory,
 )
@@ -61,10 +60,10 @@ class TestRecordInteraction:
         assert summary.interaction_count == 2
 
     async def test_creates_relationship_if_missing(self, memory):
-        """First interaction creates the relationship row at default trust."""
+        """First interaction creates the relationship row."""
         await memory.record_interaction("bob", "chat")
-        trust = await memory.get_trust("bob")
-        assert trust == pytest.approx(_DEFAULT_TRUST, abs=0.001)
+        rels = await memory.get_all_relationships()
+        assert [r.other_participant_id for r in rels] == ["bob"]
 
     async def test_records_with_defaults(self, memory):
         await memory.record_interaction("bob", "chat")
@@ -114,17 +113,13 @@ class TestGetRelationshipSummary:
         summary = await memory.get_relationship_summary("unknown")
         assert summary.other_participant_id == "unknown"
         assert summary.other_participant_type == "agent"
-        assert summary.trust_score == _DEFAULT_TRUST
         assert summary.interaction_count == 0
         assert summary.last_interaction_at is None
-        assert summary.notes is None
         assert summary.recent_interactions == []
 
-    async def test_includes_trust_and_interactions(self, memory):
-        await memory.update_trust("bob", delta=0.1, reason="good")
+    async def test_includes_interactions(self, memory):
         await memory.record_interaction("bob", "code_review", outcome="approved")
         summary = await memory.get_relationship_summary("bob")
-        assert summary.trust_score == pytest.approx(0.6, abs=0.001)
         assert summary.interaction_count == 1
         assert len(summary.recent_interactions) == 1
         assert summary.recent_interactions[0].interaction_type == "code_review"
@@ -181,28 +176,19 @@ class TestGetRelationshipSummary:
             == f"chat-{total - _MAX_RECENT_INTERACTIONS}"
         )
 
-    async def test_trust_only_relationship_has_null_last_interaction(self, memory):
-        """update_trust() alone should NOT set last_interaction_at."""
-        await memory.update_trust("bob", delta=0.1, reason="good work")
+    async def test_identity_only_relationship_has_null_last_interaction(self, memory):
+        """upsert_identity() alone should NOT set last_interaction_at."""
+        await memory.upsert_identity("bob", {"name": "Bob"})
         summary = await memory.get_relationship_summary("bob")
         assert summary.last_interaction_at is None
 
-    async def test_trust_preserved_after_interaction(self, memory):
-        """record_interaction() UPSERT preserves trust set by update_trust()."""
-        await memory.update_trust("bob", delta=0.1, reason="good work")
+    async def test_identity_preserved_after_interaction(self, memory):
+        """record_interaction() UPSERT preserves identity set by upsert_identity()."""
+        await memory.upsert_identity("bob", {"name": "Bob"})
         await memory.record_interaction("bob", "code_review")
         summary = await memory.get_relationship_summary("bob")
-        assert summary.trust_score == pytest.approx(0.6, abs=0.001)
         assert summary.interaction_count == 1
-        assert summary.notes == "good work"
-
-    async def test_summary_reflects_decayed_trust(self, memory):
-        """get_relationship_summary() returns trust after apply_decay() (F-17)."""
-        await memory.update_trust("bob", delta=0.2, reason="good")
-        await memory.apply_decay(decay_rate=0.1)
-        summary = await memory.get_relationship_summary("bob")
-        # 0.7 + 0.1 * (0.5 - 0.7) = 0.68
-        assert summary.trust_score == pytest.approx(0.68, abs=0.001)
+        assert await memory.get_identity("bob") == {"name": "Bob"}
 
 
 class TestGetAllRelationships:
@@ -211,149 +197,53 @@ class TestGetAllRelationships:
         assert rels == []
 
     async def test_returns_all_relationships(self, memory):
-        await memory.update_trust("bob", delta=0.1, reason="good")
-        await memory.update_trust("alice", delta=-0.1, reason="bad")
+        await memory.record_interaction("bob", "chat")
+        await memory.upsert_identity("alice", {"name": "Alice"})
         rels = await memory.get_all_relationships()
         assert len(rels) == 2
-        # Ordered by trust_score DESC
-        assert rels[0].other_participant_id == "bob"
-        assert rels[1].other_participant_id == "alice"
+        # Ordered by the peer's id
+        assert rels[0].other_participant_id == "alice"
+        assert rels[1].other_participant_id == "bob"
 
     async def test_recent_interactions_not_populated(self, memory):
         """get_all_relationships() does not populate recent_interactions."""
-        await memory.update_trust("bob", delta=0.1, reason="good")
         await memory.record_interaction("bob", "chat")
         rels = await memory.get_all_relationships()
         assert rels[0].recent_interactions == []
 
-    async def test_equal_trust_ordered_deterministically(self, memory):
-        """Relationships tied on ``trust_score`` recall in a stable, defined
-        order — the ``other_participant_id, other_participant_type`` tiebreak on
-        ``trust_score DESC`` (issue #740; follows #739).
+    async def test_ordered_deterministically(self, memory):
+        """Relationships recall in a stable, defined order —
+        ``other_participant_id, other_participant_type`` (issue #740; follows
+        #739).
 
-        ``trust_score`` is a coarse REAL that ties frequently. Contract guard,
-        not a currently-failing discriminator: today's SQLite planner satisfies
-        this query via the ``relationships`` PK index (keyed by the participant
-        tuple), so equal-score rows *already* fall in ``other_participant_id``
-        order — but that is incidental to the current plan. A future index, a
-        planner change, or a different engine version could reorder ties, which
-        would make an RFC 0044 golden's assembled prompt non-portable. This pins
-        the required order so the explicit ``ORDER BY`` cannot silently regress.
-        Seeded out of id order (``zoe`` before ``amy``) so the assertion tracks
-        the value-based order, not the insertion sequence."""
-        await memory.update_trust("zoe", delta=0.1, reason="tie")
-        await memory.update_trust("amy", delta=0.1, reason="tie")  # equal score
+        Contract guard, not a currently-failing discriminator: today's SQLite
+        planner satisfies this query via the ``relationships`` PK index (keyed
+        by the participant tuple), so rows *already* fall in
+        ``other_participant_id`` order — but that is incidental to the current
+        plan. A future index, a planner change, or a different engine version
+        could reorder them, and a caller that lists relationships would then
+        see another order on another machine. This pins the order itself; a
+        test cannot tell today whether the ``ORDER BY`` or the index gives
+        it. Written out of id order (``zoe`` before
+        ``amy``) so the assertion tracks the value-based order, not the
+        insertion sequence. ``test_trust_score_retired.py`` holds that a score
+        left in the column no longer comes first."""
+        await memory.record_interaction("zoe", "chat")
+        await memory.record_interaction("amy", "chat")
         rels = await memory.get_all_relationships()
-        assert [r.trust_score for r in rels] == [pytest.approx(0.6)] * 2
         assert [r.other_participant_id for r in rels] == ["amy", "zoe"], (
-            "equal-trust relationships must order by other_participant_id "
-            "(value-based tiebreak), not an engine/plan-dependent order"
+            "relationships must order by other_participant_id "
+            "(value-based), not an engine/plan-dependent order"
         )
         # Stable across repeated calls — the property a golden's hash needs.
         again = await memory.get_all_relationships()
         assert [r.other_participant_id for r in again] == ["amy", "zoe"]
 
 
-# ─── Trust bootstrapping from config ────────────────────────
-
-
-class TestTrustBootstrapping:
-    async def test_seeds_from_config(self):
-        mem = RelationshipMemory(agent_id="sarah", db_path=":memory:")
-        config = [
-            {"agent_id": "mike", "trust_level": 0.9},
-            {"agent_id": "alice", "trust_level": 0.3},
-        ]
-        await mem.initialize(config_relationships=config)
-        try:
-            assert await mem.get_trust("mike") == pytest.approx(0.9, abs=0.001)
-            assert await mem.get_trust("alice") == pytest.approx(0.3, abs=0.001)
-        finally:
-            await mem.close()
-
-    async def test_does_not_overwrite_existing(self):
-        """Config seeding skips rows that already exist."""
-        import os
-        import tempfile
-
-        fd, path = tempfile.mkstemp(suffix=".db")
-        os.close(fd)
-        try:
-            # First init: seed mike at 0.9
-            mem1 = RelationshipMemory(agent_id="sarah", db_path=path)
-            await mem1.initialize(config_relationships=[
-                {"agent_id": "mike", "trust_level": 0.9},
-            ])
-            # Runtime evolves trust to 0.7
-            await mem1.update_trust("mike", delta=-0.2, reason="conflict")
-            assert await mem1.get_trust("mike") == pytest.approx(0.7, abs=0.001)
-            await mem1.close()
-
-            # Second init: config still says 0.9, but runtime 0.7 preserved
-            mem2 = RelationshipMemory(agent_id="sarah", db_path=path)
-            await mem2.initialize(config_relationships=[
-                {"agent_id": "mike", "trust_level": 0.9},
-            ])
-            assert await mem2.get_trust("mike") == pytest.approx(0.7, abs=0.001)
-            await mem2.close()
-        finally:
-            os.unlink(path)
-
-    async def test_skips_entries_without_trust_level(self):
-        mem = RelationshipMemory(agent_id="sarah", db_path=":memory:")
-        config = [
-            {"agent_id": "mike"},  # no trust_level
-            {"trust_level": 0.8},  # no agent_id
-        ]
-        await mem.initialize(config_relationships=config)
-        try:
-            # Neither entry created a relationship
-            rels = await mem.get_all_relationships()
-            assert len(rels) == 0
-        finally:
-            await mem.close()
-
-    async def test_clamps_config_trust_level(self):
-        mem = RelationshipMemory(agent_id="sarah", db_path=":memory:")
-        config = [
-            {"agent_id": "mike", "trust_level": 1.5},
-            {"agent_id": "alice", "trust_level": -0.3},
-        ]
-        await mem.initialize(config_relationships=config)
-        try:
-            assert await mem.get_trust("mike") == pytest.approx(1.0, abs=0.001)
-            assert await mem.get_trust("alice") == pytest.approx(0.0, abs=0.001)
-        finally:
-            await mem.close()
-
-    async def test_skips_non_numeric_trust_level(self):
-        """Non-numeric trust_level (e.g., 'high') is skipped, not crashed."""
-        mem = RelationshipMemory(agent_id="sarah", db_path=":memory:")
-        config = [
-            {"agent_id": "mike", "trust_level": "high"},
-            {"agent_id": "alice", "trust_level": 0.8},  # valid entry still works
-        ]
-        await mem.initialize(config_relationships=config)
-        try:
-            # mike was skipped, alice was seeded
-            assert await mem.get_trust("mike") == _DEFAULT_TRUST
-            assert await mem.get_trust("alice") == pytest.approx(0.8, abs=0.001)
-        finally:
-            await mem.close()
-
-
 # ─── Agent isolation ─────────────────────────────────────────
 
 
 class TestAgentIsolation:
-    async def test_trust_scores_are_agent_scoped(self, memory_pair):
-        mem_a, mem_b = memory_pair
-        await mem_a.update_trust("target", delta=0.2, reason="good")
-        await mem_b.update_trust("target", delta=-0.1, reason="bad")
-
-        assert await mem_a.get_trust("target") == pytest.approx(0.7, abs=0.001)
-        assert await mem_b.get_trust("target") == pytest.approx(0.4, abs=0.001)
-
     async def test_interactions_are_agent_scoped(self, memory_pair):
         mem_a, mem_b = memory_pair
         await mem_a.record_interaction("target", "chat")
@@ -365,21 +255,10 @@ class TestAgentIsolation:
         assert summary_a.interaction_count == 2
         assert summary_b.interaction_count == 1
 
-    async def test_decay_is_agent_scoped(self, memory_pair):
-        mem_a, mem_b = memory_pair
-        await mem_a.update_trust("target", delta=0.2, reason="good")
-        await mem_b.update_trust("target", delta=0.2, reason="good")
-
-        await mem_a.apply_decay(decay_rate=0.5)
-
-        # Agent A's trust decayed, agent B's unchanged
-        assert await mem_a.get_trust("target") == pytest.approx(0.6, abs=0.001)
-        assert await mem_b.get_trust("target") == pytest.approx(0.7, abs=0.001)
-
     async def test_all_relationships_agent_scoped(self, memory_pair):
         mem_a, mem_b = memory_pair
-        await mem_a.update_trust("bob", delta=0.1, reason="good")
-        await mem_b.update_trust("charlie", delta=0.1, reason="good")
+        await mem_a.record_interaction("bob", "chat")
+        await mem_b.record_interaction("charlie", "chat")
 
         rels_a = await mem_a.get_all_relationships()
         rels_b = await mem_b.get_all_relationships()

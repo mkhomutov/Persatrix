@@ -95,16 +95,15 @@ class TestLastInteractionAtIsSessionScoped:
 
         Distinguishes "derive from the filtered interactions subquery"
         from any half-fix that keeps reading the relationships column
-        when the visible interaction set is empty.  ``update_trust``
-        creates a ``legacy``-default row with no interaction (visible to
-        ``run-a`` via the carve-out); its sole interaction is recorded
-        under ``run-b``.
+        when the visible interaction set is empty.  ``upsert_identity``
+        creates a ``legacy``-default row with no interaction; its sole
+        interaction is recorded under ``run-b``.
         """
         from agents.memory import relationship_mutations as _rm_mod
 
-        # update_trust creates a legacy-tagged row with no interaction
+        # upsert_identity creates a legacy-tagged row with no interaction
         # and last_interaction_at = NULL.
-        await memory_at_run_a.update_trust("peer-seed", 0.2, "seed")
+        await memory_at_run_a.upsert_identity("peer-seed", {"name": "Seed"})
         # A foreign-session interaction bumps the legacy row's column.
         monkeypatch.setattr(_rm_mod, "agent_now", _SeqClock(500.0))
         await memory_at_run_a.record_interaction(

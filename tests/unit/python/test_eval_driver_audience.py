@@ -74,7 +74,7 @@ class _FakeAgent:
         self.history_fetchers: list[Any] = []
 
         class _Rel:
-            async def get_all_relationships(self):  # noqa: ANN202
+            async def get_all_relationships(self, **_: object):  # noqa: ANN202
                 return []
 
         class _Memory:

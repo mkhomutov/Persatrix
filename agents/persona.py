@@ -217,12 +217,6 @@ class PersonaAgent(BaseAgent):
         result: dict[str, Any] = self.config.get("persona", {})
         return result
 
-    @property
-    def relationships(self) -> list[dict[str, Any]]:
-        """Relationship definitions with other agents."""
-        result: list[dict[str, Any]] = self.config.get("relationships", [])
-        return result
-
     # ─── Sub-Agent Spawning ────────────────────────────
 
     async def spawn_sub_agent(self, request: SubAgentRequest) -> SubAgentResult:

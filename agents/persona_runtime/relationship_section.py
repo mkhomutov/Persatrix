@@ -31,18 +31,15 @@ observability, not a gate decision — the tier stays outside the RFC
 
 Session axis (ISSUE-0165): the relationship row reads the same from
 every session; only its interaction history (count, last seen, cadence)
-is per-session.  Identity crossed sessions before that, by design (F-7
-Option D).  Trust and the trust note crossing too is safe only while
-nothing said in a channel reaches them: in production trust comes from
-the config ``relationships:`` seeds alone, and ``update_trust`` (the
-only writer of notes) and ``apply_decay`` have no production caller.
-``test_cross_session_read_sites.py`` fails when one gains a caller,
-because the RFC 0037 Non-Goals exempt only the *numeric* score from
-classification: this tier's text is covered instead by the §C
-write-side rule — write it only when the acting channel is ``internal``
-or below, as :mod:`agents.tools.identity_write_through` does for
-identity.  ``update_trust`` does not implement that rule, so a
-production writer of the note must add it (or gate the read) first.
+is per-session.  Identity is the one text on the row and crosses
+sessions by design (F-7 Option D).  That is safe because it is covered
+by the RFC 0037 §C write-side rule — written only when the acting
+channel is ``internal`` or below, as
+:mod:`agents.tools.identity_write_through` does.  A new writer of text
+on the row must meet that rule (or gate the read) first.
+
+The section showed a ``Trust:`` line and a ``Notes:`` line until the
+trust score and the note on its last change were retired (ISSUE-0291).
 
 Extracted from :mod:`agents.persona_runtime.memory_context` so the
 mixin file stays under the 500-line review cap; the tier is logically
@@ -85,13 +82,6 @@ __all__ = [
 # tests pin against a single name source.
 RELATIONSHIP_SECTION_NAME: str = "relationship_context"
 RELATIONSHIP_SECTION_PRIORITY: int = 8
-
-# A trust score of exactly _DEFAULT_TRUST_SCORE (the initial value)
-# provides no useful signal to the LLM.  Inject trust only when it has
-# deviated by more than _TRUST_DEVIATION_THRESHOLD from the default.
-# (PR #60 review: unnamed magic numbers in trust comparison.)
-_DEFAULT_TRUST_SCORE: float = 0.5
-_TRUST_DEVIATION_THRESHOLD: float = 0.01
 
 
 def relationship_item_id(rel: RelationshipSummary) -> str:
@@ -162,11 +152,11 @@ async def recall_relationship_summary(
     sender_id = event.sender_id
     if not sender_id:
         return None
-    # TODO(v0.3): sanitize other_participant_id alongside rel.notes
-    # below when A2A allows external agents — the id flows directly
+    # TODO(v0.3): sanitize other_participant_id alongside the identity
+    # line below when A2A allows external agents — the id flows directly
     # into the LLM-visible label and could carry injection content
     # if/when external agents may register arbitrary IDs.
-    # (PR #146 re-review: low-risk alignment with rel.notes TODO.)
+    # (PR #146 re-review.)
     # Resolve via the shared normalizer the write-through binds through, so
     # the identity row this read queries is the same one the write landed on
     # (PR #554 deep-review #3 — the two sides previously diverged on
@@ -226,9 +216,8 @@ def render_relationship_section(
 
     Returns ``None`` when the budget admits nothing, and when this
     session has no recorded interaction with the peer and no identity is
-    stored — a configured peer the persona has not talked to in *this*
-    session therefore renders nothing, trust included (see the gate
-    below).
+    stored — a peer the persona has not talked to in *this* session and
+    knows nothing about therefore renders nothing.
 
     Increments ``agent.temporal.recency.rendered`` with
     ``source="relationship"`` after a successful admission when the
@@ -237,7 +226,7 @@ def render_relationship_section(
     metric reflects what reached the prompt.  Truncation at the
     ``MIN_TOKENS_RELATIONSHIP=64`` floor snips from the end; the
     ``Last seen`` line sits near the front of the rendered block
-    (after header, trust, interactions) so it survives the floor for
+    (after header, identity, interactions) so it survives the floor for
     any realistic field sizes.
     """
     if rel is None:
@@ -258,30 +247,18 @@ def render_relationship_section(
     # Identity sits right after the header — it is the load-bearing "who is
     # this" signal, so it should survive the MIN_TOKENS_RELATIONSHIP floor
     # truncation (which snips from the end) for any realistic field sizes.
-    # TODO(v0.3): sanitize identity (same as rel.notes below) when A2A
-    # allows external agents — identity is parsed from peer-supplied
-    # contact-note content, so a compromised peer could smuggle prompt
-    # injection through name/role/raw. Bounded today only by the per-field
-    # truncate; mirror the rel.notes sanitize when that lands.
+    # TODO(v0.3): sanitize identity when A2A allows external agents —
+    # identity is parsed from peer-supplied contact-note content, so a
+    # compromised peer could smuggle prompt injection through
+    # name/role/raw. Bounded today only by the per-field truncate.
     if identity_line is not None:
         rel_lines.append(f"  Identity: {truncate(identity_line, REL_NOTES_INTERIM_CHARS)}")
     # Count, last seen and cadence are per-session and meaningless for an
     # identity-only row, so they render only when there is at least one
     # in-session interaction — avoiding a noisy "Interactions: 0" on the
-    # immediacy path.  Trust rides with them although it is a row value
-    # that reads the same in every session since ISSUE-0165: PR #60's rule
-    # is that a configured trust score means nothing until the persona has
-    # actually interacted (pinned by
-    # ``test_memory_injection.py::test_zero_interaction_relationship_skips_injection``),
-    # and only a closed DM records an interaction.  So a config seed does
-    # not reach a group-channel prompt; changing that means revisiting that
-    # rule.  ``Notes`` below sits outside the gate, beside identity.
+    # immediacy path.  Only a closed DM records an interaction.
     rendered_last_seen = False
     if rel.interaction_count > 0:
-        # F-60-4: skip default trust injection — a score equal to the
-        # initial value carries no useful signal to the LLM.
-        if abs(rel.trust_score - _DEFAULT_TRUST_SCORE) > _TRUST_DEVIATION_THRESHOLD:
-            rel_lines.append(f"  Trust: {rel.trust_score:.2f}")
         rel_lines.append(f"  Interactions: {rel.interaction_count}")
         if rel.last_interaction_at is not None:
             last_seen = format_relative(rel.last_interaction_at, now, timezone)
@@ -293,20 +270,6 @@ def render_relationship_section(
         )
         if cadence is not None:
             rel_lines.append(f"  Cadence: {cadence}")
-    if rel.notes:
-        # TODO(v0.3): sanitize rel.notes when A2A protocol allows
-        # external agents — a compromised peer could store prompt
-        # injection text in its relationship notes.
-        # (PR #60 review: internal prompt injection via peer memory.)
-        # The per-block budget alone allows ~6000 chars of notes if
-        # the relationship tier wins the budget; the per-field char
-        # cap keeps the worst-case injection surface bounded
-        # independent of budget allocation order.  Routed through the
-        # shared word-boundary + ellipsis helper so the LLM-visible
-        # truncation marker matches the episodic and notes tiers.
-        # (PR #146 review.)
-        capped_notes = truncate(rel.notes, REL_NOTES_INTERIM_CHARS)
-        rel_lines.append(f"  Notes: {capped_notes}")
     rel_text = "\n".join(rel_lines)
     remaining_before = budget.remaining
     admitted_rel = budget.try_add(rel_text, min_tokens=MIN_TOKENS_RELATIONSHIP)

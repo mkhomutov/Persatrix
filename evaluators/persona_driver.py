@@ -60,8 +60,8 @@ logger = logging.getLogger(__name__)
 #: golden's now-anchor is stable and portable. ``elapsed`` advances from here.
 DEFAULT_EPOCH = 1745591520.0
 
-#: Terminal-state key segment that maps onto the relationship trust tier.
-_TRUST_PREFIX = "trust.scores."
+#: Terminal-state key segment for how often the persona dealt with a peer.
+_INTERACTIONS_PREFIX = "relationship.interactions."
 
 ConfigResolver = Callable[[str], dict[str, Any]]
 
@@ -142,51 +142,21 @@ def _force_in_memory_db(config: dict[str, Any]) -> None:
     memory_cfg["db_path"] = ":memory:"
 
 
-def _trust_peer(key: str, persona: str) -> str | None:
-    """Return the peer id iff ``key`` is ``persona:<persona>:trust.scores.<peer>``.
+def _warn_unsupported_seed_state(seed_state: dict[str, Any]) -> None:
+    """Say that no ``seed_state`` key is applied.
 
-    The scope and persona segments are validated (not just the trailing
-    ``trust.scores.`` marker) so a mis-scoped or wrong-persona key
-    (``persona:other:trust.scores.alice``) is *not* silently seeded onto the
-    running persona — it falls through to the unsupported-key warning instead.
+    The one family the driver could seed was the trust score
+    (``persona:<id>:trust.scores.<peer>``), which went through the agent
+    configuration's ``relationships`` block and was retired with the score
+    (ISSUE-0291). No seed family has a runtime seam now, so every key is
+    logged and skipped rather than silently dropped: a recipe that needs one
+    is visibly unsupported until a later PR wires it.
     """
-    parts = key.split(":")
-    if (
-        len(parts) == 3
-        and parts[0] == "persona"
-        and parts[1] == persona
-        and parts[2].startswith(_TRUST_PREFIX)
-    ):
-        return parts[2][len(_TRUST_PREFIX):] or None
-    return None
-
-
-def _apply_seed_state(config: dict[str, Any], seed_state: dict[str, Any], *, persona: str) -> None:
-    """Translate ``seed_state`` keys into runtime seed inputs on ``config``.
-
-    Phase 1 supports the ``persona:<id>:trust.scores.<peer>`` family: each maps to
-    a ``relationships`` entry (``{agent_id, trust_level}``) which
-    ``initialize_memory`` seeds as an absolute trust row (``seed_trust``,
-    INSERT-OR-IGNORE). Other seed families — and mis-scoped keys — have no runtime
-    seam yet, so they are logged and skipped rather than silently dropped: a
-    recipe that needs one is visibly unsupported until a later PR wires it.
-    """
-    if not seed_state:
-        return
-    relationships = list(config.get("relationships") or [])
-    for key, value in seed_state.items():
-        peer = _trust_peer(key, persona)
-        if peer is None:
-            logger.warning(
-                "seed_state key %r unsupported in RFC 0044 Phase 1 "
-                "(only persona:%s:trust.scores.<peer>) — skipped",
-                key,
-                persona,
-            )
-            continue
-        relationships.append({"agent_id": peer, "trust_level": value})
-    if relationships:
-        config["relationships"] = relationships
+    for key in seed_state:
+        logger.warning(
+            "seed_state key %r unsupported: the driver seeds no state — skipped",
+            key,
+        )
 
 
 def _collect_events() -> list[dict[str, Any]]:
@@ -233,7 +203,7 @@ class PersonaRuntimeDriver:
         config = copy.deepcopy(self._resolve(setup.persona))
         _merge_memory_overrides(config, setup.memory)
         _force_in_memory_db(config)
-        _apply_seed_state(config, setup.seed_state, persona=setup.persona)
+        _warn_unsupported_seed_state(setup.seed_state)
         clock = self._clock if self._clock is not None else FrozenClock(self._epoch, tz="UTC")
 
         agent = create_persona_agent(
@@ -414,23 +384,20 @@ class PersonaRuntimeDriver:
 async def _snapshot_state(agent: Any, persona: str) -> dict[str, Any]:
     """Snapshot the persona's terminal state into the ``persona:<id>:...`` space.
 
-    Phase 1 covers the relationship trust tier (the RFC 0044 §A example key
-    ``persona:<id>:trust.scores.<peer>``); the ``persona:<id>:...`` flattening is a
-    convention the runner owns (no runtime scope uses that prefix). Other tiers are
-    added here as recipes come to reference them (PR 4+).
+    Phase 1 covers one family, ``persona:<id>:relationship.interactions.<peer>``:
+    how many interactions with that peer the persona has recorded, in every
+    session. It replaced the RFC 0044 §A example key
+    ``persona:<id>:trust.scores.<peer>`` when the trust score was retired
+    (ISSUE-0291). The ``persona:<id>:...`` flattening is a convention the runner
+    owns (no runtime scope uses that prefix). Other tiers are added here as
+    recipes come to reference them (PR 4+).
 
     A key holds a peer id but no participant type, so one id can name two
-    rows: the agent-typed row a ``trust.scores.<peer>`` seed writes, and a
-    user-typed row the close path writes when a person of the same id DMs
-    the persona.  The seeded row wins, so a seed still reads back as
-    itself.  Both rows became visible here with ISSUE-0165, which stopped
-    the list read filtering rows by session.
+    rows: an agent of that id and a person of that id. Their counts are added.
     """
     snapshot: dict[str, Any] = {}
-    relationships = await agent.memory.relationship.get_all_relationships()
+    relationships = await agent.memory.relationship.get_all_relationships(sessions="*")
     for rel in relationships:
-        key = f"persona:{persona}:trust.scores.{rel.other_participant_id}"
-        if key in snapshot and rel.other_participant_type != "agent":
-            continue
-        snapshot[key] = rel.trust_score
+        key = f"persona:{persona}:{_INTERACTIONS_PREFIX}{rel.other_participant_id}"
+        snapshot[key] = snapshot.get(key, 0) + rel.interaction_count
     return snapshot
