@@ -486,7 +486,7 @@ person
 
 - `record_interaction(other, type, outcome, sentiment)` adds a row to the
   interaction history and raises the peer's interaction count. The runtime
-  calls it once for each direct message that closes
+  calls it once for each direct-message conversation that closes
   ([agents/persona_runtime/record_close.py](../../agents/persona_runtime/record_close.py)).
 - `upsert_identity(other, fields)` stores who the peer is: a name, a role,
   stable preferences. A later call is merged into what is stored.
@@ -505,7 +505,8 @@ the interaction count, a `Last seen:` line and a `Cadence:` line
 Relationship memory kept a [trust level](../ai-glossary.md#trust-level) for
 each peer until 2026-12-05, with `update_trust`, `apply_decay` and a
 `memory.relationship.decay_rate` key. Nothing outside the tests called them, so
-the number never moved, and all of it is removed
+the number never moved. The runtime keeps no trust level now: the two calls and
+the key are removed
 ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
 
 ### Working memory
@@ -561,7 +562,8 @@ A single wake of `ember-owl` after receiving a pull-request event from
    ([agents/persona_runtime/action_loop.py](../../agents/persona_runtime/action_loop.py))
    runs up to `max_llm_calls` turns (see §3), subject to the budget check.
 5. **Record outcome** — this wake records no interaction with `iron-fox`.
-   One is recorded only when a direct message closes: the close path then
+   One is recorded only when a direct-message conversation closes: the close
+   path then
    calls `record_interaction(peer, "conversation", outcome=<the summary>)`.
 6. **Compression (if needed)** — if working memory is now over budget,
    `compress_if_needed` summarises the oldest conversation section before
@@ -868,7 +870,7 @@ Once a conversation with `--user alice` has closed you can inspect the
 interaction count the same way you would for an agent–agent relationship
 (see [MT-CHAT-004](../manual-tests/MT-CHAT-004.md) for the recorded
 procedure). The count rises by one for each closed conversation, not for
-each message. No trust level is kept for a person or for an agent
+each message. The runtime keeps no trust level for a person or for an agent
 ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).
 
 User identity itself is persisted in a new `users` table in the agent

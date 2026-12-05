@@ -197,7 +197,7 @@ v0.1.0 complete — end-to-end execution working
 - **PersonaAgent** — full behavioral model: personality dimensions, mood, stress, goals (RFC 0005)
 - **Three-tier memory** — episodic (SQLite + FTS5), relationship (interaction history, and a trust score that has since been retired: [ISSUE-0291](docs/issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)), working (context window management) (RFC 0005)
 - **Autonomous tick loop** — agents act without being prompted (RFC 0005)
-- **Relationship dynamics** — retired. v0.2.0 shipped a trust score for each peer and the code to raise, lower and decay it. No runtime path called that code, so the score never moved, and it was removed on 2026-12-05 ([ISSUE-0291](docs/issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)) (RFC 0005)
+- **Relationship dynamics** — retired. v0.2.0 shipped a trust score for each peer and the code to raise, lower and decay it. No runtime path called that code, so the score never moved, and the runtime dropped it on 2026-12-05 ([ISSUE-0291](docs/issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)) (RFC 0005)
 - **Budget controls** — token caps, spend limits, deadline enforcement, pre-dispatch budget gating (RFC 0006)
 - **Execution observability** — per-step token usage, LLM call count, retry count, estimated cost in API responses (RFC 0006)
 - **CLI** — `run`, `inspect`, and `observe` persona agents from the terminal (RFC 0005)
@@ -290,7 +290,7 @@ v0.2.0 complete
 5. Each interaction persists to episodic memory (SQLite)
 6. Working memory manages the context window — high-priority items are retained, excess is summarized
 7. CLI commands: `persatrix agent test-persona`, `persatrix agent info`, `persatrix agent list`
-8. Retired: a trust score that was to decay when agents don't interact and grow with positive interactions. Nothing in a deployment changed it, and it was removed on 2026-12-05 ([ISSUE-0291](docs/issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md))
+8. Retired: a trust score that was to decay when agents don't interact and grow with positive interactions. Nothing in a deployment changed it, and the runtime dropped it on 2026-12-05 ([ISSUE-0291](docs/issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md))
 
 ---
 

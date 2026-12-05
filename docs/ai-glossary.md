@@ -709,8 +709,8 @@ Terms introduced by [docs/storage-architecture-roadmap.md](storage-architecture-
 ### Bonds (memory tier)
 - **Aliases:** —
 - **Disallowed:** "relationship table" (when meaning the tier), "rapport store"
-- **Definition:** The proposed v0.4 successor name for the relationship-memory tier: per-pair interaction history and identity. Renamed from "relationship" to avoid collision with the relational *database*. Tracked as SA-2.
-- **Example:** "Each direct message that closes adds one interaction to Bonds."
+- **Definition:** The proposed v0.4 successor name for the relationship-memory tier: per-pair interaction history and identity (the [storage architecture roadmap](storage-architecture-roadmap.md) proposed it as "per-pair trust + texture", before the trust score was retired). Renamed from "relationship" to avoid collision with the relational *database*. Tracked as SA-2.
+- **Example:** "Each direct-message conversation that closes adds one interaction to Bonds."
 
 ### Procedural Memory
 - **Aliases:** —
