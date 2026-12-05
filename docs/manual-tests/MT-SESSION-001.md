@@ -11,10 +11,12 @@
 ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)),
 and with it the peer relationships a persona seeded from config when it started.
 The Purpose no longer names a seeded row, Step 7 no longer compares its rule with
-`trust_score`, and Edge Case 2 says a peer's identity carries into a new session
-where it said trust. The v1.1 and v1.2 notes below stay as written; where they
-name a config-seeded row, none is written now. No step read one. Not re-run under
-v1.3.
+`trust_score`, and Edge Case 2's note of 2026-09-22 gains a line dated 2026-12-05
+under it. The v1.1 and v1.2 notes below stay as written; where they
+name a config-seeded row, none is written now. No step depended on one: when the
+persona had started under `run-a`, Step 4's count and Step 7's listing took in
+`ember-owl`'s seeded row for `iron-fox`, and both steps hold on the row Step 4's
+turn writes. Not re-run under v1.3.
 
 **v1.2 (2026-09-23)**: the Purpose and Step 4 no longer say the persona's
 start-up `PERSATRIX_SESSION_ID` tags every row it writes. Since
@@ -406,10 +408,14 @@ operator path `persatrix memory recall --sessions=…`).
 
 > **Updated 2026-09-22 ([ISSUE-0165](../issues/ISSUE-0165-relationship-hidden-outside-its-first-session.md)).**
 > The relationship row has left that list: it is one row per peer and reads
-> the same from every session, so a peer's identity carries into a new session.
+> the same from every session, so a peer's trust carries into a new session.
 > What stays per session is its interaction history (count, recent
 > interactions, last seen). Facts and episodes have read across sessions
 > since v0.3.12; [MT-SESSION-003](MT-SESSION-003.md) records that re-anchor.
+
+> **2026-12-05 ([ISSUE-0291](../issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md)).**
+> The trust score is retired. What carries into a new session on that row is
+> the peer's identity.
 
 The Phase 2 PR sequence closed F-3 on every persona-memory recall
 surface:

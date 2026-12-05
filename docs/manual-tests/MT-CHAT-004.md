@@ -47,8 +47,8 @@ is called **once, at interaction close**, in the background finalize path
 `outcome` = the conversation summary, for `dm:` scopes only (human chat is a `dm:<agent>:<user>`
 scope, so it fires). It increments `interaction_count` by 1 and updates `last_interaction_at`.
 
-That is all a close writes to the relationship row. No trust level is kept for the peer: it was
-retired, and RFC 0020's "trust delta from interaction outcome" was never built.
+That is all a close writes to the relationship row. The runtime keeps no trust level for the peer:
+it was retired, and RFC 0020's "trust delta from interaction outcome" was never built.
 
 Close itself is **idle-gap-timeout only** on the live stack (no explicit end-chat endpoint),
 materialized by the next event — see [MT-CHAT-003 § How an interaction closes](MT-CHAT-003.md#how-an-interaction-closes-read-first).

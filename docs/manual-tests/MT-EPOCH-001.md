@@ -14,6 +14,9 @@ and 3 read `interaction_count` on the relationship row instead, and the Purpose,
 Scope, release gate and Edge Case 1 say "relationship" where they said "trust".
 No start-up seeds a peer relationship from config any more, so that row is no
 longer one the persona's own start-up epoch reaches; a tick's episode still is.
+Step 1's two storage checks now say when to run them: after Step 3's wait, once
+the `live` interaction has closed. They used to follow the two turns at once,
+when the rows they read are not written yet; that gap is older than v1.2.
 The v1.1 note and the 2026-06-01 result row stay as written. Not re-run under
 v1.2.
 
@@ -147,10 +150,14 @@ echo "We shipped the migration cleanly last night, thanks for the steer." \
   | ./bin/persatrix chat ember-owl --user alice
 ```
 
-**Expected**: a `relationships` row for `alice`
-and ≥ 1 `episodes` + a `facts` row, all tagged `epoch_id='live'`.
+**Expected**: once the `live` interaction has closed, a `relationships` row
+for `alice` and ≥ 1 `episodes` + a `facts` row, all tagged `epoch_id='live'`.
+The persona writes these rows when the interaction closes (see Preconditions),
+not when a turn is answered, so none of them is there straight after the two
+turns.
 
-**Verification**:
+**Verification** (run both after Step 3's 10-minute wait, before Step 3's
+turn; go on to Step 2 first):
 - [ ] `sqlite3 <ember-owl memory.db> "SELECT interaction_count, epoch_id FROM relationships WHERE other_participant_id LIKE '%alice%';"`
   shows a `live` row.
 - [ ] `sqlite3 <memory.db> "SELECT COUNT(*) FROM episodes WHERE epoch_id='live';"` ≥ 1.
@@ -181,8 +188,9 @@ normal accumulation a `live` deployment relies on.
 **Action**:
 
 Wait at least 10 minutes after Step 2 (the RFC 0020 idle window, 600 s by
-default) so the `live` interaction closes first (see Preconditions), then send
-the turn under the fresh epoch — same stack, no restart:
+default) so the `live` interaction closes first (see Preconditions). Run
+Step 1's two storage checks now. Then send the turn under the fresh epoch —
+same stack, no restart:
 
 ```bash
 echo "Where did we land on that incident process?" \
