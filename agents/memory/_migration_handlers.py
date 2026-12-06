@@ -292,7 +292,8 @@ async def _apply_migration_5(db: aiosqlite.Connection) -> None:
     episodes per RFC 0020 §I.
 
     Idempotency: ``ALTER TABLE ... ADD COLUMN`` predates ``IF NOT EXISTS``
-    in SQLite < 3.35 (Persatrix does not yet require that minimum), so the
+    in SQLite < 3.35 (not a minimum Persatrix had when this shipped; it
+    has needed 3.35.5 since migration 21), so the
     column existence is checked via ``PRAGMA table_info`` first.  This
     keeps the migration safe on a partial-failure replay before
     ``schema_version`` is updated.
@@ -364,7 +365,8 @@ async def _apply_migration_6(db: aiosqlite.Connection) -> None:
 
     Idempotency: same ``PRAGMA table_info`` guard as v5 because
     ``ALTER TABLE ... ADD COLUMN`` predates ``IF NOT EXISTS`` in SQLite
-    < 3.35 (Persatrix does not require that minimum).
+    < 3.35 (not a minimum Persatrix had when this shipped; it has needed
+    3.35.5 since migration 21).
     """
     cursor = await db.execute(
         "SELECT name FROM sqlite_master "

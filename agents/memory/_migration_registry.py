@@ -414,8 +414,9 @@ MIGRATIONS: list[tuple[int, str, str]] = [
     # TABLE ... DROP COLUMN``, not the rebuild v4/v11/v12 needed for a new
     # primary key: neither column is in the key or in an index.  On the
     # callable path to check which columns are left, for the one transaction
-    # both drops share, and to refuse a SQLite older than 3.35.5, whose
-    # ``DROP COLUMN`` could corrupt the file.  Lives in
+    # both drops share, and to refuse a SQLite older than 3.35.5, the
+    # release that fixed defects in ``DROP COLUMN`` that could corrupt the
+    # file.  Lives in
     # :mod:`agents.memory._migration_trust_columns`.  See
     # docs/issues/ISSUE-0291-retirement-build-log.md.
     (

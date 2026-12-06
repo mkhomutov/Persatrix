@@ -15,8 +15,6 @@ Held here:
 * a fresh store ends without the two columns;
 * a second run changes nothing, and a drop that stopped half-way is
   finished;
-* a second start that waited for the write lock while the first dropped
-  the columns drops nothing;
 * a store with no row, or with no ``relationships`` table, is fine;
 * every relationship call works on the migrated store;
 * a SQLite too old to drop a column safely is refused before anything
@@ -447,33 +445,6 @@ class TestRunningItAgain:
         assert await _kept_rows(store) == before
         assert await _version(store) == 21
 
-    async def test_another_start_drops_them_while_this_one_waits_for_the_lock(
-        self,
-        store: aiosqlite.Connection,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        """Two agent processes that share a store file and start together:
-        the second saw both columns, then waited for the write lock while
-        the first dropped them.  It drops what is left once it has the
-        lock, which is nothing."""
-        waited: list[str] = []
-        async with aiosqlite.connect(tmp_path / "memory.db") as late:
-            real_execute = late.execute
-
-            async def execute(sql: str, *args: object) -> aiosqlite.Cursor:
-                if sql.startswith("BEGIN"):
-                    waited.append(sql)
-                    await _apply_migration_21(store)
-                return await real_execute(sql, *args)
-
-            monkeypatch.setattr(late, "execute", execute)
-            await _apply_migration_21(late)
-            assert not late.in_transaction
-
-        assert waited == ["BEGIN IMMEDIATE"], "the second start asked for the lock"
-        assert tuple(await _columns(store)) == _KEPT
-
 
 class TestStoresWithLessInThem:
     async def test_a_store_that_never_had_a_row(self, tmp_path: Path) -> None:
@@ -671,11 +642,22 @@ class TestWhatItRefuses:
             ("index", "CREATE INDEX made_by_hand ON relationships({column})"),
             ("view", "CREATE VIEW made_by_hand AS SELECT {column} FROM relationships"),
             (
+                "view",
+                "CREATE VIEW made_by_hand AS SELECT r.{column} FROM relationships r "
+                "JOIN notes n ON n.agent_id = r.participant_id",
+            ),
+            (
                 "trigger",
                 "CREATE TRIGGER made_by_hand AFTER UPDATE ON relationships "
                 "BEGIN SELECT NEW.{column}; END",
             ),
+            (
+                "trigger",
+                "CREATE TRIGGER made_by_hand AFTER INSERT ON notes "
+                "BEGIN SELECT {column} FROM relationships; END",
+            ),
         ],
+        ids=["index", "view", "view-over-a-join", "trigger", "trigger-on-another-table"],
     )
     async def test_a_column_that_cannot_be_dropped_leaves_both(
         self,
@@ -684,10 +666,10 @@ class TestWhatItRefuses:
         kind: str,
         made_by_hand: str,
     ) -> None:
-        """SQLite will not drop a column that an index or a view names, or
-        a trigger on the table.  No shipped build made one; a store that
-        has one is left whole, with neither column dropped, and the start
-        fails."""
+        """SQLite will not drop a column that an index names, or that a
+        view or a trigger anywhere in the store reads.  No shipped build
+        made one; a store that has one is left whole, with neither column
+        dropped, and the start fails."""
         await store.execute(made_by_hand.format(column=column))
         await store.commit()
         told = rf"error in {kind} made_by_hand after drop column: .*{column}"

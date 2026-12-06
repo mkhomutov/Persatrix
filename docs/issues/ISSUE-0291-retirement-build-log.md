@@ -231,9 +231,10 @@ of the fifth: since the migration, reverting commits is not enough.
 >   anything: `DROP COLUMN` arrived in 3.35.0, and 3.35.5 fixed defects
 >   in it that could corrupt the file. The runtime already needs 3.35.
 >   SQLite itself refuses the drop on a store where someone has added an
->   index or a view that names either column, or a trigger on the table
->   that does. That store keeps both columns, and its agent does not
->   start until the index, view or trigger is gone.
+>   index that names either column, or a view or a trigger anywhere in
+>   the store that reads one. That store keeps both columns, and a
+>   persona's agent does not start on it until the index, view or
+>   trigger is gone.
 > - **Proof on stores.** Three persona stores written by the last build
 >   before the first PR, from its shipped configuration, were migrated
 >   as copies. Every relationship row kept its row id and, in each
@@ -262,9 +263,11 @@ of the fifth: since the migration, reverting commits is not enough.
 >   only when `schema_version` has lost every row from that version up,
 >   and on a store at 21 only an edit by hand can do that. Such a start
 >   worked before this migration. It now fails on the missing column at
->   every attempt and changes no data. They stay as shipped, as item 3
->   says. The alternative is a guard in each that skips a store without
->   the columns.
+>   every attempt. From 15, 16 or 17 it changes no data. From 14 or
+>   earlier it runs migration 14's backfill again first: that commits,
+>   or fails where a contact note has no relationship row. They stay as
+>   shipped, as item 3 says. The alternative is a guard in each that
+>   skips a store without the columns.
 > - **The tests.** Twenty-three existing tests in nine files met the
 >   change. Thirteen ran an earlier migration, or replayed the registry,
 >   on a store at the latest version. They now build the store as the

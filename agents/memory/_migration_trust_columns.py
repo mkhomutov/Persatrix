@@ -31,8 +31,10 @@ columns' definitions, the row ids and the four indexes as they are,
 whatever shape a store's table has, where a rebuild would have to spell
 the table out again and would lose anything it did not name.  SQLite
 reads the whole schema again after the drop and fails the statement if an
-index or a view still names the column, or a trigger on the table, so a
-store it cannot drop from keeps both columns.
+index still names the column, or if a view or a trigger anywhere in the
+store reads it, so a store it cannot drop from keeps both columns.  A
+trigger that only writes the column does not stop the drop, and fails
+when it next fires.
 
 **Migrations 14 and 17 cannot be replayed after it.**  Each names the two
 columns, as stores of their time had them: 17 in a read it always makes,
@@ -41,8 +43,12 @@ The runner starts again from the highest version on record, so it
 replays 14 or 17 only on a store whose version list has lost every record
 from that version up.  A crash cannot do that to a store that has reached
 21: only an edit of ``schema_version`` can.  Such a start fails on the
-missing column, at every attempt, and changes no data.  The two
-migrations are left as shipped.
+missing column, at every attempt.  From 15, 16 or 17 it changes no data.
+From 14 or earlier it first runs migration 14's backfill again, which
+merges each contact note onto its person's relationship row and commits,
+and it records the versions up to 15 again before 17 fails; where a
+contact note has no such row, 14 itself fails and nothing is written.
+The two migrations are left as shipped.
 
 **The SQLite it needs.**  ``DROP COLUMN`` arrived in SQLite 3.35.0, and
 3.35.5 fixed defects in it that could corrupt the file.  The runtime
@@ -60,8 +66,15 @@ column at all.  Both drops share one transaction, so a failure of the
 second undoes the first.  The read is made again once that transaction
 holds the write lock, so a second agent process that starts on the same
 store file in the same moment drops only what the first has left, which
-is nothing.  One of the two starts still fails, as it does for any
-migration: the runner records each version once.
+is nothing.  One of the two runs of the migrations still fails, as it
+does for any migration: the runner records each version once, and the
+slower run fails on that record (``UNIQUE constraint failed:
+schema_version.version``).  What its process does then depends on whose
+connection lost.  With the shipped configuration it is the shared
+pool's: the process logs ``Failed to initialise shared pool``, drops the
+pool and runs on without it until it is restarted.  Where the persona's
+own connection loses, its memory does not open and the process stops.
+The store is whole either way.
 """
 
 from __future__ import annotations
