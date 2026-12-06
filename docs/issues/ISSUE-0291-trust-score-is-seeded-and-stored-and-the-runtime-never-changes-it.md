@@ -259,3 +259,7 @@ Open for the first PR to settle:
 > retirement is finished, so the tag rule of ruling (af) holds no
 > release back. A revert can no longer be made by reverting commits
 > alone: the build log says what it needs.
+>
+> 2026-12-06 — what the note of 2026-12-04 says in passing, that the
+> memory store refuses no store newer than its build, is tracked as
+> [ISSUE-0292](ISSUE-0292-memory-store-newer-than-its-build-is-opened-not-refused.md).
