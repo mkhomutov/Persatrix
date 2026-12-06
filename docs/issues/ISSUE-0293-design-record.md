@@ -1,7 +1,7 @@
 # ISSUE-0293 — the measurements behind the finding (record)
 
 **Companion to**: [ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)
-**Covers**: what two agent processes starting on one memory store did, measured twice on 2026-12-06, and how the two measurements differ
+**Covers**: what two agent processes starting on one memory store did, measured twice on 2026-12-06 and once more for the changelog's passage, and how the measurements differ
 **Fix**: none yet; the issue gives three options and chooses none
 
 Split out of [ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)
@@ -136,6 +136,30 @@ Not measured: the old stores were made by this build, not by the old
 releases. Everything ran on one machine, on macOS, and nothing in a
 container or on Linux. No run had an orchestrator, a pool in use, or a
 migration slow enough to outlast the five-second wait.
+
+## Third: a store made by `v0.3.16` itself, and a restart beside the winner
+
+Made on 2026-12-06 on `main` at `9f315983`, for the changelog's passage
+"Agents that share one store file".
+
+- **The store.** The `v0.3.16` release's own migration runner, run from
+  the tag's code, made a store at version 19. With one row in each table
+  that takes a plain row, it was the same as the store this build makes
+  with its list cut at 19: every table and every row. So the counts
+  above for version 19 are counts for a `v0.3.16` store. The other old
+  stores were still made by this build only.
+- **Two personas started together on it, 20 times**, with the shipped
+  config, as in the second measurement. In 15 one process dropped its
+  pool and stayed up. In 2 one process exited with status 1. In 3 both
+  dropped their pool. With the second measurement's 30 trials that is an
+  exit in 12 of 50, and both pools dropped in 6 of 50. The rate moves
+  from run to run: 10 of 30, then 2 of 20.
+- **The loser started again while the winner was still running**, in the
+  17 trials with one loser. Each time it came up with its pool and its
+  memory open and no error logged, the winner stayed up and logged no
+  error, and the store ended at version 21 and passed the integrity
+  check. The second measurement's six restarts were made with no other
+  agent running.
 
 ## First measurement: `main` at `46da715c`
 
