@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0293
-summary: "Two agent processes that open the same memory store file at the same moment both set out to migrate it, and one of them fails: the migration runner reads the store's version with no lock held, so both read the same version. In the real agent process the loser drops its shared memory pool until it is restarted, or exits with status 1; on a new store one persona's process exits every time. Stores at the versions releases ended at came out right in every trial. Stores at versions 10 and 11, where only development builds stopped, came out recorded as migrated with columns missing from `relationships`."
+summary: "Two agent processes that open the same memory store file at the same moment both set out to migrate it, and one of them fails: the migration runner reads the store's version with no lock held, so both read the same version. In the real agent process the loser drops its shared memory pool until it is restarted, or exits with status 1: a persona's process exited in 10 double starts of 30 on a `v0.3.16` store, and in 29 of 30 on a new one. No store at a version a release ended at lost a row or a column; 2 of 250 from version 3 kept an empty leftover table. From versions 10 and 11, where only development builds stopped, a store could end recorded as migrated with columns missing from `relationships`."
 status: open
 severity: low
 area: agents/memory
@@ -12,15 +12,19 @@ refs:
   - agents/memory/_migration_principal.py
   - agents/memory/_migration_epoch.py
   - agents/memory/_migration_commitments.py
+  - agents/memory/_migration_trust_columns.py
   - agents/memory/episodic.py
   - agents/memory/shared_pool.py
   - agents/persona_runtime/state_persistence.py
   - agents/server_pools.py
   - agents/server_persona.py
   - agents/server_cli.py
+  - tests/unit/python/test_trust_columns_two_starts.py
   - config/agents.yaml
   - docker-compose.yaml
   - Makefile
+  - CHANGELOG.md
+  - docs/issues/ISSUE-0293-design-record.md
   - docs/issues/ISSUE-0205-persona-without-memory-stays-registered-and-healthy.md
   - docs/issues/ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md
   - docs/issues/ISSUE-0279-agent-json-log-line-carries-no-traceback.md
@@ -43,15 +47,17 @@ see the same pending migrations and both apply them. One finishes. The
 other fails part-way, with an error that names a table, a column or the
 version row, and not the cause.
 
-What the operator sees depends on which part of the process lost. Most
-often the process logs one error, drops its shared memory pool and keeps
-running without it. Sometimes, and on a new store every time, a
-persona's process exits with status 1. Starting it again works.
+What the operator sees depends on which part of the process lost. Often
+the process logs one error, drops its shared memory pool and keeps
+running without it. Often too a persona's process exits with status 1:
+in a third of the double starts on a store the latest release left, and
+nearly always on a new store. Starting it again works.
 
-On stores at the versions that releases ended at, the store itself came
-out right in every trial. On stores at two versions where only
-development builds stopped, it did not. The store was recorded as fully
-migrated, and its `relationships` table had lost columns.
+On stores at the versions that releases ended at, no trial lost a row or
+a column. Two trials in 250 from the oldest of those versions left an
+empty table behind. On stores at two versions where only development
+builds stopped, the store could end recorded as fully migrated with
+columns gone from its `relationships` table.
 
 ## Context
 
@@ -75,7 +81,9 @@ schema_version.version`).
 
 Most handlers first ask whether their change is already there, so that a
 start after a crash can run them again. They ask with no lock held. So
-the answer can be out of date when the handler acts on it.
+the answer can be out of date when the handler acts on it. Only
+migration 21's handler asks again once it holds the write lock
+(`agents/memory/_migration_trust_columns.py`).
 
 A connection waits about five seconds for the store's write lock. That
 is Python's default, and nothing here changes it. A start made while
@@ -103,98 +111,63 @@ race itself. It takes two processes on one file.
   seconds apart. The race needs something that starts agents together: a
   script, a process supervisor, a machine coming back up.
 
-**Measured on 2026-12-06** on `main` at `46da715c`, whose list of
-migrations ends at version 20, with Python 3.12.13 and SQLite 3.50.4 on
-macOS. A store "at version N" was made by this build with its list cut
-at N, and held one row in each table that takes a plain row.
+**Measured on 2026-12-06** on `main` at `9f315983`, whose list of
+migrations ends at version 21, with Python 3.12.13 and SQLite 3.50.4 on
+macOS. The method, the tables and an earlier measurement are in the
+[record](ISSUE-0293-design-record.md). In short:
 
-*Two processes, held at a barrier, each then opening the store as a tier
-does:* connect, switch to write-ahead logging, call the runner.
+- *Two processes held at a barrier, each then opening the store as a
+  tier does.* One start failed in every trial: from each version from 1
+  to 20, and on a new store. On a new store the loser did not even wait.
+  In 60 trials of 62 it failed at once with `database is locked`, at the
+  tier's own switch to write-ahead logging, before the runner is called.
+- *Whether the store ended as a single start leaves it.* From version 19
+  (`v0.3.15`, `v0.3.16`) and from versions 4, 6, 8, 12, 14, 15 and 17,
+  where other releases ended, all 50 compared stores of each did. From
+  version 3 (`v0.2.0`) 248 of 250 did, and 2 kept an empty leftover
+  table, `relationships_new`. From versions 10 and 11, where no release
+  ended, 13 and 14 of 150 did. Of 100 classified from each, 83 and 73
+  kept the leftover table, and 11 and 17 had lost columns of
+  `relationships`. Calls to the relationship tier then failed with `no
+  such column`, on a store recorded at version 21 that passed SQLite's
+  integrity check.
+- *The cause of both.* Migrations 4, 11 and 12 rebuild `relationships`
+  through a staging table, and each asks whether the rebuild is still
+  needed with no lock held. The slower process hears yes, waits, and
+  then either rebuilds the finished table to the older shape, or fails
+  in its copy and leaves the staging table behind.
+- *The real agent process, started one straight after another on the
+  shipped config.* Of two personas on a version-19 store, one exited
+  with status 1 in 10 trials of 30, and in the other 20 a pool was
+  dropped. On a version-20 store none exited in 30. On a new store one
+  exited in 29 of 30. Of two task agents one dropped its pool, 20 times
+  of 20. With the pool taken out of the config a persona exited every
+  time. Every store ended at version 21. Six affected agents, started
+  again alone, stayed up with no error.
 
-| The store at the start | Trials | One start failed | Whole store compared with one a single start migrated |
-|---|---|---|---|
-| Version 19, as `v0.3.15` and `v0.3.16` leave it | 112 | 100 | 50 compared, 50 the same |
-| Versions 3, 4, 6, 8, 12, 14, 15 and 17, the other versions a release ended at | 62 each | every one | 50 each compared, all the same |
-| Versions 1, 2, 5, 7, 9, 13, 16 and 18 | 22 each | every one | 10 each compared, all the same |
-| Version 10 | 62 | 62 | 50 compared, 5 the same |
-| Version 11 | 62 | 62 | 50 compared, 5 the same |
-| No file: a new store | 62 | 62 | not compared |
+**What `main` already says.** Migration 21's handler says in its own
+comment that one of two runs still fails on the version row. Its tests
+(`tests/unit/python/test_trust_columns_two_starts.py`) say that neither
+covers that row, and no test was found that runs the runner twice at
+once. The `CHANGELOG.md` Upgrade Notes entry for migration 21 tells
+operators whose agents share a store file to start one agent first, and
+says that with the shipped config the loser drops its pool and runs on.
+A version-20 store gave that. A store upgraded from `v0.3.15` or
+`v0.3.16` is at version 19, and there a persona's process exited in 10
+double starts of 30.
 
-In every trial of every row the store ended recorded at version 20, in
-20 version rows. SQLite's integrity check passed, and one more start
-succeeded.
+**What the operator sees.** One or both of two things, by which
+connection lost.
 
-From version 19 the errors were `table commitments already exists` and
-the version row's `UNIQUE constraint failed`. Older stores also gave
-`duplicate column name: …`, `table facts already exists`, `no such
-column: agent_id` and `no such table: relationships_new`.
-
-*A new store fails earlier.* The loser got `database is locked` at once,
-with no five-second wait. The place was recorded for 32 of these
-failures. 26 came from the tier's own switch to write-ahead logging
-(`PRAGMA journal_mode=WAL` in `agents/memory/episodic.py`), before the
-runner is called, and 6 from the runner.
-
-*From versions 10 and 11 the store is damaged.* From version 10, 45 of
-the 50 compared stores ended without `relationships.epoch_id` and
-`relationships.identity`. From version 11, 45 of 50 ended without
-`relationships.identity`. Each was recorded at version 20, passed the
-integrity check and kept its row. The tiers opened such a store with no
-error. Then relationship calls failed. From version 10 every one that
-was tried failed, reads and writes alike (`no such column: epoch_id`).
-From version 11 the reads and writes of a person's identity failed
-(`no such column: identity`). The losing start had failed with the same
-`UNIQUE constraint failed` as a harmless loss.
-
-The cause, read from the code and matching the runs: migrations 11 and
-12 rebuild `relationships`. They make a new table, copy the rows, drop
-the old table and rename the new one
-(`agents/memory/_migration_principal.py`,
-`agents/memory/_migration_epoch.py`). Each first asks whether the
-rebuild is still needed, with no lock held. The slower process asks,
-hears yes, and waits for the lock while the faster one runs every
-migration up to 20. Then it rebuilds the finished table to the older
-shape and commits. Only after that does its version row fail.
-
-As read from the code, this needs the rebuild to be the *first* pending
-migration. The two processes work side by side only inside that one,
-because the loser stops at its first version row. No release ended at
-version 10 or 11, as read from each tag's list of migrations from
-`v0.2.0` on. `main` did, for about two days at the end of May 2026,
-between `v0.3.4` and `v0.3.5`. Migration 4 rebuilds the same table and
-is the first pending one for a `v0.2.0` store, at version 3. Its 50
-compared trials came out the same. That is 50 trials, not a proof.
-
-*The real agent process.* `python -m agents.server` was started from a
-folder that held the shipped config and the store. No orchestrator was
-running, and the model provider was the offline one. The processes were
-started one straight after another, with nothing to line them up.
-
-| Started together | The store | Trials | What happened |
-|---|---|---|---|
-| `ember-owl`, `iron-fox` | version 19 | 30 | 26: one process dropped its pool and stayed up. 1: one process exited with status 1. 3: nothing. |
-| `ember-owl`, `iron-fox` | no file | 30 | 30: one process exited with status 1. |
-| All three personas | version 19 | 20 | 14: two processes dropped their pool. 3: one did. 2: two processes exited with status 1. 1: nothing. |
-| `planner`, `code-reviewer` | version 19 | 20 | 20: one process dropped its pool and stayed up. |
-
-The store ended at version 20 and passed the integrity check in all 100
-trials. Five affected agents were then started again, alone, on the
-store their trial left. Each stayed up, with its pool and its memory
-open and no error logged.
-
-**What the operator sees.** One of two things, by which connection
-lost.
-
-- *The pool's connection lost.* It opens first, so this is the usual
-  case. One `ERROR` line: `Failed to initialise shared pool
-  team-knowledge — dropping from registry; subsequent calls will raise
-  unknown_pool`. The process stays up without that pool until it is
-  restarted (`start_shared_pools` in `agents/server_pools.py`).
-- *A persona's own tier lost.* A second `ERROR` line, `Failed to
-  initialize memory for agent ember-owl — the agent process stops: a
-  persona cannot serve without it`. Then the process prints `Agent
-  ember-owl cannot open its memory; the agent process is stopping` and
-  exits with status 1. That is the stop the fix for
+- *The pool's connection lost.* One `ERROR` line: `Failed to initialise
+  shared pool team-knowledge — dropping from registry; subsequent calls
+  will raise unknown_pool`. The process stays up without that pool until
+  it is restarted (`start_shared_pools` in `agents/server_pools.py`).
+- *A persona's own tier lost.* An `ERROR` line, `Failed to initialize
+  memory for agent ember-owl — the agent process stops: a persona cannot
+  serve without it`. Then the process prints `Agent ember-owl cannot
+  open its memory; the agent process is stopping` and exits with status
+  1. That is the stop the fix for
   [ISSUE-0205](ISSUE-0205-persona-without-memory-stays-registered-and-healthy.md)
   added (`start_or_exit` in `agents/server_cli.py`).
 
@@ -208,40 +181,42 @@ starting again is enough.
 
 - **A start fails, and the error does not say why.** The operator reads
   that a table already exists, in a store nobody touched by hand.
-- **A new deployment outside Compose loses a persona on its first
-  start.** Two personas started together on a folder with no store: one
-  exited, 30 times of 30.
+- **A persona can stop on an upgrade, and on a first start.** Outside
+  Compose, of two personas started together one exited in 10 trials of
+  30 on a `v0.3.16` store, and in 29 of 30 on a folder with no store.
 - **A dropped pool is quiet.** The process looks healthy. In the shipped
   config the loss costs a log line and nothing else, as read from the
   files: no task agent there turns its memory on, and the persona
   runtime does not use pools yet. A deployment whose agents use a pool
   would have one of them refused with `unknown_pool` until someone reads
   the log and restarts it. That was not run.
-- **A store can be damaged, and the next migration decides whether.**
-  Today that takes a store at version 10 or 11. What keeps stores at
-  released versions whole is the shape of each first pending handler,
-  not the runner. A later migration that rebuilds a table or drops a
-  column, and asks before it locks, would do to released stores what
-  migrations 11 and 12 do to those two.
-  [Pull request #1166](https://github.com/mkhomutov/Persatrix/pull/1166),
-  a draft when this was filed, adds such a migration: 21, which drops
-  two columns. Its handler asks again once it holds the lock. On that
-  pull request's head, `20a55794`, one start failed in 60 trials of 60
-  from version 20, on the version row wherever the error was recorded,
-  and the 30 stores compared came out the same.
+- **A store can be damaged, and the handlers decide whether.** Today
+  that takes a store at version 10 or 11, which no release left. What
+  keeps stores at released versions whole is the shape of each first
+  pending handler, not the runner. Migration 21 shows both sides. Its
+  own handler asks again under the lock. But it drops a column that the
+  older rebuilds copy, so it changed what they do when they lose the
+  race, and nobody set out to change that. A later migration that
+  rebuilds a table or drops a column, and asks before it locks, could do
+  to released stores what migrations 11 and 12 do to those two.
+- **A raced store can keep a leftover table**, as 2 of the 250 from
+  version 3 did. It harms nothing that was found. Each rebuild drops a
+  leftover of that name before it starts; nothing else removes it.
 - **A slow migration would fail the waiting start another way.** A start
   that waits more than five seconds for the lock fails with `database is
   locked`. The wait was measured; no migration that slow was run.
 
 Proposed `low`, not ruled. It takes two agent processes on one store
 file, started together, and the shipped ways to run agents do not do
-that: Compose gives each persona a file of its own, and `make run-agent`
-starts one agent. Where it does happen, a restart puts it right, and no
-store at a released version was damaged in 450 compared trials. Three
-things argue for `medium`. With the precondition met it is not rare: 27
-of 30 plain double starts hit it. A persona that exits on a first
-deployment is a poor first meeting. And the damage is one migration
-away, with nothing in the runner to stop it.
+that: Compose gives each persona a file of its own, `make run-agent`
+starts one agent, and the changelog now says to start one agent first.
+Where it does happen, a restart puts it right, and no store at a
+released version lost a row or a column in 650 compared trials. Three
+things argue for `medium`. With the precondition met it is not rare: all
+30 plain double starts on a `v0.3.16` store hit it, and a persona exited
+in 10 of them. A persona that exits on a first deployment is a poor
+first meeting. And the damage is one migration away, with nothing in the
+runner to stop it.
 
 ## Proposed fix / investigation path
 
@@ -260,15 +235,16 @@ pending.
      the version read again each time.
    - That the waiting start outlasts the longest migration. It waits
      five seconds today.
-   - That a new store is covered. Most of its failures came before the
-     runner was called.
+   - That a new store is covered. Nearly all of its failures came before
+     the runner was called.
    - That a failed migration still leaves no lock behind
      ([ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md)).
 2. **Let the loser lose quietly.** The version insert tolerates a row
    that is already there, and every handler is made safe to run while
    another process runs it. To prove:
-   - Each of the twenty migrations, under two processes. Their guards
-     were written for a start after a crash, which is one process.
+   - Each of the twenty-one migrations, under two processes. Their
+     guards were written for a start after a crash, which is one
+     process.
    - That each handler asks its question again once it holds the lock,
      as migration 21 does.
    - That a tolerant insert cannot hide a handler that ran twice and
@@ -276,8 +252,9 @@ pending.
 3. **Have the loser look again.** On an error the runner reads the
    version once more. If the store is now at the build's last version,
    the start carries on. It is the smallest change. To prove: that it
-   cannot pass over a real failure. It does nothing for the damage,
-   where the loser has rebuilt the table before its error.
+   cannot pass over a real failure. It does nothing for the lost columns
+   or the leftover table, where the loser has changed the store before
+   its error.
 
 Two things lie beside the runner, and a fix should say what it does
 about each.
@@ -307,3 +284,18 @@ release, is the maintainer's to rule.
 > [#1167](https://github.com/mkhomutov/Persatrix/pull/1167), files a
 > finding about the same function: it does not refuse a store newer than
 > its build. A fix to either should read the other.
+
+> 2026-12-06 — measured again the same day, after #1166 merged as
+> `9f315983` and put migration 21 on `main`. Every count above is now
+> from that commit. The first runs, on `46da715c`, whose list ended at
+> version 20, differed in three ways. From version 19 one migration was
+> pending, not two: a start failed in 100 barrier trials of 112, and a
+> persona's process exited in 1 real double start of 30. From versions
+> 10 and 11 about 45 stores of 50 lost columns, and none kept a leftover
+> table. The leftover table from version 3 was not met in 50 compared
+> stores; it is not new, since 200 more trials on `46da715c` gave it
+> once. The runs on the head of #1166 give way to those from version 20.
+> Both measurements are now in the
+> [record](ISSUE-0293-design-record.md), split out because the second
+> would have taken this file past its word limit. Still no fix, no
+> ruling on the severity and no slot.
