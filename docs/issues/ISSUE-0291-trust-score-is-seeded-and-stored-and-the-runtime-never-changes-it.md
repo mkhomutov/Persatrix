@@ -1,14 +1,17 @@
 ---
 id: ISSUE-0291
-summary: "Every persona's relationship memory kept a trust score for each peer, seeded from `config/agents.yaml` and never changed in a deployment: the functions that would update and decay it were called only by tests. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-04 ratified that. The retirement's first PR took the score out of the runtime, which no longer seeds, reads or shows it, its second took the configuration keys out of the agent schema, and its third corrected the documents that described the score. Still to go: the two store columns."
-status: open
+summary: "Every persona's relationship memory kept a trust score for each peer, seeded from `config/agents.yaml` and never changed in a deployment: the functions that would update and decay it were called only by tests. The strategy review of 2026-12-02 ruled that it is to be retired, and the sequencing Amendment 2026-12-04 ratified that. The retirement's first PR took the score out of the runtime, which no longer seeds, reads or shows it, its second took the configuration keys out of the agent schema, its third corrected the documents that described the score, and its fourth dropped the store's two columns with memory migration 21. The retirement is finished."
+status: resolved
 severity: low
 area: agents/memory
 created: 2026-12-02
+closed: 2026-12-06
+closed_pr: 1166
 refs:
   - agents/memory/relationship.py
   - agents/memory/relationship_mutations.py
   - agents/memory/relationship_queries.py
+  - agents/memory/_migration_trust_columns.py
   - agents/persona_runtime/relationship_section.py
   - evaluators/persona_driver.py
   - evaluators/eval_sets/EVAL-MEMORY-001.yaml
@@ -247,3 +250,12 @@ Open for the first PR to settle:
 >
 > 2026-12-05 — item 5 is done, by the documents PR; its note is in the
 > build log. Open: item 3, which closes this issue.
+>
+> 2026-12-06 — item 3 is done, by the migration PR, and this issue is
+> resolved. Memory migration 21 drops `relationships.trust_score` and
+> `relationships.notes` from each persona's store the first time an
+> agent opens it. Its note is in the build log, with what was proven on
+> stores and what an older agent build does on a migrated one. The
+> retirement is finished, so the tag rule of ruling (af) holds no
+> release back. A revert can no longer be made by reverting commits
+> alone: the build log says what it needs.

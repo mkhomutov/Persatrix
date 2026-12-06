@@ -9,16 +9,12 @@ The ``MIGRATIONS`` registry itself lives in
 data whose length grows with every schema version, so keeping it out leaves
 this module's *logic* honestly under the 500-line cap.
 
-The callable migration handlers (currently ``v4`` through ``v12``) live
-in :mod:`agents.memory._migration_handlers` — itself split across that
-module, :mod:`agents.memory._migration_facts` (v8),
-:mod:`agents.memory._migration_notes_session` (v9),
-:mod:`agents.memory._migration_interactions_session` (v10),
-:mod:`agents.memory._migration_principal` (v11), and
-:mod:`agents.memory._migration_epoch` (v12) to stay under the 500-line
-soft cap.  All handlers are re-exported below for backwards
-compatibility, so call sites and tests should keep importing them from
-this module.
+The callable migration handlers (``v4`` onwards) live in
+:mod:`agents.memory._migration_handlers`, which holds ``v4`` to ``v7``
+and gathers each later one from a ``_migration_*`` module of its own
+beside it, so that no file grows past the size cap.  All handlers are
+re-exported below for backwards compatibility, so call sites and tests
+should keep importing them from this module.
 """
 
 from __future__ import annotations
@@ -51,6 +47,7 @@ from ._migration_handlers import (
     _apply_migration_18,
     _apply_migration_19,
     _apply_migration_20,
+    _apply_migration_21,
 )
 from ._migration_protection import PROTECTION_LEVEL_DEFAULT
 from ._migration_registry import MIGRATIONS
@@ -80,6 +77,7 @@ __all__ = [
     "_apply_migration_18",
     "_apply_migration_19",
     "_apply_migration_20",
+    "_apply_migration_21",
     "_apply_migrations",
     "_fts5_available",
 ]

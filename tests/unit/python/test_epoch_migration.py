@@ -261,7 +261,7 @@ class TestRelationshipsPrimaryKey:
     ) -> None:
         """The whole point of the rebuild: two epochs hold their own row for
         the same ``(participant tuple, principal)`` — an upsert under a fresh
-        epoch cannot mutate the prior epoch's trust.
+        epoch cannot change the prior epoch's row.
         """
         assert memory._db is not None
         db = memory._db
@@ -269,9 +269,8 @@ class TestRelationshipsPrimaryKey:
             await db.execute(
                 "INSERT INTO relationships "
                 "(participant_id, participant_type, other_participant_id, "
-                " other_participant_type, trust_score, principal_id, "
-                " epoch_id) "
-                "VALUES ('a', 'agent', 'peer', 'agent', 0.5, 'local', ?)",
+                " other_participant_type, principal_id, epoch_id) "
+                "VALUES ('a', 'agent', 'peer', 'agent', 'local', ?)",
                 (epoch,),
             )
         await db.commit()

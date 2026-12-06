@@ -5,12 +5,14 @@ note on the last change of it.  The score was set once from the agent's
 configuration and nothing in a deployment changed it afterwards, so it
 was retired (ruling (af) of the sequencing Amendment 2026-12-04).
 
-The runtime went first and the store migration that drops the two columns
-goes last.  These tests hold what lets that migration land:
+The runtime went first, and the store migration that drops the two columns
+went last (migration 21, ``test_trust_columns_migration.py``).  These tests
+hold what let that migration land, and what keeps the score from coming
+back:
 
 * nothing in the runtime reads or writes ``relationships.trust_score`` or
-  ``relationships.notes``, so every relationship call works on a store
-  that has neither column;
+  ``relationships.notes``, and every relationship call works on a store
+  that has neither column, as every store now is;
 * the configuration has no ``relationships`` block: the agent schema
   refuses one (``test_validate_persona.py``), no tracked YAML file sets
   one but EXP-001's recorded panel, and one that reaches the runtime
@@ -239,7 +241,7 @@ class TestNothingKeepsTheScore:
     def test_no_runtime_module_names_the_score_column(self) -> None:
         """The migrations describe stores of their time and keep the name;
         everything else under ``agents/`` and ``evaluators/`` has dropped it,
-        which is what lets the last PR drop the column."""
+        which is what let migration 21 drop the column."""
         named = [
             rel for rel in _runtime_python()
             if "trust_score" in (_REPO_ROOT / rel).read_text(encoding="utf-8")
@@ -256,7 +258,7 @@ class TestNothingKeepsTheScore:
             _runtime_python()
 
     def test_no_relationship_module_names_the_note_column(self) -> None:
-        """``relationships.notes`` goes in the same migration as the score.
+        """``relationships.notes`` went in the same migration as the score.
 
         Every query on the table is in these modules (the next test holds
         that).  None of their strings holds the word: no query, and no
@@ -340,14 +342,19 @@ class TestNothingKeepsTheScore:
 
 
 class TestRunsOnAStoreWithoutTheColumns:
-    """Every relationship call works once the two columns are dropped."""
+    """Every relationship call works on a store without the two columns.
+
+    These tests dropped the columns themselves until migration 21 did.  A
+    new store has neither, and the fixture holds that."""
 
     @pytest.fixture
     async def migrated(self, memory: RelationshipMemory):
-        db = memory._ensure_db()
-        await db.execute("ALTER TABLE relationships DROP COLUMN trust_score")
-        await db.execute("ALTER TABLE relationships DROP COLUMN notes")
-        await db.commit()
+        cursor = await memory._ensure_db().execute(
+            "PRAGMA table_info(relationships)",
+        )
+        columns = {row[1] for row in await cursor.fetchall()}
+        assert "identity" in columns, "the table's columns were not read"
+        assert not columns & {"trust_score", "notes"}
         return memory
 
     async def test_an_interaction_is_recorded_and_read_back(
@@ -396,15 +403,6 @@ class TestTheListReadIsOrderedByPeer:
             await memory.record_interaction(
                 peer, "conversation", other_participant_type=kind,
             )
-        # A score left in an older store's column no longer moves a row up.
-        # The column is still there until the last PR of the retirement
-        # drops it; this line goes with it.
-        db = memory._ensure_db()
-        await db.execute(
-            "UPDATE relationships SET trust_score = 0.9 "
-            "WHERE other_participant_id = 'zed'",
-        )
-        await db.commit()
         rels = await memory.get_all_relationships()
         assert [(r.other_participant_id, r.other_participant_type) for r in rels] == [
             ("amy", "agent"), ("amy", "user"), ("zed", "agent"),

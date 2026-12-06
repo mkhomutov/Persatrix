@@ -34,7 +34,8 @@ async def _apply_migration_9(db: aiosqlite.Connection) -> None:
     session under the Phase 2 ``legacy`` carve-out.
 
     Idempotency: ``ALTER TABLE ... ADD COLUMN`` predates ``IF NOT EXISTS``
-    in SQLite < 3.35 (Persatrix does not require that minimum), so the
+    in SQLite < 3.35 (not a minimum Persatrix had when this shipped; it
+    has needed 3.35.5 since migration 21), so the
     column existence is checked via ``PRAGMA table_info`` first.  The
     ``sqlite_master`` guard short-circuits a partial-restore baseline
     (``schema_version`` recorded up to v8 but no ``notes`` table) so the

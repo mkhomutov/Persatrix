@@ -288,16 +288,22 @@ class TestMigration4:
         summary = await mem.get_relationship_summary("agent-b")
         assert summary.interaction_count == 1
         assert summary.other_participant_type == "agent"
-        # The trust score and its note are no longer on the summary
-        # (ISSUE-0291); the row still carries what the old store held.
-        async with mem._ensure_db().execute(
-            "SELECT trust_score, notes FROM relationships "
+        # The old store's trust score and its note went with their columns
+        # in migration 21 (ISSUE-0291).  The rest of the row came through
+        # every rebuild on the way: the stored count is the old store's.
+        db = mem._ensure_db()
+        async with db.execute(
+            "SELECT interaction_count, participant_type, "
+            "other_participant_type FROM relationships "
             "WHERE other_participant_id = 'agent-b'",
         ) as cursor:
             row = await cursor.fetchone()
         assert row is not None
-        assert row[0] == pytest.approx(0.8, abs=0.001)
-        assert row[1] == "trusted colleague"
+        assert tuple(row) == (3, "agent", "agent")
+        async with db.execute("PRAGMA table_info(relationships)") as cursor:
+            columns = {found[1] for found in await cursor.fetchall()}
+        assert "participant_id" in columns
+        assert not columns & {"trust_score", "notes"}
         assert len(summary.recent_interactions) == 1
         assert summary.recent_interactions[0].participant_type == "agent"
         assert summary.recent_interactions[0].other_participant_type == "agent"

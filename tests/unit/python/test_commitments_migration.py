@@ -41,6 +41,7 @@ from agents.principal_id import DEFAULT_PRINCIPAL_ID
 from agents.session_id import LEGACY_SESSION_ID
 
 from ._commitments_migration_helpers import COMMITMENT, DIRECTIVE, insert
+from ._migration_test_helpers import registry_capped_at
 
 _SCOPE_COLUMNS = ("session_id", "principal_id", "epoch_id", "protection_level")
 _LOGGER = "agents.memory._migration_commitments"
@@ -124,12 +125,8 @@ async def _dump(db: aiosqlite.Connection) -> dict[str, list[tuple[Any, ...]]]:
 async def _v19_store() -> aiosqlite.Connection:
     """A genuine v19 store, built by the real migrations capped at v19."""
     db = await aiosqlite.connect(":memory:")
-    original = list(MIGRATIONS)
-    MIGRATIONS[:] = [m for m in MIGRATIONS if m[0] <= 19]
-    try:
+    with registry_capped_at(19):
         await _apply_migrations(db)
-    finally:
-        MIGRATIONS[:] = original
     return db
 
 
@@ -300,7 +297,10 @@ class TestUpgradeFromV19:
             await db.commit()
             before = await _dump(db)
 
-            await _apply_migrations(db)
+            # Capped at 20: a later migration changes other tables, and
+            # this test holds what migration 20 adds and leaves.
+            with registry_capped_at(20):
+                await _apply_migrations(db)
 
             after = await _dump(db)
             assert after.pop("commitments") == []

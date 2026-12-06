@@ -235,8 +235,8 @@ class TestRelationshipsPrimaryKey:
             await db.execute(
                 "INSERT INTO relationships "
                 "(participant_id, participant_type, other_participant_id, "
-                " other_participant_type, trust_score, principal_id) "
-                "VALUES ('a', 'agent', 'peer', 'agent', 0.5, ?)",
+                " other_participant_type, principal_id) "
+                "VALUES ('a', 'agent', 'peer', 'agent', ?)",
                 (principal,),
             )
         await db.commit()

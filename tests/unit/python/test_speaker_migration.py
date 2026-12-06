@@ -101,8 +101,9 @@ class TestUpgradeFromV17Baseline:
 
         The v17 baseline is built by applying the REAL migrations capped
         at v17 (the retention suite's MIGRATIONS-patching precedent) —
-        not by ``DROP COLUMN``, a SQLite ≥ 3.35 feature the migration
-        itself deliberately does not require (PR #846 review): the old
+        not by ``DROP COLUMN``, a SQLite ≥ 3.35 feature that this
+        migration deliberately did not require when it shipped (PR #846
+        review; migration 21 has since made 3.35.5 the minimum): the old
         shape made this contract unverifiable exactly on the platforms
         the guard skeleton exists for."""
         db = await aiosqlite.connect(":memory:")

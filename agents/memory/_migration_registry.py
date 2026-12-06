@@ -403,4 +403,26 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         "directives)",
         "",  # handled by _apply_migration_20()
     ),
+    # Migration 21 (ISSUE-0291) drops ``relationships.trust_score`` and
+    # ``relationships.notes``, the retired trust score and the note on its
+    # last change.  The runtime stopped reading and writing both first, so
+    # this is the retirement's last step.  It is the one store migration
+    # that ruling (af) of the sequencing Amendment 2026-12-04 names in a
+    # version plan's place, and it moves no other data.  Forward only, and
+    # it deletes what the columns held: an agent build from before the
+    # score left the runtime fails on a migrated store.  A plain ``ALTER
+    # TABLE ... DROP COLUMN``, not the rebuild v4/v11/v12 needed for a new
+    # primary key: neither column is in the key or in an index.  On the
+    # callable path to check which columns are left, for the one transaction
+    # both drops share, and to refuse a SQLite older than 3.35.5, the
+    # release that fixed defects in ``DROP COLUMN`` that could corrupt the
+    # file.  Lives in
+    # :mod:`agents.memory._migration_trust_columns`.  See
+    # docs/issues/ISSUE-0291-retirement-build-log.md.
+    (
+        21,
+        "ISSUE-0291: drop relationships.trust_score and relationships.notes "
+        "(the retired trust score and its note)",
+        "",  # handled by _apply_migration_21()
+    ),
 ]

@@ -9,7 +9,8 @@ rewrites tables with the 12-step ALTER TABLE pattern, performs an
 baselines where the migration must inspect the live schema before
 issuing DDL.  See each handler's docstring for per-version rationale.
 
-The registry currently covers ``v4`` through ``v13``.  Migration ``v8``
+The registry covers ``v4`` onwards, and the modules of ``v14`` and later
+are imported below.  Migration ``v8``
 (RFC 0026 PR 1 — declarative-facts table) lives in
 :mod:`agents.memory._migration_facts`, migration ``v9`` (RFC 0031
 Phase 2 PR 1 — ``session_id`` on notes) lives in
@@ -58,6 +59,7 @@ from ._migration_principal import _apply_migration_11
 from ._migration_protection import _apply_migration_16
 from ._migration_speaker import _apply_migration_18
 from ._migration_split_participant import _apply_migration_17
+from ._migration_trust_columns import _apply_migration_21
 
 
 async def _apply_migration_4(db: aiosqlite.Connection) -> None:
@@ -290,7 +292,8 @@ async def _apply_migration_5(db: aiosqlite.Connection) -> None:
     episodes per RFC 0020 §I.
 
     Idempotency: ``ALTER TABLE ... ADD COLUMN`` predates ``IF NOT EXISTS``
-    in SQLite < 3.35 (Persatrix does not yet require that minimum), so the
+    in SQLite < 3.35 (not a minimum Persatrix had when this shipped; it
+    has needed 3.35.5 since migration 21), so the
     column existence is checked via ``PRAGMA table_info`` first.  This
     keeps the migration safe on a partial-failure replay before
     ``schema_version`` is updated.
@@ -362,7 +365,8 @@ async def _apply_migration_6(db: aiosqlite.Connection) -> None:
 
     Idempotency: same ``PRAGMA table_info`` guard as v5 because
     ``ALTER TABLE ... ADD COLUMN`` predates ``IF NOT EXISTS`` in SQLite
-    < 3.35 (Persatrix does not require that minimum).
+    < 3.35 (not a minimum Persatrix had when this shipped; it has needed
+    3.35.5 since migration 21).
     """
     cursor = await db.execute(
         "SELECT name FROM sqlite_master "
@@ -488,4 +492,5 @@ _MIGRATION_HANDLERS: dict[int, Callable[[aiosqlite.Connection], Awaitable[None]]
     18: _apply_migration_18,
     19: _apply_migration_19,
     20: _apply_migration_20,
+    21: _apply_migration_21,
 }

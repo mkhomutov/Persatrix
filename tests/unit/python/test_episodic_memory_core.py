@@ -87,8 +87,9 @@ class TestMigrations:
         # index episodes(agent_id, interaction_id) — the close path's
         # Phase-2 match and the replay re-derivation guard).  19 → 20
         # alongside migration v20 (RFC 0021 Phase 2 PR 1: the commitments
-        # table).
-        assert len(rows) == 20
+        # table).  20 → 21 alongside migration v21 (ISSUE-0291: the retired
+        # trust score's two columns leave ``relationships``).
+        assert len(rows) == 21
         assert rows[0][0] == 1
         assert "Initial schema" in rows[0][1]
         assert rows[1][0] == 2
@@ -163,6 +164,11 @@ class TestMigrations:
         # ``commitments`` token (no other migration carries it).
         assert rows[19][0] == 20
         assert "commitments" in rows[19][1].lower()
+        # v21 drops the retired trust score's two columns (ISSUE-0291) —
+        # disambiguated by the ``trust_score`` token (no other migration's
+        # description carries it).
+        assert rows[20][0] == 21
+        assert "drop relationships.trust_score" in rows[20][1].lower()
 
     async def test_migrations_are_idempotent(self, memory: EpisodicMemory):
         """Re-running migrations does not error or duplicate rows."""
@@ -182,9 +188,10 @@ class TestMigrations:
         # episodes + facts).  18 → 19 alongside migration v19
         # (ISSUE-0130 (b): the episodes(agent_id, interaction_id) index).
         # 19 → 20 alongside migration v20 (RFC 0021 Phase 2 PR 1: the
-        # commitments table).
+        # commitments table).  20 → 21 alongside migration v21 (ISSUE-0291:
+        # the retired trust score's two columns).
         # Same row-count discipline as ``test_migration_version_recorded``.
-        assert row[0] == 20
+        assert row[0] == 21
 
     async def test_wal_mode_enabled(self):
         """WAL mode is set on file-based databases (not :memory:)."""

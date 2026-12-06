@@ -44,22 +44,29 @@ import pytest
 from agents.memory._migration_identity_backfill import _apply_migration_14
 from agents.memory.migrations import _apply_migrations
 
+from ._migration_test_helpers import registry_capped_at
+
 # ─── Fixtures / helpers ─────────────────────────────────────
 
 
 @pytest.fixture
 async def db():
-    """A fully-migrated throwaway on-disk DB (schema at the latest version).
+    """A throwaway on-disk DB as migration 14 found it (schema at v13).
+
+    The registry is capped at 13: the backfill reads and writes
+    ``relationships.trust_score`` and ``relationships.notes``, and a store
+    at the latest version no longer has them (migration 21, ISSUE-0291).
 
     On-disk (not ``:memory:``) so the connection can be reasoned about as a
-    single shared handle; migrations create every tier's table, so both
-    ``notes`` and ``relationships`` exist.
+    single shared handle; the migrations up to 13 create both ``notes``
+    and ``relationships``.
     """
     fd, path = tempfile.mkstemp(suffix=".db")
     os.close(fd)
     conn = await aiosqlite.connect(path)
     try:
-        await _apply_migrations(conn)
+        with registry_capped_at(13):
+            await _apply_migrations(conn)
         yield conn
     finally:
         await conn.close()
