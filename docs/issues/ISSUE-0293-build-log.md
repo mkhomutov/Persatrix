@@ -156,6 +156,12 @@ Moved whole from the issue's Notes, where the first note stays.
 > row, as the one this build makes. On it one of two personas exited in
 > 2 double starts of 20, which makes 12 of 50 with the earlier 10 of 30.
 
+> 2026-12-07 — brought onto `main` at `d439834d`, after ISSUE-0292's
+> filing merged there. The issue's first note called that filing a
+> second draft and linked only its pull request. It now links
+> [ISSUE-0292](ISSUE-0292-memory-store-newer-than-its-build-is-opened-not-refused.md)'s
+> file. Nothing else in the text changed.
+
 ## Review round 1, 2026-12-06 and 2026-12-07
 
 An independent review read the filing as it stood once the changelog's

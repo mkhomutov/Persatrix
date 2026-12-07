@@ -31,6 +31,7 @@ refs:
   - docs/issues/ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md
   - docs/issues/ISSUE-0279-agent-json-log-line-carries-no-traceback.md
   - docs/issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md
+  - docs/issues/ISSUE-0292-memory-store-newer-than-its-build-is-opened-not-refused.md
   - https://github.com/mkhomutov/Persatrix/pull/1166
   - https://github.com/mkhomutov/Persatrix/pull/1167
 ---
@@ -324,10 +325,10 @@ release, is the maintainer's to rule.
 > filing, on `main` unless it says otherwise. No fix is made, the
 > severity is proposed and not ruled, and the issue is unslotted.
 >
-> A second draft,
-> [#1167](https://github.com/mkhomutov/Persatrix/pull/1167), files a
-> finding about the same function: it does not refuse a store newer than
-> its build. A fix to either should read the other.
+> [ISSUE-0292](ISSUE-0292-memory-store-newer-than-its-build-is-opened-not-refused.md),
+> filed by [#1167](https://github.com/mkhomutov/Persatrix/pull/1167), is
+> a finding about the same function: it does not refuse a store newer
+> than its build. A fix to either should read the other.
 
 > 2026-12-07 — the later notes are in the
 > [log](ISSUE-0293-build-log.md), moved to keep this file under its word
