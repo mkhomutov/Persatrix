@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0294
-summary: "Each time an agent opens a memory store it tests for full-text search by creating and dropping a throwaway table in that store, which changes the store's schema; a statement another process is starting on the store's episodes at that moment fails with `vtable constructor failed: episodes_fts`, seen as `Janitor sweep failed` when personas that share a store start together."
+summary: "Each time an agent opens a memory store it tests for full-text search by creating and dropping a throwaway table in that store, which changes the store's schema; a statement another process is starting on the store's episodes at that moment can fail with `vtable constructor failed: episodes_fts`, seen as `Janitor sweep failed` when personas that share a store start together."
 status: open
 severity: low
 area: agents/memory
@@ -19,14 +19,20 @@ refs:
   - agents/persona_runtime/close_path.py
   - agents/persona_runtime/episode_routing.py
   - agents/persona_runtime/memory_context.py
+  - agents/persona_runtime/close_fan.py
+  - agents/persona_runtime/memory_assembly.py
+  - agents/persona_runtime/notes_section.py
+  - agents/tools/memory_tools.py
+  - agents/base.py
   - internal/channels/sqlite_messages_fts_migration.go
   - tests/unit/python/test_episodic_memory_fts5.py
   - config/agents.yaml
   - docker-compose.yaml
   - docs/issues/ISSUE-0198-pending-summary-janitor-never-runs-without-a-tick.md
   - docs/issues/ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md
+  - docs/issues/ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md
+  - docs/issues/ISSUE-0293-design-record.md
   - https://github.com/mkhomutov/Persatrix/pull/50
-  - https://github.com/mkhomutov/Persatrix/pull/1168
 ---
 
 # ISSUE-0294: The full-text check at every agent start changes the memory store's schema, and another process's statement can fail at that moment
@@ -58,7 +64,8 @@ the warning did not appear in 120 triple starts.
 A process that was already running lost a statement the same way only
 under a rate of starts no deployment has: one episode write of 7 112,
 while three other processes opened the store about 585 times a second
-between them.
+between them. An episode write that fails this way stores no row, and
+nothing tries it again.
 
 Every store was whole afterwards: at its version, and passing SQLite's
 integrity check. The shipped Docker Compose file is not exposed: no two
@@ -121,6 +128,19 @@ when the schema changed under a statement. What happens inside SQLite
 was not traced. What was measured is that the failure comes with the
 check and goes with it.
 
+That holds for a store that needs no migration, where the check is the
+only schema change a start makes. The check is not the only change that
+can do it. In two runs with plain SQLite and no project code, two other
+processes did nothing but create and drop an ordinary table. One
+statement on a full-text table, the first on a new connection, then
+failed the same way: 14 inserts of 38 284 and 11 searches of 38 284. An
+insert into a table of another virtual kind, an R-tree, failed too, 13
+of 38 284, with `database schema has changed`. No statement on an
+ordinary table failed, in 76 568. With nobody changing the schema,
+nothing failed. So a start that migrates a store, or creates a table,
+should be able to cause the failure too. That was not run with the
+project's own code.
+
 ### What was measured
 
 On `main` at `9f315983`, on 2026-12-07, on one machine: macOS, Python
@@ -135,7 +155,8 @@ how it was built and touches no table.
 
 **Real agent processes.** The personas `ember-owl`, `iron-fox` and
 `nova-sparrow` were started together on one store, with the shipped
-`config/agents.yaml`. The runs are listed in the order they were made.
+`config/agents.yaml`. One script made the three triple-start runs, in
+the order listed. The one-persona run was made after them.
 
 | Code | Started together | Starts with the warning | Warning lines |
 |------|------------------|-------------------------|---------------|
@@ -147,10 +168,10 @@ how it was built and touches no table.
 Every warning line was `Janitor sweep failed for agent <id>` with
 `OperationalError('vtable constructor failed: episodes_fts')` behind it.
 No process exited, and every store ended at version 21 and passed
-SQLite's integrity check. The measurements made for ISSUE-0293 (its
-filing is [#1168](https://github.com/mkhomutov/Persatrix/pull/1168))
+SQLite's integrity check. The measurements made for
+[ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)
 had the same warning in 11 triple starts of 60 on a store of the same
-kind.
+kind ([its record](ISSUE-0293-design-record.md)).
 
 **A harness, to reach the statements a start does not make.** One
 process kept an episodic tier open and went round four calls: store an
@@ -169,6 +190,18 @@ Every failure was the error above. The one failed call of the running
 process was an episode write, one of 7 112. No open failed, no tier came
 up without full-text search, and no throwaway table was left behind.
 
+**An episode write as a new connection's first statement.** Three
+processes each opened a tier, stored one episode and closed, over and
+over for 60 s. Afterwards the store was read for every write's row.
+
+| Code | First writes | Raised | Rows found for those that raised |
+|------|--------------|--------|----------------------------------|
+| `main` | 42 483 | 29 | 0 of 29 |
+| Scratch copy | 88 478 | 0 | — |
+
+Every write that raised had the error above, and every write that
+returned had its row.
+
 So the statement most at risk is the first one a new connection makes,
 which for a persona is the boot sweep. A connection that is already open
 is hit far less often. With two other processes each opening every
@@ -176,7 +209,8 @@ is hit far less often. With two other processes each opening every
 
 ### What a failed statement costs
 
-This part is read from the code. None of it was measured.
+This part is read from the code. One thing in it was measured: an
+episode write that fails stores no row.
 
 - **The boot sweep.** `maybe_run_janitor`
   ([`finalize_close.py`](../../agents/persona_runtime/finalize_close.py))
@@ -196,18 +230,26 @@ This part is read from the code. None of it was measured.
 - **The episode of a closed interaction**
   ([`close_path.py`](../../agents/persona_runtime/close_path.py)). The
   failure is caught and logged as `Failed to persist closed interaction
-  for agent <id>`, and the function returns without the row. Whether a
-  later replay writes it was not traced.
+  for agent <id>`, and the function returns without the row. Nothing in
+  the process tries the write again: the interaction has already left
+  the list of open ones. Whether a later boot's catch-up replays it was
+  not traced.
 - **The episode of a single event**
   ([`episode_routing.py`](../../agents/persona_runtime/episode_routing.py)).
   Caught and logged as `Failed to store episode for agent <id>`. The
-  loop goes on without the row.
+  loop goes on without the row, and does not try again.
 - **Recall**
   ([`memory_context.py`](../../agents/persona_runtime/memory_context.py)).
   Caught and logged as `episodic recall failed, skipping`. That turn's
   prompt is built with no episodes.
 
 Every one of these logs and carries on. None stops the process.
+
+These four are examples, not the whole list. As read from the code, the
+same tier is behind the summary update after a close, the count of an
+episode's uses, a task agent's recall, and notes. Notes have a full-text
+index of their own, `notes_fts`, built the same way as `episodes_fts`.
+No statement on notes was run here.
 
 ### Who opens a store that others are using
 
@@ -228,7 +270,9 @@ Every one of these logs and carries on. None stops the process.
 
 ## Impact
 
-Low, as proposed. It is a wrong signal and a late recovery, not a loss.
+Low, as proposed. At a rate of starts a deployment has, what was seen is
+a wrong signal and a late recovery, and no lost row. A lost row is
+possible all the same, and was seen under constant opens.
 
 - An operator who starts personas together sees `Janitor sweep failed`
   and a count on `agent.interactions.janitor.failed`. The code calls
@@ -236,6 +280,10 @@ Low, as proposed. It is a wrong signal and a late recovery, not a loss.
 - The boot sweep that ISSUE-0198 added can be skipped at such a start.
   An interaction whose summary the last stop cut off is then recovered
   one boot later than that fix intends.
+- An episode write that fails this way is a lost episode: no row is
+  stored and nothing tries again. It was seen only under constant opens,
+  in 1 write of 7 112 on a connection already open and in 29 first
+  writes of 42 483 on new ones.
 - A start is not read-only to its neighbours. Each one writes to the
   schema of a store that needed no change, and any statement on that
   store's episodes in another process can fail for it. The failure names
@@ -249,8 +297,10 @@ Low, as proposed. It is a wrong signal and a late recovery, not a loss.
 
 ## Proposed fix / investigation path
 
-Four options. None is chosen here. The first three take the cause away;
-the fourth lives with it. They can be combined.
+Four options. None is chosen here. The first three take the check out
+of the cause. They leave the other schema changes a start can make. The
+fourth lives with the failure, whatever change it comes from. They can
+be combined.
 
 1. **Ask SQLite and leave the store alone.** The scratch copy's question
    (`sqlite_compileoption_used('ENABLE_FTS5')`) is one way: no failed
@@ -268,15 +318,16 @@ the fourth lives with it. They can be combined.
    at 161.
 3. **Test once for a store, not at every start.** Skip the check when
    the store already has `episodes_fts`. The first start on a new store
-   then still changes the schema, which is the same start ISSUE-0293's
+   then still changes the schema, which is the same start
+   [ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)'s
    race is at. *To prove:* what a build without FTS5 does with a store
    that has the table.
 4. **Try the statement again.** Have the write helper
    ([`_write_boundary.py`](../../agents/memory/_write_boundary.py)) or
    the sweep's caller try once more on `SQLITE_SCHEMA`. It may also
-   cover the schema changes a migration makes. *To prove:* that the
-   failed statement wrote nothing, and that the read paths are covered
-   too.
+   cover the schema changes a migration makes. A failed episode write
+   stored no row in the run above. *To prove:* the same for the other
+   writes, and that the read paths are covered too.
 
 A test that fails today and needs no second process: read `PRAGMA
 schema_version`, the store's schema counter, open a tier on a store that
@@ -287,13 +338,24 @@ stays where it was.
 ## Notes
 
 > 2026-12-07 — filed as an issue of its own at the maintainer's word.
-> The warning was first seen in the review of ISSUE-0293's filing
-> ([#1168](https://github.com/mkhomutov/Persatrix/pull/1168)), which
-> names it and says that the migration runner does not cause it. The
-> severity is the filer's proposal and has not been ruled. The issue is
-> not slotted into a version. It was measured on macOS only, not on
-> Linux. Not measured at all: the Go orchestrator makes the same kind of
+> The warning was first seen in the review of
+> [ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)'s
+> filing, which named it and said that the migration runner does not
+> cause it. The severity is the filer's proposal and has not been ruled.
+> The issue is not slotted into a version. It was measured on macOS
+> only, not on Linux. Not measured at all: the Go orchestrator makes the same kind of
 > check on its own channel store (`fts5Available`, with a throwaway
 > `_fts5_probe`, in
 > [`sqlite_messages_fts_migration.go`](../../internal/channels/sqlite_messages_fts_migration.go)).
 > One orchestrator process opens that file.
+
+> 2026-12-07 — a review round: two Low findings and four Info, all
+> answered here. The reviewer's own runs agreed with the cause and the
+> counts. This issue and ISSUE-0293 now link each other's files, and
+> ISSUE-0293 no longer says that the warning has no issue of its own.
+> Impact said "not a loss". It now says what a failed episode write
+> costs, with a run made for the round: the first-write table above. The
+> statements listed as exposed are said to be examples, and `notes_fts`
+> is named. The cause is said to be wider than the check, with a run in
+> plain SQLite. The summary line says "can fail". The order of the runs
+> is claimed only as far as the kept run log records it.
