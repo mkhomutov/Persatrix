@@ -195,3 +195,10 @@ The fixes took the issue and the record past where a file should be
 split, so this log was made, as its opening says. The issue's counts for
 a `v0.3.16` store changed with F-7: an exit in 25 double starts of 110,
 where the notes above say 12 of 50.
+
+> 2026-12-07 — [ISSUE-0292](ISSUE-0292-memory-store-newer-than-its-build-is-opened-not-refused.md) was ruled: an agent build is to refuse
+> a memory store newer than itself, by a fix that merges before
+> v0.4.0's release gate starts. That fix changes the function this
+> issue is about, `_apply_pending_migrations`. Whether the two fixes
+> share a pull request was left undecided. This issue's own severity
+> and slot are still not ruled.

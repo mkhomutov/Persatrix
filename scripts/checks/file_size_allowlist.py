@@ -73,6 +73,11 @@ GRANDFATHERED_FILES: frozenset[str] = frozenset({
     # a split; the retirement's later PRs add Upgrade Notes lines under the
     # same ruling. The v0.4.0 tag PR drops the entry, and the plan's release
     # checklist has a box for that.
+    # Two more lines stand on this entry with no ruling behind them yet: the
+    # box for ISSUE-0292's fix before the release gate, and the migration-gate
+    # box that fix reworded (the maintainer's ruling of 2026-12-07, about 35
+    # words). The next sequencing amendment is to say whether they stay under
+    # this entry or the plan is split.
     "docs/v0.4.0-plan.md",
     # docs/v0.3.x-sequencing.md is the sequencing record for the whole v0.3.x
     # line: the original 2026-05-10 decision is preserved verbatim and every

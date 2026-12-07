@@ -32,6 +32,7 @@ refs:
   - docs/manual-tests/v0.3.12-execution-report.md
   - docs/issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md
   - docs/issues/ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md
+  - docs/issues/ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md
   - docs/issues/ISSUE-0205-persona-without-memory-stays-registered-and-healthy.md
   - https://github.com/mkhomutov/Persatrix/pull/1166
 ---
@@ -193,31 +194,11 @@ changelog's Upgrade Notes row ("An older agent build fails on a migrated
 store, and nothing refuses it") and the v0.4.0 plan's Upgrade Note 1.
 No issue tracked it before this one.
 
-Other documents still read as if every store refused:
-
-- The [v0.4.0 plan](../v0.4.0-plan.md)'s tag-PR checklist has the box
-  "Migration gate in the report's Final Pre-Tag Verification: a
-  `v0.3.16` store opened by this build and the downgrade refused". Its
-  own Upgrade Note 1 says an older agent build fails on a migrated
-  memory store, so the plan says both.
-- The [version plan template](../templates/VERSION_PLAN_TEMPLATE.md) has
-  the same box, and the
-  [release cycle](../methodology/release-cycle.md) asks for "the older
-  build refusing the migrated store".
-- Two released notes in the [changelog](../../CHANGELOG.md) say it to
-  operators. The `[0.3.12]` Upgrade Notes, for a release that migrated
-  both stores: "a migrated store refuses to open under an older
-  binary". The `[0.3.15]` notes: a store at "persona-memory 19" under a
-  v0.3.14 binary "meets a `user_version` from the future". The memory
-  store keeps its version in a table, not in `user_version`, and
-  `v0.3.14` opened a store at 20 with no error, as above.
-
-What they say holds for the channels store and the accounts store. For
-a memory store the downgrade is not refused. The
-[v0.3.12 report](../manual-tests/v0.3.12-execution-report.md) shows the
-split: its migration gate proved the refusal on the channels store, and
-for the memory store it proved the upgrade only. v0.4.0 migrates the
-memory store too, so whoever ticks its box meets the same split.
+Other documents read as if every store refused, until the ruling of
+2026-12-07: the v0.4.0 plan's tag-PR box, the version plan template,
+the release cycle and two released notes in the changelog. What each
+said when this issue was filed is in the
+[log](ISSUE-0292-build-log.md#what-other-documents-said-when-the-issue-was-filed).
 
 ## Impact
 
@@ -267,6 +248,7 @@ or, on `v0.3.16`, one whose later memory writes fail. Two things argue
 for `medium`: running with
 no error at all is what released builds do today, and two released
 notes say the store refuses. The severity is proposed here, not ruled.
+It was ruled `low` on 2026-12-07 (Notes).
 
 ## Proposed fix / investigation path
 
@@ -332,6 +314,7 @@ cycle could say which stores refuse. For v0.4.0 the older build in the
 gate is `v0.3.16`. A refusal that names both versions is not possible
 there, whatever v0.4.0 ships. Rewording the box, and correcting the two
 released notes, is the maintainer's choice and is left alone here.
+Both were done with the ruling of 2026-12-07.
 
 **Tests first.** A failing test before the code: a store marked ahead
 is refused by each tier that opens it, and through the shared pool and
@@ -339,7 +322,7 @@ a task agent's memory store; the error names both versions; and the
 store is left as it was, with no row added to `schema_version`.
 
 Unslotted. No plan names this fix. Whether it lands, and in which
-release, is the maintainer's to rule.
+release, is the maintainer's to rule. Ruled on 2026-12-07: see Notes.
 
 ## Notes
 
@@ -350,30 +333,30 @@ release, is the maintainer's to rule.
 > [#1166](https://github.com/mkhomutov/Persatrix/pull/1166) is marked
 > as such. No fix is made, the severity is proposed and not ruled, and
 > the issue is unslotted.
->
-> 2026-12-06 — #1166 merged the same day, before this issue did, and
-> ISSUE-0291 is resolved. The text above was brought up to date: the
-> runner's table and the older-build runs were made again on `main`
-> with migration 21 in it, with the same results, and what was first
-> taken from that pull request's description is now cited from the
-> changelog's Upgrade Notes row and the plan's Upgrade Note 1.
->
-> 2026-12-07 — the two runs of the real `v0.3.16` process were added:
-> the one on a store with the version column renamed, and the one that
-> takes direct messages on a store at 21, with its run on a store at
-> 20 beside it.
->
+
+> 2026-12-07 — the later notes are in the
+> [log](ISSUE-0292-build-log.md), moved to keep this file under its
+> word limit: how the text was brought up to date after #1166 merged,
+> the two runs of the real `v0.3.16` process, and the review of the
+> ruling's record. Notes on the fix go there.
+
 > 2026-12-07 — ruled by the maintainer. Severity `low`, as proposed.
 > The refusal at open is built, tests first, in a PR of its own that
-> lands before v0.4.0's release gate. A persona's process ends on it; a
-> task agent and a shared pool log it and run without the store. The
-> cost named above is accepted. The issue stays unslotted: the fix
-> lands between v0.4.0's rows, as the trust score's retirement did (the
-> drafter's reading; the next sequencing amendment records it). The
-> plan's box now names what each store's gate proves, and the
-> changelog's two released notes carry dated corrections. Left alone:
-> the plan template and the release cycle, true from the next release
-> on, and the published release pages of v0.3.12 and v0.3.15. Not
+> merges before v0.4.0's release gate starts. A persona's process ends
+> on it; a task agent and a shared pool log it and run without the
+> store. The cost named above is accepted. The plan's release checklist
+> now has a box for the fix before the gate, and its migration-gate box
+> names what each store's gate proves. The changelog's two released
+> notes carry dated corrections.
+>
+> The rest is the drafter's reading and is not ruled. The fix gates
+> v0.4.0's tag and scopes nothing: the issue stays unslotted and the
+> fix lands between the plan's rows, as the trust score's retirement
+> did under [ruling (af)](../v0.4.x-sequencing-2026-12-04.md#rulings).
+> No amendment says so yet. The next sequencing amendment is to ratify
+> it with a letter, or rule otherwise. Left alone: the plan template
+> and the release cycle, true from the next release on once the fix has
+> shipped, and the published release pages of v0.3.12 and v0.3.15. Not
 > decided: whether the fix shares a PR with
 > [ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)'s,
 > in the same function.
