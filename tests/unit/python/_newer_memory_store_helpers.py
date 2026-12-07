@@ -1,0 +1,151 @@
+"""A memory store marked newer than its build, for the tests of the
+refusal at open (ISSUE-0292).
+
+The store is made as a persona that has been in use leaves it, and then
+marked ahead by one more row in its version list, which is all a later
+build's migration leaves for an older build to see.
+
+A private module sibling to the test files, like
+``_migration_test_helpers.py``.
+"""
+
+from __future__ import annotations
+
+import logging
+import sqlite3
+import threading
+from pathlib import Path
+from typing import Any
+
+from agents.memory.episodic import EpisodicMemory
+from agents.memory.migrations import MIGRATIONS
+
+__all__ = [
+    "AGENT",
+    "LATEST",
+    "a_store_in_use",
+    "database_threads",
+    "everything_in",
+    "mark_ahead",
+    "names_both_versions",
+    "refusal",
+]
+
+AGENT = "ember-owl"
+# The last version in this build's list of migrations.
+LATEST = MIGRATIONS[-1][0]
+
+
+def refusal(store_version: int, build_version: int) -> str:
+    """The whole text of the refusal, as a pattern for ``pytest.raises``."""
+    return (
+        rf"^memory store is at schema version {store_version}, newer than this "
+        rf"build supports \({build_version}\); downgrade unsupported$"
+    )
+
+
+async def a_store_in_use(path: Path) -> None:
+    """A store at the build's last version, as a persona that has been in
+    use leaves it: the full-text tables are there, and it holds an
+    episode, a note and a relationship."""
+    episodic = EpisodicMemory(agent_id=AGENT, db_path=str(path))
+    await episodic.initialize()
+    db = episodic._ensure_db()
+    await db.execute(
+        "INSERT INTO episodes (id, agent_id, summary, created_at) "
+        "VALUES ('e-1', ?, 'Talked about the release with iron-fox', 1.0)",
+        (AGENT,),
+    )
+    await db.execute(
+        "INSERT INTO notes (id, agent_id, topic, content, created_at, updated_at) "
+        "VALUES ('n-1', ?, 'release', 'The tag waits for the gate', 1.0, 1.0)",
+        (AGENT,),
+    )
+    await db.execute(
+        "INSERT INTO relationships "
+        "(participant_id, other_participant_id, interaction_count) "
+        "VALUES (?, 'iron-fox', 3)",
+        (AGENT,),
+    )
+    await db.commit()
+    await episodic.close()
+
+
+def mark_ahead(path: Path, version: int) -> None:
+    """Record *version* in the store's version list, as a later build's
+    migration would, with a connection of the test's own."""
+    connection = sqlite3.connect(path)
+    try:
+        connection.execute(
+            "INSERT INTO schema_version VALUES (?, 1.0, ?)",
+            (version, "a migration this build does not have"),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def everything_in(path: Path) -> dict[str, Any]:
+    """All there is to compare in a closed store.
+
+    The file's bytes are the strict half: a store that was only read has
+    the same bytes afterwards.  The rest says what changed when the bytes
+    differ: the schema, the version list and every row.
+    """
+    assert not _has_pending_writes(path), "the store was not closed cleanly"
+    connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        return {
+            "bytes": path.read_bytes(),
+            "schema": connection.execute(
+                "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY name",
+            ).fetchall(),
+            "versions": connection.execute(
+                "SELECT version, applied_at, description FROM schema_version "
+                "ORDER BY version",
+            ).fetchall(),
+            "rows": list(connection.iterdump()),
+        }
+    finally:
+        connection.close()
+
+
+def _has_pending_writes(path: Path) -> bool:
+    """True when writes still wait in the file SQLite keeps beside a store
+    that is open, or was not closed (its ``-wal`` file)."""
+    wal = path.with_name(path.name + "-wal")
+    return wal.exists() and wal.stat().st_size > 0
+
+
+def database_threads() -> set[threading.Thread]:
+    """The threads of the database connections that are open.
+
+    Each connection runs one thread, and in an agent process that thread
+    is not a daemon: the process cannot end while one is alive.  The
+    tests' shared setup makes them daemons, so that a connection a test
+    leaks cannot hang the test run, and a check for threads that are not
+    daemons would pass here whatever was left open.  So the threads are
+    told by the function they run.  ``TestTheThreadCheck`` shows the
+    check sees an open connection.
+    """
+    return {
+        t for t in threading.enumerate()
+        if t.is_alive() and "_connection_worker_thread" in t.name
+    }
+
+
+def names_both_versions(record: logging.LogRecord, store: int, build: int) -> bool:
+    """True when the logged line carries the refusal, in words.
+
+    An agent's log line does not print the error's text or where it was
+    raised.  It prints the error as Python shows an object, its ``repr``
+    (ISSUE-0279), so that is what must hold the sentence: an error shown
+    as two bare numbers would name the versions to nobody.
+    """
+    if record.exc_info is None or record.exc_info[1] is None:
+        return False
+    sentence = (
+        f"memory store is at schema version {store}, newer than this "
+        f"build supports ({build}); downgrade unsupported"
+    )
+    return sentence in repr(record.exc_info[1])
