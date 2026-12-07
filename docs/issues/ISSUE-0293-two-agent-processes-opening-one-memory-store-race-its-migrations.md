@@ -32,6 +32,7 @@ refs:
   - docs/issues/ISSUE-0279-agent-json-log-line-carries-no-traceback.md
   - docs/issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md
   - docs/issues/ISSUE-0292-memory-store-newer-than-its-build-is-opened-not-refused.md
+  - docs/issues/ISSUE-0294-full-text-check-at-agent-start-changes-the-store-schema.md
   - https://github.com/mkhomutov/Persatrix/pull/1166
   - https://github.com/mkhomutov/Persatrix/pull/1167
 ---
@@ -310,7 +311,10 @@ the first two. The third it does not reach.
   on a store already at version 21, where no migration runs. The failed
   sweep is passed over, and the next is five minutes away at the least
   (`agents/persona_runtime/finalize_close.py`). No option here touches
-  it, and it has no issue of its own.
+  it. It is
+  [ISSUE-0294](ISSUE-0294-full-text-check-at-agent-start-changes-the-store-schema.md):
+  the check for full-text search that every agent start makes changes
+  the store's schema.
 
 Unslotted. No plan names this fix. Whether it lands, and in which
 release, is the maintainer's to rule.

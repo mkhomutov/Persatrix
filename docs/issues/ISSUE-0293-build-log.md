@@ -162,6 +162,14 @@ Moved whole from the issue's Notes, where the first note stays.
 > [ISSUE-0292](ISSUE-0292-memory-store-newer-than-its-build-is-opened-not-refused.md)'s
 > file. Nothing else in the text changed.
 
+> 2026-12-07 — the janitor's warning is filed as
+> [ISSUE-0294](ISSUE-0294-full-text-check-at-agent-start-changes-the-store-schema.md),
+> at the maintainer's word. Its cause is the check for full-text search
+> that every agent start makes in the store, not the migration runner.
+> Three places now point there: the issue's sentence that the warning
+> had no issue of its own; the record's, on what was not run; and the
+> F-3 row below.
+
 ## Review round 1, 2026-12-06 and 2026-12-07
 
 An independent review read the filing as it stood once the changelog's
@@ -174,7 +182,7 @@ are the fourth section of the [record](ISSUE-0293-design-record.md).
 |---|---|---|---|
 | F-1 | Low | The third option does not work as worded: straight after its error the loser can still read the old version, because the winner is still migrating. | Fixed. The option now asks for a wait with an end, or a few tries, and has a second thing to prove. |
 | F-2 | Low | The issue listed the comment at the top of `agents/memory/_migration_trust_columns.py` among texts that a fix brings into line. Its sentence about the shipped configuration is wrong already, for a store behind version 20. | Fixed in the issue, in Context and under the options. The comment itself stands: it is code, and the filing changes none. |
-| F-3 | Low | Personas started together sometimes log `Janitor sweep failed`, which the filing did not name and no option removes. | Fixed. The issue names it among the things beside the runner, and the record has the counts. It has no issue of its own. |
+| F-3 | Low | Personas started together sometimes log `Janitor sweep failed`, which the filing did not name and no option removes. | Fixed. The issue names it among the things beside the runner, and the record has the counts. It had no issue of its own then, and is ISSUE-0294 now. |
 | F-4 | Low | "Started alone in an empty folder" was a folder that held an empty `data/`. | Fixed, with what a folder with no `data/` gives. |
 | F-5 | Info | In the changelog's passage, "one of two things" and the cause named in the memory's line hold for the shipped config only. | Fixed: the passage says "with the shipped config". |
 | F-6 | Info | Two sentences of the record said always where the runs say usually: which error comes from version 19, and that no trial passed without a failure. | Fixed, both. |

@@ -250,7 +250,11 @@ read from `maybe_run_janitor` in
 `agents/persona_runtime/finalize_close.py`, the failed sweep is logged,
 counted and passed over, and the next sweep is at least five minutes
 away. Whether a statement that is not passed
-over, such as a write of an episode, can fail the same way was not run.
+over, such as a write of an episode, can fail the same way was not run
+for this record. It was run on 2026-12-07 for
+[ISSUE-0294](ISSUE-0294-full-text-check-at-agent-start-changes-the-store-schema.md),
+which has the warning's cause: a write of an episode can fail the same
+way.
 
 **One task agent alone.** `planner`, three starts in a folder that held
 the config and an empty `data/`: the store was made and migrated to
