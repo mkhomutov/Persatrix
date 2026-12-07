@@ -16,6 +16,7 @@ refs:
   - agents/memory/shared_pool.py
   - agents/memory/store.py
   - agents/server_persona.py
+  - agents/server_cli.py
   - agents/server_pools.py
   - agents/server.py
   - internal/channels/sqlite_schema.go
@@ -31,6 +32,7 @@ refs:
   - docs/manual-tests/v0.3.12-execution-report.md
   - docs/issues/ISSUE-0291-trust-score-is-seeded-and-stored-and-the-runtime-never-changes-it.md
   - docs/issues/ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md
+  - docs/issues/ISSUE-0205-persona-without-memory-stays-registered-and-healthy.md
   - https://github.com/mkhomutov/Persatrix/pull/1166
 ---
 
@@ -74,10 +76,12 @@ relationship and commitments. What runs differs from that list:
 - The shared pool and a task agent's memory store open through the
   episodic tier too (`agents/memory/shared_pool.py`,
   `agents/memory/store.py`).
-- Only a persona lets an error from the open stop the agent process
-  (`agents/server_persona.py`). A shared pool that fails to open is
-  logged and dropped (`agents/server_pools.py`), and a task agent whose
-  memory fails to open is logged and goes on serving
+- Only a persona lets an error from the open stop the agent process.
+  `agents/server_persona.py` raises it as a `PersonaMemoryError`, and
+  `start_or_exit` in `agents/server_cli.py` then stops the server and
+  ends the process with exit status 1. A shared pool that fails to
+  open is logged and dropped (`agents/server_pools.py`), and a task
+  agent whose memory fails to open is logged and goes on serving
   (`agents/server.py`).
 
 `applySchema` in `internal/channels/sqlite_schema.go` has the check the
@@ -137,7 +141,11 @@ store was taken to 21 by `main`'s code, then opened by `v0.3.16` and by
   trust_score`.
 - Without them all three tiers open. Every relationship read and write
   then fails, all but the read of a person's identity. Reads fail with
-  `no such column: trust_score`, writes with the text above.
+  `no such column: trust_score`, or `no such column: r.trust_score`
+  for the read of every relationship at once. Writes fail with the
+  text above, all but `apply_decay`, which fails as the reads do.
+  Nothing in either build calls `apply_decay` or `update_trust`, so an
+  operator meets neither.
 - On `v0.3.16` the failed interaction write also keeps the store's
   write lock
   ([ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md),
@@ -156,6 +164,19 @@ logs each failure as a warning, `Failed to record interaction for agent
 skipping`, and the persona carries on with no relationship block in its
 prompt. On `8409951f` the failed interaction write also keeps the
 interaction's row, with no count beside it.
+
+The real `v0.3.16` process was run for this issue as well, on
+2026-12-06, on a copy of the store at 21. Its `relationships:` block
+was removed and its idle timeout shortened, so that its memory opened
+and an interaction closed within the run. The model was the offline
+one, and a stand-in granted the budget leases the orchestrator would.
+It took three direct messages from one person. The kept lock cost more
+than later episode writes. Once the first interaction had closed and
+its relationship write had failed, each of these failed with `database
+is locked`: one recall of channel history (a recall marks what it
+returns, so it writes), the saving of the next closed interaction, and
+two savings of the persona's state. The same run on a store at 20, made
+on 2026-12-07, logged none of them.
 
 **What the documents say.** The gap is written down in passing, where
 the trust score's retirement met it. The sequencing Amendment 2026-12-04
@@ -208,8 +229,9 @@ the build.
 
 An agent that was never upgraded is a different matter. Under the
 shipped Docker Compose file each persona has a volume of its own, so
-such an agent's store has not been migrated. It is this case only where
-agents on different builds share one store file. There a check at open
+such an agent's store has not been migrated. That agent meets a
+migrated store only where agents on different builds share one store
+file. There a check at open
 would not help an agent that already had the file open when another
 build migrated it. This paragraph is reasoned from the files and was
 not run.
@@ -229,7 +251,8 @@ not run.
   added. A migration that changes what rows mean and not their shape
   would give an older build no error either.
 - **On `v0.3.16` one failed write stops later memory writes** of that
-  agent, each failing with `database is locked`.
+  agent, and its recall of channel history with them, each failing
+  with `database is locked`.
 - **The documents promise more than is true.** A ticked box says the
   downgrade is refused, and a released note told operators so. For a
   memory store it is not.
@@ -280,18 +303,29 @@ cannot gain one, so they will go on opening newer stores as they do
 today. The fix protects a downgrade *to* a build that has it, so it
 helps from the release after the one that ships it.
 
-One blunt thing does stop a released build at open. It is recorded
+One blunt thing does make a released build's open fail. It is recorded
 here so the ruling has the whole picture, and it is not proposed. The
 runner reads `MAX(version)` from `schema_version` first, in `v0.3.16`
-as on `main`. With that column renamed, `v0.3.16` raised
-`OperationalError: no such column: version` in each tier's open, and
-the table kept its 20 rows (run on 2026-12-06). The error names no
-version, and what else reads the column was not surveyed.
+as on `main`. With that column renamed, each tier's open in `v0.3.16`
+raised `OperationalError: no such column: version`, and the table kept
+its 20 rows (run on 2026-12-06 with the memory classes). The error
+names no version, and what else reads the column was not surveyed.
 
-Short of that, the upgrade notes are the only guard for those builds,
-and a copy of each store file taken before the upgrade is the only way
-back, as the changelog's Upgrade Notes row for migration 21 tells an
-operator.
+A failed open does not stop the `v0.3.16` process, though. Run as the
+real agent process on a store renamed the same way, with the shipped
+config, `v0.3.16` stayed up (2026-12-06). It logged the error for the
+shared pool and for the persona, and left the persona out. Its health
+check answered `SERVING`, it refused each of three direct messages,
+and 60 seconds after `SIGTERM` it had not ended. `8409951f` on a copy
+of that store ended by itself with exit status 1. The stop that build
+has is newer than `v0.3.16`: it came with the fix of
+[ISSUE-0205](ISSUE-0205-persona-without-memory-stays-registered-and-healthy.md).
+So what the renamed column gives on `v0.3.16` is a process that is up,
+reads as healthy and takes no messages. That is not a refusal.
+
+For those builds the upgrade notes are the only guard, and a copy of
+each store file taken before the upgrade is the only way back, as the
+changelog's Upgrade Notes row for migration 21 tells an operator.
 
 **The gate's wording.** The plan's box, the template and the release
 cycle could say which stores refuse. For v0.4.0 the older build in the
@@ -323,3 +357,8 @@ release, is the maintainer's to rule.
 > with migration 21 in it, with the same results, and what was first
 > taken from that pull request's description is now cited from the
 > changelog's Upgrade Notes row and the plan's Upgrade Note 1.
+>
+> 2026-12-07 — the two runs of the real `v0.3.16` process were added:
+> the one on a store with the version column renamed, and the one that
+> takes direct messages on a store at 21, with its run on a store at
+> 20 beside it.
