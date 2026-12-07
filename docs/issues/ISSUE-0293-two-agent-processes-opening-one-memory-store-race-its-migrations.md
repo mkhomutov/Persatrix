@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0293
-summary: "Two agent processes that open the same memory store file at the same moment both set out to migrate it, and one of them fails: the migration runner reads the store's version with no lock held, so both read the same version. In the real agent process the loser drops its shared memory pool until it is restarted, or exits with status 1: a persona's process exited in 12 double starts of 50 on a `v0.3.16` store, and in 29 of 30 on a new one. No store at a version a release ended at lost a row or a column; 2 of 250 from version 3 kept an empty leftover table. From versions 10 and 11, where only development builds stopped, a store could end recorded as migrated with columns missing from `relationships`."
+summary: "Two agent processes that open the same memory store file at the same moment both run its migrations, because the migration runner reads the store's version with no lock held; one start fails, and its process drops its shared memory pool or, for a persona, exits with status 1."
 status: open
 severity: low
 area: agents/memory
@@ -19,12 +19,14 @@ refs:
   - agents/server_pools.py
   - agents/server_persona.py
   - agents/server_cli.py
+  - agents/persona_runtime/finalize_close.py
   - tests/unit/python/test_trust_columns_two_starts.py
   - config/agents.yaml
   - docker-compose.yaml
   - Makefile
   - CHANGELOG.md
   - docs/issues/ISSUE-0293-design-record.md
+  - docs/issues/ISSUE-0293-build-log.md
   - docs/issues/ISSUE-0205-persona-without-memory-stays-registered-and-healthy.md
   - docs/issues/ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md
   - docs/issues/ISSUE-0279-agent-json-log-line-carries-no-traceback.md
@@ -104,17 +106,20 @@ race itself. It takes two processes on one file.
   directory. The three task agents open that file too. Every agent
   process opens the pool `team-knowledge`, and a pool keeps its rows in
   the store of the agent that hosts it, which defaults to the same path
-  (`agents/server_pools.py`). A `planner` process started alone in an
-  empty folder created `data/memory.db` and migrated it.
+  (`agents/server_pools.py`). A `planner` process started alone in a
+  folder that held the config and an empty `data/` created
+  `data/memory.db` and migrated it. With no `data/` folder its pool did
+  not open (`unable to open database file`) and no store was made.
 - The repository ships one way to start an agent outside Compose,
   `make run-agent`, one agent at a time. Two starts typed by hand are
   seconds apart. The race needs something that starts agents together: a
   script, a process supervisor, a machine coming back up.
 
-**Measured on 2026-12-06** on `main` at `9f315983`, whose list of
-migrations ends at version 21, with Python 3.12.13 and SQLite 3.50.4 on
-macOS. The method, the tables and an earlier measurement are in the
-[record](ISSUE-0293-design-record.md). In short:
+**Measured on 2026-12-06 and 2026-12-07** on `main` at `9f315983`,
+whose list of migrations ends at version 21, with Python 3.12.13 and
+SQLite 3.50.4 on macOS. The method and the tables are in the
+[record](ISSUE-0293-design-record.md), and an earlier measurement is in
+the [log](ISSUE-0293-build-log.md). In short:
 
 - *Two processes held at a barrier, each then opening the store as a
   tier does.* One start failed in every trial: from each version from 1
@@ -138,16 +143,26 @@ macOS. The method, the tables and an earlier measurement are in the
   in its copy and leaves the staging table behind.
 - *The real agent process, started one straight after another on the
   shipped config.* Of two personas on a version-19 store, one exited
-  with status 1 in 12 trials of 50, over two runs, and in the other 38 a
-  pool was dropped. On a version-20 store none exited in 30. On a new
-  store one exited in 29 of 30. Of two task agents one dropped its pool,
-  20 times of 20. With the pool taken out of the config a persona exited
+  with status 1 in 25 trials of 110, over four runs, and in the other 85
+  a pool was dropped. Of all three personas at least one exited in 34
+  trials of 60. On a version-20 store none exited in 60. On a new store
+  one exited in 29 of 30. Of two task agents one dropped its pool, 20
+  times of 20. With the pool taken out of the config a persona exited
   every time. Every store ended at version 21. An agent that lost came
   up with no error when it was started again: 6 alone, and 17 beside the
   agent that had won, still running.
+- *Which stores.* Most were made by this build's migration runner with
+  its list cut short. One was made by `v0.3.16`'s own agents, started
+  one at a time. It was the store in 30 of those 110 trials and 20 of
+  those 60, and at a barrier all 50 stores compared from it ended as a
+  single start leaves them.
 
 **What `main` already says.** Migration 21's handler says in its own
-comment that one of two runs still fails on the version row. Its tests
+comment that one of two runs still fails on the version row. The comment
+adds that with the shipped configuration the losing connection is the
+shared pool's, so the process runs on. That sentence is wrong today for
+a store behind version 20: on a `v0.3.16` store a persona's own
+connection lost as well, and its process exited. Its tests
 (`tests/unit/python/test_trust_columns_two_starts.py`) say that neither
 covers that row, and no test was found that runs the runner twice at
 once. The `CHANGELOG.md` Upgrade Notes entry for migration 21 tells
@@ -181,8 +196,9 @@ starting again is enough.
 - **A start fails, and the error does not say why.** The operator reads
   that a table already exists, in a store nobody touched by hand.
 - **A persona can stop on an upgrade, and on a first start.** Outside
-  Compose, of two personas started together one exited in 12 trials of
-  50 on a `v0.3.16` store, and in 29 of 30 on a folder with no store.
+  Compose, of two personas started together one exited in 25 trials of
+  110 on a store at the version `v0.3.16` leaves, and in 29 of 30 on a
+  folder with no store.
 - **A dropped pool is quiet.** The process looks healthy. In the shipped
   config the loss costs a log line and nothing else, as read from the
   files: no task agent there turns its memory on, and the persona
@@ -210,12 +226,12 @@ file, started together, and the shipped ways to run agents do not do
 that: Compose gives each persona a file of its own, `make run-agent`
 starts one agent, and the changelog now says to start one agent first.
 Where it does happen, a restart puts it right, and no store at a
-released version lost a row or a column in 650 compared trials. Three
+released version lost a row or a column in 700 compared trials. Three
 things argue for `medium`. With the precondition met it is not rare: all
-50 plain double starts on a `v0.3.16` store hit it, and a persona exited
-in 12 of them. A persona that exits on a first deployment is a poor
-first meeting. And the damage is one migration away, with nothing in the
-runner to stop it.
+110 plain double starts on a store at the version `v0.3.16` leaves hit
+it, and a persona exited in 25 of them. A persona that exits on a first
+deployment is a poor first meeting. And the damage is one migration
+away, with nothing in the runner to stop it.
 
 ## Proposed fix / investigation path
 
@@ -238,6 +254,10 @@ pending.
      the runner was called.
    - That a failed migration still leaves no lock behind
      ([ISSUE-0197](ISSUE-0197-zero-row-write-keeps-the-memory-write-lock.md)).
+   - That a start with nothing pending does not queue behind a writer.
+     As worded, every open takes the write lock. Reading the version
+     first, and taking the lock and reading again only when a migration
+     is pending, avoids that.
 2. **Let the loser lose quietly.** The version insert tolerates a row
    that is already there, and every handler is made safe to run while
    another process runs it. To prove:
@@ -249,20 +269,30 @@ pending.
    - That a tolerant insert cannot hide a handler that ran twice and
      should not have.
 3. **Have the loser look again.** On an error the runner reads the
-   version once more. If the store is now at the build's last version,
-   the start carries on. It is the smallest change. To prove: that it
-   cannot pass over a real failure. It does nothing for the lost columns
-   or the leftover table, where the loser has changed the store before
-   its error.
+   version again. If the store has reached the build's last version, the
+   start carries on. One read made at once is not enough, because the
+   winner can still be migrating: from a version-19 store the loser read
+   a version below 21 straight after its error in 19 failed starts of
+   150, and 21 in all 150 within 13 ms. So the option needs a wait with
+   an end to it, or a few tries. It is the smallest change. To prove:
+   - That it cannot pass over a real failure.
+   - That the wait outlasts what the winner still has to run, on a large
+     store and with many migrations pending.
+
+   It does nothing for the lost columns or the leftover table, where the
+   loser has changed the store before its error.
 
 A fix also brings three texts into line. Each says that one of two
 starts still fails: the comment at the top of
 `agents/memory/_migration_trust_columns.py`, the comment at the top of
 `tests/unit/python/test_trust_columns_two_starts.py`, and the passage
-"Agents that share one store file" in the changelog's Upgrade Notes.
+"Agents that share one store file" in the changelog's Upgrade Notes. The
+first does not wait for a fix to be wrong: its sentence about the
+shipped configuration is wrong now, as Context says. It stands as it is
+because this filing changes no code.
 
-Two things lie beside the runner, and a fix should say what it does
-about each.
+Three things lie beside the runner. A fix should say what it does about
+the first two. The third it does not reach.
 
 - **A pool that fails to open is dropped for the life of the process.**
   Whether it should be tried again, or stop the process as a persona's
@@ -271,6 +301,15 @@ about each.
   pool reaches a second agent only when both agents' stores are the same
   file, as read from `agents/server_pools.py`. So "one process for each
   file" is not a rule a fix can lean on.
+- **Personas started together can fail their first sweep.** A persona
+  looks for interactions stuck half-closed when its memory opens.
+  Started together with others on one store, it sometimes logs the
+  warning `Janitor sweep failed for agent <id>`, with `vtable
+  constructor failed: episodes_fts` behind it: in 11 triple starts of 60
+  on a store already at version 21, where no migration runs. The failed
+  sweep is passed over, and the next is five minutes away at the least
+  (`agents/persona_runtime/finalize_close.py`). No option here touches
+  it, and it has no issue of its own.
 
 Unslotted. No plan names this fix. Whether it lands, and in which
 release, is the maintainer's to rule.
@@ -290,27 +329,8 @@ release, is the maintainer's to rule.
 > finding about the same function: it does not refuse a store newer than
 > its build. A fix to either should read the other.
 
-> 2026-12-06 — measured again the same day, after #1166 merged as
-> `9f315983` and put migration 21 on `main`. Every count above is now
-> from that commit. The first runs, on `46da715c`, whose list ended at
-> version 20, differed in three ways. From version 19 one migration was
-> pending, not two: a start failed in 100 barrier trials of 112, and a
-> persona's process exited in 1 real double start of 30. From versions
-> 10 and 11 about 45 stores of 50 lost columns, and none kept a leftover
-> table. The leftover table from version 3 was not met in 50 compared
-> stores; it is not new, since 200 more trials on `46da715c` gave it
-> once. The runs on the head of #1166 give way to those from version 20.
-> Both measurements are now in the
-> [record](ISSUE-0293-design-record.md), split out because the second
-> would have taken this file past its word limit. Still no fix, no
-> ruling on the severity and no slot.
-
-> 2026-12-06 — the changelog's passage "Agents that share one store
-> file" is corrected with this filing, on the maintainer's word. Until
-> then it said that the loser drops its pool and runs on, and that the
-> store is whole either way. A version-20 store gave the first, 30 times
-> of 30; a `v0.3.16` store is at version 19. Two more runs were made for
-> the passage and are in the record. A version-19 store made by the
-> `v0.3.16` release's own code is the same, table for table and row for
-> row, as the one this build makes. On it one of two personas exited in
-> 2 double starts of 20, which makes 12 of 50 with the earlier 10 of 30.
+> 2026-12-07 — the later notes are in the
+> [log](ISSUE-0293-build-log.md), moved to keep this file under its word
+> limit: the second measurement, the changelog's correction, and a
+> review round of ten findings with what was done about each. New notes
+> go there.

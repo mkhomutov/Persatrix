@@ -1,7 +1,8 @@
 # ISSUE-0293 — the measurements behind the finding (record)
 
 **Companion to**: [ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)
-**Covers**: what two agent processes starting on one memory store did, measured twice on 2026-12-06 and once more for the changelog's passage, and how the measurements differ
+· [the filing's log](ISSUE-0293-build-log.md)
+**Covers**: what two agent processes starting on one memory store did, in the measurements that stand: the second of 2026-12-06, one for the changelog's passage, and one for a review round
 **Fix**: none yet; the issue gives three options and chooses none
 
 Split out of [ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)
@@ -10,7 +11,10 @@ its 3 000-word limit. Splitting rather than trimming follows the
 precedent of [ISSUE-0180](ISSUE-0180-design-record.md), whose record
 also holds measurements. No fix is designed yet. This file holds what a
 choice among the issue's three options would rest on, and the fix's own
-record belongs here when there is one.
+record belongs here when there is one. On 2026-12-07 the first
+measurement, made before migration 21 was on `main`, moved on to the
+[log](ISSUE-0293-build-log.md) with the account of how it differs, to
+make room for a review round's runs.
 
 The issue's Context says how the runner works and who opens a store.
 Its words are used here: a *start* is one process opening the store and
@@ -21,8 +25,15 @@ running the migrations, and the *loser* is the start that fails.
 Made after [#1166](https://github.com/mkhomutov/Persatrix/pull/1166)
 merged and put migration 21 on `main`. The issue's own counts are these:
 on 2026-12-06, on `main` at `9f315983`, whose list of migrations ends at
-version 21, with Python 3.12.13 and SQLite 3.50.4 on macOS. A store "at version N" was made by this build with its list cut
-at N, and held one row in each table that takes a plain row.
+version 21, with Python 3.12.13 and SQLite 3.50.4 on macOS.
+
+*Which store.* A store "at version N" was made by this build's
+migration runner with its list cut at N. A store that was compared or
+classified held one row in each table that takes a plain row. The other
+barrier trials' stores and the real process's held no rows. The runner
+alone made each, so none had full-text tables: an agent's episodic tier
+adds those when it opens, and a store that an agent has run on holds
+them. Runs on stores that agents made are in the fourth section.
 
 *Two processes, held at a barrier, each then opening the store as a tier
 does:* connect, switch to write-ahead logging, call the runner. **One
@@ -46,8 +57,11 @@ at version 21, in 21 version rows, and passed SQLite's integrity check.
 One more start then succeeded, there and after each of the 400 trials
 classified below.
 
-From version 19 the error was `table commitments already exists`, and
-from version 20 the version row's `UNIQUE constraint failed`. Older
+From version 19 the error was `table commitments already exists` in
+each of the 12 trials where it was read, and from version 20 the version
+row's `UNIQUE constraint failed`. From version 19 the version row's
+error comes too, less often: in 16 failed starts of 150 in a later run,
+and in 15 of the real process's 33 pool lines below. Older
 stores also gave `duplicate column name: …`, `table facts already
 exists`, `no such column: agent_id`, `no such column: trust_score`, `no
 such table: relationships_new` and `table relationships_new already
@@ -119,9 +133,13 @@ started one straight after another, with nothing to line them up.
 | `ember-owl`, `iron-fox`, the config's pool taken out | version 19 | 30 | 30 | 0 |
 | `ember-owl`, `iron-fox`, the config's pool taken out | version 20 | 30 | 30 | 0 |
 
-No trial passed without a failure. Of two processes one lost, except in
-3 of the 20 pool-only trials from version 19, where both dropped their
-pool. Of three personas two lost in every trial, and in 7 both exited.
+No trial of these passed without a failure. A double start can pass
+clean, when one process has finished before the other reads the
+version: the first measurement, in the log, had 4 such trials of 50, and
+the review's own run on this commit had 2 of 20 from version 20. Of two
+processes one lost, except in 3 of the 20 pool-only trials from version
+19, where both dropped their pool. Of three personas two lost in every
+trial, and in 7 both exited.
 The store ended at version 21 and passed the integrity check in all 190
 trials. Six affected agents were then started again, alone, on the store
 their trial left. Each stayed up, with its pool and its memory open and
@@ -132,9 +150,10 @@ its pool's connection, then its own tier's. From version 19 two
 migrations are pending, 20 and 21, and each is a place to lose. From
 version 20 one is pending, and no persona exited.
 
-Not measured: the old stores were made by this build, not by the old
-releases. Everything ran on one machine, on macOS, and nothing in a
-container or on Linux. No run had an orchestrator, a pool in use, or a
+Not measured in these runs: the old stores were made by this build's
+runner, not by the old releases. The next two sections add stores that
+`v0.3.16` made. Everything ran on one machine, on macOS, and nothing in
+a container or on Linux. No run had an orchestrator, a pool in use, or a
 migration slow enough to outlast the five-second wait.
 
 ## Third: a store made by `v0.3.16` itself, and a restart beside the winner
@@ -146,12 +165,14 @@ Made on 2026-12-06 on `main` at `9f315983`, for the changelog's passage
   the tag's code, made a store at version 19. With one row in each table
   that takes a plain row, it was the same as the store this build makes
   with its list cut at 19: every table and every row. So the counts
-  above for version 19 are counts for a `v0.3.16` store. The other old
-  stores were still made by this build only.
-- **Two personas started together on it, 20 times**, with the shipped
-  config, as in the second measurement. In 15 one process dropped its
-  pool and stayed up. In 2 one process exited with status 1. In 3 both
-  dropped their pool. With the second measurement's 30 trials that is an
+  above for version 19 are counts for a store that `v0.3.16`'s runner
+  makes. A store its agents have run on holds more, and the fourth
+  section has runs on one. The other old stores were still made by this
+  build only.
+- **Two personas started together on it, 20 times**, on a copy with no
+  rows, with the shipped config, as in the second measurement. In 15 one
+  process dropped its pool and stayed up. In 2 one process exited with
+  status 1. In 3 both dropped their pool. With the second measurement's 30 trials that is an
   exit in 12 of 50, and both pools dropped in 6 of 50. The rate moves
   from run to run: 10 of 30, then 2 of 20.
 - **The loser started again while the winner was still running**, in the
@@ -161,110 +182,83 @@ Made on 2026-12-06 on `main` at `9f315983`, for the changelog's passage
   check. The second measurement's six restarts were made with no other
   agent running.
 
-## First measurement: `main` at `46da715c`
+## Fourth: stores that agents made, and what a review round asked
 
-Made for the filing, before migration 21 was on `main`. It is moved
-whole, as it stood in the issue's Context when the issue was filed. Its
-"this build" is `46da715c`.
+Made on 2026-12-06 and 2026-12-07 on `main` at `9f315983`, for the
+findings of a review of the filing. The
+[log](ISSUE-0293-build-log.md) lists them.
 
-Measured on 2026-12-06 on `main` at `46da715c`, whose list of
-migrations ends at version 20, with Python 3.12.13 and SQLite 3.50.4 on
-macOS. A store "at version N" was made by this build with its list cut
-at N, and held one row in each table that takes a plain row.
+**A store that `v0.3.16`'s own agents made.** The three personas were
+started one at a time from the tag's code and config, each stopped
+before the next. The store they left was at version 19 and held the
+full-text tables, three rows of agent state and five relationships.
 
-*Two processes, held at a barrier, each then opening the store as a tier
-does:* connect, switch to write-ahead logging, call the runner.
+- *Two processes at a barrier.* One start failed in 50 trials of 50, and
+  all 50 stores ended the same as a single start's.
+- *The real agent process*, as in the second measurement:
 
-| The store at the start | Trials | One start failed | Whole store compared with one a single start migrated |
+| Started together | The store, at version 19 unless it says | Trials | A persona's process exited with status 1 | Pools were dropped and nothing exited |
+|---|---|---|---|---|
+| `ember-owl`, `iron-fox` | made by `v0.3.16`'s agents | 30 | 4 | 26 |
+| All three personas | made by `v0.3.16`'s agents | 20 | 10 | 10 |
+| `ember-owl`, `iron-fox` | made by `v0.3.16`'s runner, one row a table | 30 | 9 | 21 |
+| All three personas | made by `v0.3.16`'s runner, one row a table | 20 | 9 | 11 |
+| `ember-owl`, `iron-fox` | version 20, made by this build's runner, no rows | 30 | 0 | 30 |
+
+Over every run on a version-19 store, one of two personas exited in 25
+double starts of 110: by run 10 of 30, 2 of 20, 9 of 30 and 4 of 30. Of
+three personas at least one exited in 34 of 60: 15, 9 and 10 of 20. No
+trial in the table passed without a failure, and every store ended at
+version 21 and passed the integrity check. On a version-19 store with
+the shipped config, the cause named in a memory's line was the version
+row's `UNIQUE constraint failed` every time, in 71 lines. With the pool
+taken out of the config it was `table commitments already exists` in 23
+lines of 30.
+
+**What the loser reads if it looks again**, which is the issue's third
+option. Two processes at a barrier. The loser read the version on its
+own connection straight after the runner's error, then every 10 ms.
+
+| The store, at version 19 | Failed starts | First read 19 | First read 20 | First read 21 |
+|---|---|---|---|---|
+| Made by this build's runner, no rows | 100 | 9 | 2 | 89 |
+| Made by `v0.3.16`'s agents | 50 | 7 | 1 | 42 |
+
+All 150 read 21 within 13 ms. From version 20, 50 of 50 read 21 at once.
+The review's own run read a version below 21 in 13 of 20, and 21 every
+time 0.05 s later. The winner had little left to run on these stores. A
+store with many rows in `relationships` gives it more, and that was not
+run.
+
+**A warning that the runner does not cause.** When a persona's memory
+opens, the persona sweeps for interactions stuck half-closed. Started
+together with another persona on one store, it sometimes logged `Janitor
+sweep failed for agent <id>` at WARN level, caused by
+`OperationalError('vtable constructor failed: episodes_fts')`.
+
+| Started together | The store | Trials | Trials with the warning |
 |---|---|---|---|
-| Version 19, as `v0.3.15` and `v0.3.16` leave it | 112 | 100 | 50 compared, 50 the same |
-| Versions 3, 4, 6, 8, 12, 14, 15 and 17, the other versions a release ended at | 62 each | every one | 50 each compared, all the same |
-| Versions 1, 2, 5, 7, 9, 13, 16 and 18 | 22 each | every one | 10 each compared, all the same |
-| Version 10 | 62 | 62 | 50 compared, 5 the same |
-| Version 11 | 62 | 62 | 50 compared, 5 the same |
-| No file: a new store | 62 | 62 | not compared |
+| All three personas | version 21, made by this build's agents | 60 | 11 |
+| All three personas | version 21, made by this build's runner, one row a table | 85 | 19 |
+| All three personas | version 19, made by `v0.3.16`'s agents | 20 | 1 |
+| `ember-owl`, `iron-fox` | version 20, made by this build's runner, no rows | 30 | 3 |
 
-In every trial of every row the store ended recorded at version 20, in
-20 version rows. SQLite's integrity check passed, and one more start
-succeeded.
+No migration was pending in the first two rows, and nothing else failed
+in them. The warning did not come in the other 80 trials of the table
+above or in the 190 real-process trials of the second measurement. As
+read from `maybe_run_janitor` in
+`agents/persona_runtime/finalize_close.py`, the failed sweep is logged,
+counted and passed over, and the next sweep is at least five minutes
+away. Whether a statement that is not passed
+over, such as a write of an episode, can fail the same way was not run.
 
-From version 19 the errors were `table commitments already exists` and
-the version row's `UNIQUE constraint failed`. Older stores also gave
-`duplicate column name: …`, `table facts already exists`, `no such
-column: agent_id` and `no such table: relationships_new`.
+**One task agent alone.** `planner`, three starts in a folder that held
+the config and an empty `data/`: the store was made and migrated to
+version 21, and nothing failed. Three starts with no `data/` folder: the
+pool did not open (`unable to open database file`), the process stayed
+up, and neither a folder nor a store was made.
 
-*A new store fails earlier.* The loser got `database is locked` at once,
-with no five-second wait. The place was recorded for 32 of these
-failures. 26 came from the tier's own switch to write-ahead logging
-(`PRAGMA journal_mode=WAL` in `agents/memory/episodic.py`), before the
-runner is called, and 6 from the runner.
-
-*From versions 10 and 11 the store is damaged.* From version 10, 45 of
-the 50 compared stores ended without `relationships.epoch_id` and
-`relationships.identity`. From version 11, 45 of 50 ended without
-`relationships.identity`. Each was recorded at version 20, passed the
-integrity check and kept its row. The tiers opened such a store with no
-error. Then relationship calls failed. From version 10 every one that
-was tried failed, reads and writes alike (`no such column: epoch_id`).
-From version 11 the reads and writes of a person's identity failed
-(`no such column: identity`). The losing start had failed with the same
-`UNIQUE constraint failed` as a harmless loss.
-
-The cause, read from the code and matching the runs: migrations 11 and
-12 rebuild `relationships`. They make a new table, copy the rows, drop
-the old table and rename the new one
-(`agents/memory/_migration_principal.py`,
-`agents/memory/_migration_epoch.py`). Each first asks whether the
-rebuild is still needed, with no lock held. The slower process asks,
-hears yes, and waits for the lock while the faster one runs every
-migration up to 20. Then it rebuilds the finished table to the older
-shape and commits. Only after that does its version row fail.
-
-As read from the code, this needs the rebuild to be the *first* pending
-migration. The two processes work side by side only inside that one,
-because the loser stops at its first version row. No release ended at
-version 10 or 11, as read from each tag's list of migrations from
-`v0.2.0` on. `main` did, for about two days at the end of May 2026,
-between `v0.3.4` and `v0.3.5`. Migration 4 rebuilds the same table and
-is the first pending one for a `v0.2.0` store, at version 3. Its 50
-compared trials came out the same. That is 50 trials, not a proof.
-
-*The real agent process.* `python -m agents.server` was started from a
-folder that held the shipped config and the store. No orchestrator was
-running, and the model provider was the offline one. The processes were
-started one straight after another, with nothing to line them up.
-
-| Started together | The store | Trials | What happened |
-|---|---|---|---|
-| `ember-owl`, `iron-fox` | version 19 | 30 | 26: one process dropped its pool and stayed up. 1: one process exited with status 1. 3: nothing. |
-| `ember-owl`, `iron-fox` | no file | 30 | 30: one process exited with status 1. |
-| All three personas | version 19 | 20 | 14: two processes dropped their pool. 3: one did. 2: two processes exited with status 1. 1: nothing. |
-| `planner`, `code-reviewer` | version 19 | 20 | 20: one process dropped its pool and stayed up. |
-
-The store ended at version 20 and passed the integrity check in all 100
-trials. Five affected agents were then started again, alone, on the
-store their trial left. Each stayed up, with its pool and its memory
-open and no error logged.
-
-The filing also ran the head of #1166 as it then stood, `20a55794`,
-whose list ended at version 21. From version 20 one start failed in 60
-trials of 60, on the version row wherever the error was recorded, and
-the 30 stores compared came out the same. The second measurement's rows
-for version 20 take the place of those runs.
-
-## How the two differ
-
-- **From version 19 two migrations are pending now, where one was.** A
-  start failed in every barrier trial, where it had in 100 of 112. In
-  the real process a persona exited in 10 double starts of 30, where it
-  had in 1 of 30: a process can now lose once on each migration.
-- **From versions 10 and 11 the usual end is a leftover table, where it
-  was lost columns.** The loser's copy names `trust_score`, and
-  migration 21 has dropped that column by the time the copy runs. To
-  check that the code and not the day made the difference, `46da715c`
-  was run again alongside: 50 trials from each version gave lost columns
-  in 44 and 45, no leftover table, and the same store in 6 and 5.
-- **The leftover table from version 3 is not new.** The first
-  measurement compared 50 stores from version 3 and did not meet it. Run
-  again for 200 trials, `46da715c` gave it once, as `9f315983` did in
-  200. The loser's error was `no such column: agent_id` both times.
+Not measured, as before: Linux or a container, an orchestrator running,
+a pool in use, a migration slow enough to outlast the five-second wait.
+The review restarted two losers at the same moment, 11 times, and both
+came up with no error each time; that was not run again here.
