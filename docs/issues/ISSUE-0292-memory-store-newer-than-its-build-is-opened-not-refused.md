@@ -1,6 +1,6 @@
 ---
 id: ISSUE-0292
-summary: "An agent build opens a persona's memory store that a later build has already migrated, and says nothing: the migration runner applies what a store lacks and never checks for a store that is ahead of it. So going back to an older agent build after a forward-only migration fails later, in whatever query first meets the changed table, or not at all, where the channels and accounts stores refuse at open with `downgrade unsupported`. The v0.4.0 plan's tag-PR box for the migration gate, and two released upgrade notes, read as if the memory store refused too."
+summary: "An agent build opens a persona's memory store that a later build has already migrated, and says nothing: the migration runner applies what a store lacks and never checks for a store that is ahead of it. So going back to an older agent build after a forward-only migration fails later, in whatever query first meets the changed table, or not at all, where the channels and accounts stores refuse at open with `downgrade unsupported`. The v0.4.0 plan's tag-PR box for the migration gate, and two released upgrade notes, read as if the memory store refused too, until the ruling of 2026-12-07."
 status: open
 severity: low
 area: agents/memory
@@ -362,3 +362,18 @@ release, is the maintainer's to rule.
 > the one on a store with the version column renamed, and the one that
 > takes direct messages on a store at 21, with its run on a store at
 > 20 beside it.
+>
+> 2026-12-07 — ruled by the maintainer. Severity `low`, as proposed.
+> The refusal at open is built, tests first, in a PR of its own that
+> lands before v0.4.0's release gate. A persona's process ends on it; a
+> task agent and a shared pool log it and run without the store. The
+> cost named above is accepted. The issue stays unslotted: the fix
+> lands between v0.4.0's rows, as the trust score's retirement did (the
+> drafter's reading; the next sequencing amendment records it). The
+> plan's box now names what each store's gate proves, and the
+> changelog's two released notes carry dated corrections. Left alone:
+> the plan template and the release cycle, true from the next release
+> on, and the published release pages of v0.3.12 and v0.3.15. Not
+> decided: whether the fix shares a PR with
+> [ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)'s,
+> in the same function.
