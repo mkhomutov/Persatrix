@@ -1,10 +1,12 @@
 ---
 id: ISSUE-0292
-summary: "An agent build opens a persona's memory store that a later build has already migrated, and says nothing: the migration runner applies what a store lacks and never checks for a store that is ahead of it. So going back to an older agent build after a forward-only migration fails later, in whatever query first meets the changed table, or not at all, where the channels and accounts stores refuse at open with `downgrade unsupported`. The v0.4.0 plan's tag-PR box for the migration gate, and two released upgrade notes, read as if the memory store refused too, until the ruling of 2026-12-07."
-status: open
+summary: "An agent build opens a persona's memory store that a later build has already migrated, and says nothing: the migration runner applies what a store lacks and never checks for a store that is ahead of it. So going back to an older agent build after a forward-only migration fails later, in whatever query first meets the changed table, or not at all, where the channels and accounts stores refuse at open with `downgrade unsupported`. The v0.4.0 plan's tag-PR box for the migration gate, and two released upgrade notes, read as if the memory store refused too, until the ruling of 2026-12-07. Fixed: the runner now refuses a store that is ahead of its build, before it changes anything, and names both versions."
+status: resolved
 severity: low
 area: agents/memory
 created: 2026-12-06
+closed: 2026-12-08
+closed_pr: 1172
 refs:
   - agents/memory/migrations.py
   - agents/memory/_migration_registry.py
@@ -35,6 +37,11 @@ refs:
   - docs/issues/ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md
   - docs/issues/ISSUE-0205-persona-without-memory-stays-registered-and-healthy.md
   - https://github.com/mkhomutov/Persatrix/pull/1166
+  - docs/issues/ISSUE-0292-build-log.md
+  - docs/issues/ISSUE-0292-fix-build-log.md
+  - tests/unit/python/test_memory_store_newer_than_build.py
+  - tests/unit/python/test_newer_memory_store_at_agent_start.py
+  - tests/unit/python/test_refused_memory_store_is_not_changed_or_held.py
 ---
 
 # ISSUE-0292: A memory store newer than its build is opened, not refused
@@ -360,3 +367,9 @@ release, is the maintainer's to rule. Ruled on 2026-12-07: see Notes.
 > decided: whether the fix shares a PR with
 > [ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)'s,
 > in the same function.
+
+> 2026-12-08 — resolved by [#1172](https://github.com/mkhomutov/Persatrix/pull/1172). The runner refuses a store that is
+> ahead of its build and names both versions; a persona's process
+> ends, a task agent and a shared pool log it and run on. What was
+> built, the runs and what was not checked are in the
+> [fix's log](ISSUE-0292-fix-build-log.md#the-fix-2026-12-07).

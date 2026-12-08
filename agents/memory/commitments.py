@@ -276,7 +276,16 @@ class CommitmentStore:
         if self._db is None:
             self._db = await aiosqlite.connect(self._db_path)
             await self._db.execute("PRAGMA journal_mode=WAL")
-        await _apply_migrations(self._db)
+        try:
+            await _apply_migrations(self._db)
+        except BaseException:
+            # A store whose migrations did not finish is not kept open.
+            # The connection would still write, into a store that had
+            # just been refused as newer than this build (ISSUE-0292).
+            # A connection this store was given is its owner's to close.
+            if self._owns_db:
+                await self.close()
+            raise
 
     async def close(self) -> None:
         """Close the database connection if this store opened it."""

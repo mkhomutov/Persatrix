@@ -2,7 +2,7 @@
 
 **Companion to**: [ISSUE-0292](ISSUE-0292-memory-store-newer-than-its-build-is-opened-not-refused.md)
 **Covers**: what other documents said when the issue was filed, the filing's later dated notes, and the review of the ruling's record with what was done about each finding
-**Fix**: none yet; the fix's own notes belong here
+**Fix**: [#1172](https://github.com/mkhomutov/Persatrix/pull/1172), recorded with its review in [a log of its own](ISSUE-0292-fix-build-log.md)
 
 Split out on 2026-12-07, when the note that records the maintainer's
 ruling took the issue past the point where a file should be split,
