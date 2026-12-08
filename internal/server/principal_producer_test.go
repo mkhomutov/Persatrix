@@ -138,7 +138,8 @@ func (h principalHarness) publishAs(t *testing.T, token, sender, content string)
 // showing the token it was issued, as the persona fleet does.
 func (h principalHarness) publishAsAgent(t *testing.T, agentID, content string) *httptest.ResponseRecorder {
 	t.Helper()
-	rec := doRequest(h.handler, http.MethodPost, "/api/v1/agents/register", registerBody(agentID, "localhost:50051"))
+	rec := doRequestWithHeaders(h.handler, http.MethodPost, "/api/v1/agents/register",
+		registerBody(agentID, "localhost:50051"), map[string]string{EnrollmentSecretHeader: testEnrollmentSecret})
 	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 	return h.publishWith(t, asAgent(agentID, decodeRegistered(t, rec.Body.String()).AgentToken), agentID, content)
 }

@@ -91,7 +91,7 @@ func initAuth(cfgDir, accountsPath, httpBind, extraHosts string, logger *zap.Log
 	if err != nil {
 		return nil, nil, err
 	}
-	warnAuthPosture(logger, authCfg, httpBind)
+	warnAuthPosture(logger, authCfg, httpBind, strings.TrimSpace(os.Getenv(enrollmentSecretEnvVar)) != "")
 	if logger != nil {
 		logger.Info("auth: the REST API and the web console answer to these host names only, and a request under any other is refused "+
 			"(auth.allowed_hosts in config/security.yaml, plus "+extraAllowedHostsFlag+")",
@@ -110,7 +110,13 @@ func initAuth(cfgDir, accountsPath, httpBind, extraHosts string, logger *zap.Log
 // warnAuthPosture emits the RFC 0039 §H / amendment §B3 startup WARNs —
 // the RFC 0009/0011 trust-boundary pattern: the posture must be
 // impossible to miss in an operator's first log scrape.
-func warnAuthPosture(logger *zap.Logger, cfg *server.AuthConfig, httpBind string) {
+//
+// Under enabled the routes agents call take an agent token, which only a
+// registration issues, and a registration takes the fleet enrollment
+// secret (RFC 0009 Phases 3–4 plan PR 9). So with the secret unset no
+// agent can register: right for a deployment that runs none, and a fleet
+// that stays silent otherwise, which the last WARN names the setting for.
+func warnAuthPosture(logger *zap.Logger, cfg *server.AuthConfig, httpBind string, enrollmentSecretSet bool) {
 	if logger == nil {
 		return
 	}
@@ -125,9 +131,9 @@ func warnAuthPosture(logger *zap.Logger, cfg *server.AuthConfig, httpBind string
 			zap.String("http_bind", httpBind),
 		)
 	}
-	if cfg.Mode == server.AuthModeEnabled && !loopback {
-		logger.Warn("auth: the agent-attributable REST ingress (agent register/deregister, channel list/history/publish, convene) stays UNGATED under enabled — the persona fleet holds no accounts (RFC 0039 §Non-Goals); its authorization story is RFC 0009 agent tokens. Keep that surface network-restricted to the agent fleet",
-			zap.String("http_bind", httpBind),
+	if cfg.Mode == server.AuthModeEnabled && !enrollmentSecretSet {
+		logger.Warn("auth: enabled with no fleet enrollment secret — every agent's registration is refused, so no agent gets a token and none can call the orchestrator; set "+enrollmentSecretEnvVar+" on the orchestrator and on every agent. A deployment that runs no agents needs none",
+			zap.String("setting", enrollmentSecretEnvVar),
 		)
 	}
 }

@@ -33,7 +33,8 @@ type tokenHarness struct {
 
 // newTokenHarness builds a server in mode with a channel, group:planning,
 // whose members are agent-alice, agent-bot and both accounts' participants.
-// None is ever dispatched to.
+// None is ever dispatched to. register shows the fleet enrollment secret
+// newEnforcedServer sets, as registration under enabled needs.
 func newTokenHarness(t *testing.T, mode string, opts ...ServerOption) tokenHarness {
 	t.Helper()
 	cfg := DefaultAuthConfig()
@@ -67,7 +68,8 @@ func newTokenHarness(t *testing.T, mode string, opts ...ServerOption) tokenHarne
 // register registers id and returns the agent token it was issued.
 func (th tokenHarness) register(t *testing.T, id string) string {
 	t.Helper()
-	rec := doRequest(th.h, http.MethodPost, "/api/v1/agents/register", registerBody(id, "localhost:50051"))
+	rec := doRequestWithHeaders(th.h, http.MethodPost, "/api/v1/agents/register",
+		registerBody(id, "localhost:50051"), map[string]string{EnrollmentSecretHeader: testEnrollmentSecret})
 	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 	token := decodeRegistered(t, rec.Body.String()).AgentToken
 	require.NotEmpty(t, token)
@@ -207,8 +209,10 @@ func TestAgentToken_RefusedBeforeTheRoutesPolicy(t *testing.T) {
 func TestAgentToken_RegistrationIsOutsideTheCheck(t *testing.T) {
 	// A stale token must not stop the registration that replaces it.
 	th := newTokenHarness(t, AuthModeEnabled)
+	headers := asAgent("agent-alice", "agt1.stale")
+	headers[EnrollmentSecretHeader] = testEnrollmentSecret
 	rec := doRequestWithHeaders(th.h, http.MethodPost, "/api/v1/agents/register",
-		registerBody("agent-alice", "localhost:50051"), asAgent("agent-alice", "agt1.stale"))
+		registerBody("agent-alice", "localhost:50051"), headers)
 	assert.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 	assert.Empty(t, auditsOf(th.auditor, security.AuditAgentTokenInvalid))
 }
@@ -320,7 +324,9 @@ func TestRegistration_UnderEnabledSpendsItsAddressesBudget(t *testing.T) {
 	// A registration shows no token, so under enabled it proves no agent.
 	// Counted with every caller that has no account, anyone spending that
 	// budget kept every agent from registering (PR 8 review F-2); it is
-	// counted by its address, as the registration limiter counts it.
+	// counted by its address, as the registration limiter counts it. Since
+	// PR 9 a caller with no credential is refused before the limiter on
+	// every other route, so registrations are all that could spend it.
 	limiterAudit := &recordingAuditor{}
 	now := time.Now()
 	rl, err := security.NewRateLimiter(security.RateLimitConfig{
@@ -330,12 +336,11 @@ func TestRegistration_UnderEnabledSpendsItsAddressesBudget(t *testing.T) {
 	require.NoError(t, err)
 	_, cb := productionShapedLimiter(t, &recordingAuditor{})
 	th := newTokenHarness(t, AuthModeEnabled, WithRateLimiter(rl, cb))
-	for i := 0; i < 10; i++ { // callers with no account spend their budget
-		doRequestWithHeaders(th.h, http.MethodGet, "/api/v1/channels", nil, nil)
-	}
 	register := func(id, remote string) int {
+		headers := asAgent(id, "")
+		headers[EnrollmentSecretHeader] = testEnrollmentSecret
 		return requestFrom(th.h, http.MethodPost, "/api/v1/agents/register",
-			registerBody(id, "localhost:50051"), remote, asAgent(id, "")).Code
+			registerBody(id, "localhost:50051"), remote, headers).Code
 	}
 
 	for i := 0; i < 5; i++ {
@@ -345,15 +350,10 @@ func TestRegistration_UnderEnabledSpendsItsAddressesBudget(t *testing.T) {
 		"one address shares one budget")
 	assert.Equal(t, http.StatusCreated, register("agent-5", "198.51.100.10:5000"))
 
-	// The limiter reports callers with no account once a window, with the
-	// number of calls since its last line (ISSUE-0208). The first of the ten
-	// calls above wrote the first line; one more call a window later writes
-	// the second, which counts the other nine and itself, and none of the
-	// seven registrations.
+	// The limiter reports callers with no account once a window
+	// (ISSUE-0208). No registration is one of them, a window later either.
 	now = now.Add(61 * time.Second)
-	doRequestWithHeaders(th.h, http.MethodGet, "/api/v1/channels", nil, nil)
-	lines := auditsOf(limiterAudit, security.AuditRateLimitUnauthenticatedCall)
-	require.Len(t, lines, 2)
-	assert.Equal(t, 10, lines[1].Detail["calls_since_last_event"],
+	require.Equal(t, http.StatusCreated, register("agent-6", "198.51.100.11:5000"))
+	assert.Empty(t, auditsOf(limiterAudit, security.AuditRateLimitUnauthenticatedCall),
 		"a registration is not counted as a caller with no account")
 }

@@ -195,8 +195,8 @@ binds `127.0.0.1` and **must not be exposed beyond localhost** without an
 authenticating reverse proxy. Since v0.3.12, setting `auth.mode: enabled`
 (accounts + password login + role gate, RFC 0039) makes the console and REST
 surface safe beyond localhost **over HTTPS** — see the
-[auth guide](docs/guides/auth.md) (including what stays open: the
-agent-ingress carve-out). Full walkthrough + security note: the
+[auth guide](docs/guides/auth.md), and for a deployment that runs agents
+[how agents prove who they are](docs/guides/agent-credentials.md). Full walkthrough + security note: the
 [web console guide](docs/guides/web-console.md).
 
 ### Run a real local model — Ollama (no API key, no cloud cost) 🦙
@@ -347,6 +347,9 @@ LLM's reply landing back. Diagrams in
   response policies
 - [Accounts & auth guide](docs/guides/auth.md) — `auth.mode: enabled`,
   first-operator bootstrap, roles, the console login (v0.3.12)
+- [How agents prove who they are](docs/guides/agent-credentials.md) —
+  agent tokens, the fleet enrollment secret, and the routes an agent reaches
+  when sign-in is on
 - [Where a request may come from](docs/guides/request-origin-checks.md) —
   the host names the orchestrator answers to, and why a web page on another
   site cannot call it

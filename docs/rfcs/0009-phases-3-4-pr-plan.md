@@ -526,6 +526,9 @@ harm starts there. F-6 — this PR refuses to register an ID that an
 account's participant holds. F-11 — once the ingress is gated, those two
 comments stop calling the sender unchecked.
 
+PR 9's implementation note is in
+[the plan's notes on merged PRs, part 2](0009-phases-3-4-notes-2-pr-plan.md#pr-9--featurev040-rfc0009-agent-route-policy).
+
 ### PR 10 — `feature/v040-rfc0009-grpc-token`
 
 **Scope**: `internal/security/middleware.go`'s gRPC interceptor and

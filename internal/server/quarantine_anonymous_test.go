@@ -93,11 +93,12 @@ func TestLoginSkipsTheAnonymousBudget(t *testing.T) {
 }
 
 func TestInventedIDQuarantineSparesCallersWithNoID(t *testing.T) {
-	// The routes the agents call. Under `enabled` all but the last two are
-	// open to callers with no account (auth_policy.go's carve-out); the
-	// agent directory and recall answer 401 there before the limiter.
-	// Convene answers its own 403 (config_edit_enabled is off here), so
-	// only the body check can catch a quarantine refusal on it.
+	// The routes the agents call. Under `enabled` all but registration
+	// answer a caller with no credential 401, before the limiter
+	// (auth_policy.go), and registration refuses one that shows no secret.
+	// Under `disabled` convene answers its own 403 (config_edit_enabled is
+	// off here), so only the body check can catch a quarantine refusal on
+	// it.
 	agentRoutes := []struct{ method, path string }{
 		{http.MethodPost, "/api/v1/agents/register"},
 		{http.MethodDelete, "/api/v1/agents/some-agent"},
@@ -149,11 +150,17 @@ func TestInventedIDQuarantineSparesCallersWithNoID(t *testing.T) {
 					"%s %s answers a caller with no ID as it did before the quarantine", rt.method, rt.path)
 			}
 
-			// The quarantine itself still holds for the ID it names.
+			// The quarantine itself still holds for the ID it names. Under
+			// `enabled` an ID with no token behind it is refused before
+			// any quarantine is read.
 			rec := doRequestWithHeaders(h, http.MethodGet, "/api/v1/channels", nil,
 				map[string]string{security.AgentIDHeader: inventedAgentID})
-			assert.Equal(t, http.StatusForbidden, rec.Code)
-			assert.Contains(t, rec.Body.String(), `"QUARANTINED"`)
+			if m.mode == AuthModeEnabled {
+				assert.Equal(t, http.StatusUnauthorized, rec.Code)
+			} else {
+				assert.Equal(t, http.StatusForbidden, rec.Code)
+				assert.Contains(t, rec.Body.String(), `"QUARANTINED"`)
+			}
 
 			// Step 1: the operator releases it without inventing an ID.
 			rec = request(h, http.MethodPost,
@@ -173,11 +180,12 @@ func TestInventedIDQuarantineSparesCallersWithNoID(t *testing.T) {
 
 // TestSignedInCallerHasItsOwnBudget: under `enabled`, a signed-in caller
 // that sends no X-Agent-ID is counted under its session, not in the
-// anonymous budget, which an outsider can keep spent for free because
-// refusals of callers with no ID never escalate. So the operator's release
-// still answers during such a flood, and a signed-in caller over its own
-// budget is refused but never quarantined: a session is not a
-// self-reported ID.
+// anonymous budget. Until RFC 0009's Phases 3–4 plan PR 9 an outsider
+// could keep that budget spent for free on the routes open to callers with
+// no account; now the gate refuses the outsider before the limiter. Either
+// way the operator's release answers during such a flood, and a signed-in
+// caller over its own budget is refused but never quarantined: a session
+// is not a self-reported ID.
 func TestSignedInCallerHasItsOwnBudget(t *testing.T) {
 	harness := newEnforcedServer(t, nil) // `enabled`
 	rl, err := security.NewRateLimiter(security.RateLimitConfig{
@@ -191,13 +199,11 @@ func TestSignedInCallerHasItsOwnBudget(t *testing.T) {
 	WithRateLimiter(rl, cb)(harness.srv)
 	h := harness.srv.Handler()
 
-	// An outsider spends the anonymous budget on a route open to callers
-	// with no account.
-	for i := 0; i < 2; i++ {
-		request(h, http.MethodGet, "/api/v1/channels", "")
+	// An outsider's flood is refused for its missing credential, never
+	// for a budget.
+	for i := 0; i < 5; i++ {
+		require.Equal(t, http.StatusUnauthorized, request(h, http.MethodGet, "/api/v1/channels", "").Code)
 	}
-	require.Equal(t, http.StatusTooManyRequests, request(h, http.MethodGet, "/api/v1/channels", "").Code,
-		"precondition: the anonymous budget is spent")
 	for i := 0; i < 5; i++ {
 		cb.RecordViolation(context.Background(), inventedAgentID, security.ViolationRateLimit)
 	}

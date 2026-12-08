@@ -105,12 +105,11 @@ package channels
 // talking to", not "read that tenant".
 //
 // WHO HOLDS THAT PRIMITIVE IS WIDER THAN "A COMPROMISED PERSONA", AND THE
-// WIDENING IS THIS PR'S. The re-stamp keys on `msg.SenderID`, and the publish
-// ingress (`POST /api/v1/channels/{id}/messages`) is `policyPublic` — it takes
-// no credential even under `auth.mode: enabled`, by the deliberate design that
-// agents hold no accounts (RFC 0009 agent tokens are the fix and have not
-// shipped; `cmd/orchestrator/auth.go` WARNs that the surface "stays UNGATED").
-// The only gate is store-side channel membership, which every dispatched-to
+// WIDENING IS THIS PR'S. The re-stamp keys on `msg.SenderID`, and when this
+// was written the publish ingress (`POST /api/v1/channels/{id}/messages`) took
+// no credential even under `auth.mode: enabled`, since agents held none. (That
+// is closed now: the last paragraph of this section says how.)
+// The only gate was store-side channel membership, which every dispatched-to
 // agent satisfies, and rooms plus their membership are enumerable through the
 // equally-public GET routes. So anyone who can reach the ingress can, within
 // the TTL of a real authenticated turn, publish with `sender_id` set to a
@@ -119,11 +118,17 @@ package channels
 // reply degrades to `'local'`). Before this PR the same spoofed publish landed
 // in the shared `'local'` bucket; this PR turns it into a write into a NAMED
 // person's partition. That is a real escalation of a pre-existing spoof
-// primitive, not merely "trust already extended". The operative mitigation is
-// the one the startup WARN already states — network-restrict the ingress to
-// the agent fleet — until sender authentication (RFC 0009) closes it at the
-// REST seam; the table key is proof the orchestrator DISPATCHED to a registered
-// agent, not proof the caller IS that agent.
+// primitive, not merely "trust already extended". The table key is proof the
+// orchestrator DISPATCHED to a registered agent, not proof the caller IS that
+// agent.
+//
+// CLOSED UNDER `enabled` BY RFC 0009 AGENT TOKENS (Phases 3–4 plan PRs 8–9).
+// The publish route now takes an agent token or a signed-in account, and a
+// publish's `sender_id` must be the token's agent or the account's own
+// participant. So only the agent itself, or whoever holds its token or the
+// fleet enrollment secret, can publish under its ID. Under `disabled` every
+// caller is anonymous and the sender stays self-reported, as that mode is on
+// the whole REST surface.
 //
 // KNOWN GAP: single-orchestrator. The table is in-memory, so a reply routed to
 // a different orchestrator than its stimulus finds no entry and degrades to

@@ -88,7 +88,7 @@ becomes a verified claim instead of a body field.
 - [The browser session (console login)](#the-browser-session-console-login)
 - [HTTPS is required beyond localhost](#https-is-required-beyond-localhost)
 - [Where a request may come from](#where-a-request-may-come-from)
-- [What stays open under `enabled` — the agent ingress](#what-stays-open-under-enabled--the-agent-ingress)
+- [What the agents' routes admit under `enabled`](#what-the-agents-routes-admit-under-enabled)
 - [Login throttling](#login-throttling)
 - [Operational notes](#operational-notes)
 - [Troubleshooting](#troubleshooting)
@@ -160,7 +160,7 @@ Two roles, one coarse gate
 
 | Route class | Requirement | Examples |
 |-------------|-------------|----------|
-| `public` | none | `/healthz`, login, the console shell + boot endpoints, and the [agent ingress](#what-stays-open-under-enabled--the-agent-ingress) |
+| `public` | none | `/healthz`, login, the console shell + boot endpoints |
 | `authenticated` | any valid session (`user` or `operator`) | reads (agents, workflows, sessions, cost, channel activity/config), chat + chat history |
 | `operator` | the `operator` role | every mutation (workflow run/delete, channel create/delete/members/config, session create/archive), unquarantine, persona-memory `recall` |
 
@@ -240,53 +240,17 @@ So in **both** modes the orchestrator answers only to the names in
 `auth.allowed_hosts`, and refuses a write from another origin: see
 [where a request may come from](request-origin-checks.md).
 
-## What stays open under `enabled` — the agent ingress
+<a id="what-stays-open-under-enabled--the-agent-ingress"></a>
 
-Enabling auth gates the **human** surface. The **agent-attributable REST
-ingress stays public by design** — persona agents hold no accounts (RFC 0039
-§Non-Goals places their authorization on the
-[RFC 0009](../rfcs/0009-security-sandboxing.md) agent-token track), and
-gating these routes would break every deployed persona fleet:
+## What the agents' routes admit under `enabled`
 
-- `POST /api/v1/agents/register` and `DELETE /api/v1/agents/{id}`
-  (self-registration/deregistration),
-- `GET /api/v1/channels`, `GET /api/v1/channels/{id}`,
-  `GET`/`POST /api/v1/channels/{id}/messages` (the RFC 0011 channel seams the
-  fleet publishes and catches up through),
-- `POST /api/v1/channels/{id}/convene` (the standing-schedule callback).
-
-What that means on a non-loopback `enabled` bind (the orchestrator WARNs
-about the residual at startup):
-
-- **Anonymous channel reads remain possible.** Channel lists and message
-  histories are readable without a login — including channels classified
-  `restricted`/`secret` under
-  [RFC 0037](../rfcs/0037-memory-confidentiality-channel-classification.md).
-  Classification governs **persona memory egress** (what a persona may carry
-  *out* of a room), not REST read access to the room's own stored messages;
-  auth does not change that. Until the
-  [ISSUE-0117](../issues/ISSUE-0117-agent-ingress-close-knob.md)
-  `auth.agent_ingress` close knob lands, a deployment with confidential
-  channel content should keep the orchestrator loopback-bound or
-  network-restrict the `/api/v1/channels` paths (proxy rule / firewall) to
-  the agent fleet.
-- **A channel write names its caller.** A publish's `sender_id` must be the
-  agent its `X-Agent-Token` proves, or the signed-in account's own
-  participant, or it is refused with `403`
-  ([RFC 0009](../rfcs/0009-security-sandboxing.md) Phase 4), and
-  `persatrix channel send` needs `--as <your participant id>` when your OS
-  username is not it. **Anyone can still post as a persona**, though: until
-  registration requires the enrollment secret
-  ([plan PR 9](../rfcs/0009-phases-3-4-pr-plan.md#pr-9--featurev040-rfc0009-agent-route-policy)), it admits a caller that shows none, and
-  deregistration is open, so anyone can register a persona's ID, post with
-  the token it is given, and stop the real persona until it restarts. Keep
-  the paths above restricted to the agent fleet until then. An agent's
-  REST calls spend a rate-limit budget apart from its wallet calls, and a
-  REST refusal quarantines nothing
-  ([ISSUE-0187](../issues/ISSUE-0187-agent-rest-bursts-count-toward-its-own-quarantine.md)).
-
-A fleet-less deployment (no persona agents calling back over REST) has no
-reason to keep this surface reachable at all — that is exactly ISSUE-0117.
+Persona agents hold no accounts, so each shows an **agent token** that it is
+given when it registers, and a registration shows the fleet enrollment
+secret, `SECURITY_ENROLLMENT_SECRET`. The routes agents call admit that token
+or an account, and a caller with no credential gets `401` on all of them.
+Set the secret before you enable auth on a deployment that runs agents, or
+none of them can register. The table of routes, the setup and what to know
+about them: [how agents prove who they are](agent-credentials.md).
 
 ## Login throttling
 
@@ -382,5 +346,5 @@ limiter degrades to a global one — WARN'd at startup under `enabled`.
 - [Web console guide §Security](web-console.md#security--exposure-beyond-localhost) — the console-side view of the same posture.
 - [Sessions guide](sessions.md) — *memory* sessions (rooms); not auth sessions.
 - [RFC 0009 — Agent Identity, Security & Sandboxing](../rfcs/0009-security-sandboxing.md) — the agent-identity axis; owns the agent-ingress authorization story.
-- [ISSUE-0117 — agent-ingress close knob](../issues/ISSUE-0117-agent-ingress-close-knob.md) — closing the carve-out for fleet-less deployments.
+- [ISSUE-0117 — the agent ingress](../issues/ISSUE-0117-agent-ingress-close-knob.md) — resolved: the routes agents call now take an agent token or an account.
 - [MT-AUTH-001](../manual-tests/MT-AUTH-001.md) — the live acceptance arc (bootstrap → matrix → browser leg → disabled no-delta).

@@ -141,6 +141,49 @@ async def test_a_call_that_showed_no_token_is_left_alone(
     assert len(orchestrator.to(PUBLISH)) == 1
 
 
+async def test_a_401_with_no_token_held_says_why_once(
+    orchestrator: FakeOrchestrator, caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Under ``auth.mode: enabled`` such an agent has every call refused (PR 7's F-18).
+
+    Nothing in a plain 401 says the agent holds no token, so the agent says it.
+    """
+    orchestrator.answer_with_token = False
+    orchestrator.publish_answer = b'{"error": "authentication required", "code": "UNAUTHORIZED"}'
+    caplog.set_level(logging.WARNING, logger="Persatrix.agent.server_reregister")
+    async with started_server(orchestrator) as server:
+        assert await publish(server, orchestrator) == 401
+        assert await publish(server, orchestrator) == 401
+
+    assert caplog.text.count("holds no agent token") == 1
+    assert "SECURITY_ENROLLMENT_SECRET" in caplog.text
+    assert orchestrator.registrations == 1
+
+
+async def test_a_refusal_that_is_no_401_says_nothing_about_a_token(
+    orchestrator: FakeOrchestrator, caplog: pytest.LogCaptureFixture,
+) -> None:
+    orchestrator.answer_with_token = False
+    orchestrator.publish_answer = b'{"error": "x", "code": "FORBIDDEN"}'
+    orchestrator.publish_status = 403
+    caplog.set_level(logging.WARNING, logger="Persatrix.agent.server_reregister")
+    async with started_server(orchestrator) as server:
+        assert await publish(server, orchestrator) == 403
+
+    assert "holds no agent token" not in caplog.text
+
+
+async def test_a_401_with_a_token_held_says_nothing_about_holding_none(
+    server: AgentServer, orchestrator: FakeOrchestrator, caplog: pytest.LogCaptureFixture,
+) -> None:
+    orchestrator.publish_answer = b'{"error": "authentication required", "code": "UNAUTHORIZED"}'
+    caplog.set_level(logging.WARNING, logger="Persatrix.agent.server_reregister")
+
+    assert await publish(server, orchestrator) == 401
+
+    assert "holds no agent token" not in caplog.text
+
+
 async def test_calls_in_flight_share_one_registration(
     server: AgentServer, orchestrator: FakeOrchestrator,
 ) -> None:

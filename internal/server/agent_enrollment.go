@@ -7,12 +7,15 @@ package server
 // [security.AgentEnrollment]'s.
 
 import (
-	"context"
+	"errors"
 	"net"
 	"net/http"
 	"strconv"
 	"time"
 
+	"go.uber.org/zap"
+
+	"github.com/mkhomutov/persatrix/internal/accounts"
 	"github.com/mkhomutov/persatrix/internal/registry"
 	"github.com/mkhomutov/persatrix/internal/security"
 )
@@ -23,7 +26,7 @@ import (
 const EnrollmentSecretHeader = "X-Enrollment-Secret"
 
 // How many registrations one source may make in a window (PR 6 review).
-// Registration is open to anyone, and each one writes an audit line that is
+// Anyone can send one, and each, admitted or refused, writes an audit line that is
 // flushed at once, so the limit bounds both secret guessing and those
 // flushes. It is counted by the caller's address, not the X-Agent-ID it
 // picks, and sized so a host's whole fleet can register at once.
@@ -81,16 +84,32 @@ func (s *Server) registrationThrottled(w http.ResponseWriter, r *http.Request, s
 	return true
 }
 
-// enrollmentRefused reports whether the request shows a fleet enrollment
-// secret other than the one set, and if so answers 401 and writes an
-// agent.token_invalid audit line, which names neither secret. A request that
-// shows no secret is admitted, so the fleet keeps registering until its
-// agents send one (plan PR 7) and PR 9 requires it under auth.mode: enabled;
-// its agent.token_issued line says none was shown. With no secret set there
-// is nothing to compare, so a shown one is ignored.
+// enrollmentRefused reports whether a registration is refused for the fleet
+// enrollment secret, and if so answers 401 and writes an agent.token_invalid
+// audit line, which names neither secret.
+//
+// Under auth.mode: enabled a registration shows the secret that is set, or
+// comes from a signed-in operator; anything else is refused, so with no
+// secret set only an operator registers an agent (plan PR 9, G-6). This is
+// what closes the route: its row in auth_policy.go lets every caller reach
+// here, behind the per-source limit that bounds guesses.
+//
+// Under disabled a wrong secret is refused and a request that shows none is
+// admitted, as before, and its agent.token_issued line says none was shown.
+// With no secret set there is nothing to compare, so a shown one is ignored.
 func (s *Server) enrollmentRefused(w http.ResponseWriter, r *http.Request, agentID, source string) bool {
 	shown := r.Header.Get(EnrollmentSecretHeader)
-	if s.enrollmentSecret == "" || shown == "" || secretsEqual(shown, s.enrollmentSecret) {
+	reason := ""
+	switch {
+	case s.authEnforced() && identityFrom(r.Context()).Role == accounts.RoleOperator:
+	case s.authEnforced() && s.enrollmentSecret == "":
+		reason = "enrollment_secret_unset"
+	case s.authEnforced() && shown == "":
+		reason = "enrollment_secret_absent"
+	case s.enrollmentSecret != "" && shown != "" && !secretsEqual(shown, s.enrollmentSecret):
+		reason = "enrollment_secret"
+	}
+	if reason == "" {
 		return false
 	}
 	s.emitAudit(r.Context(), security.AuditEvent{
@@ -100,11 +119,34 @@ func (s *Server) enrollmentRefused(w http.ResponseWriter, r *http.Request, agent
 		Resource:  agentID,
 		Outcome:   "refused",
 		Detail: map[string]any{
-			"reason": "enrollment_secret",
+			"reason": reason,
 			"source": source,
 		},
 	})
-	writeError(w, "UNAUTHORIZED", "invalid enrollment secret", http.StatusUnauthorized)
+	writeError(w, "UNAUTHORIZED", "enrollment secret required", http.StatusUnauthorized)
+	return true
+}
+
+// participantHeld reports whether id is an account's participant ID under
+// auth.mode: enabled, and if so answers 409. A token for that ID would let
+// its holder publish as the person (PR 8 review F-6). It runs after the
+// secret check, so only a caller who may register learns which IDs are
+// held. Under disabled no publish is bound to its caller, and nothing is
+// refused.
+func (s *Server) participantHeld(w http.ResponseWriter, r *http.Request, id string) bool {
+	if !s.authEnforced() {
+		return false
+	}
+	_, err := s.auth.store.GetAccountByParticipantID(r.Context(), id)
+	if errors.Is(err, accounts.ErrAccountNotFound) {
+		return false
+	}
+	if err != nil {
+		s.logger.Error("failed to look up an account by participant ID", zap.Error(err))
+		writeError(w, "INTERNAL", "failed to register agent", http.StatusInternalServerError)
+		return true
+	}
+	writeError(w, "CONFLICT", "id is an account's participant ID", http.StatusConflict)
 	return true
 }
 
@@ -148,6 +190,10 @@ func (s *Server) auditTokenIssued(r *http.Request, info registry.AgentInfo, sour
 			detail["enrollment_secret"] = "shown"
 		}
 	}
+	// Under enabled an operator registers an agent without the secret.
+	if ident := identityFrom(r.Context()); ident.Role == accounts.RoleOperator {
+		detail["operator"] = ident.Username
+	}
 	s.emitAudit(r.Context(), security.AuditEvent{
 		EventType: security.AuditAgentTokenIssued,
 		AgentID:   info.ID,
@@ -159,15 +205,24 @@ func (s *Server) auditTokenIssued(r *http.Request, info registry.AgentInfo, sour
 }
 
 // auditDeregistered writes the agent.deregistered line for an agent removed
-// and its tokens revoked. Anyone can deregister an agent, so the line names
-// where the request came from.
-func (s *Server) auditDeregistered(ctx context.Context, id, source string) {
-	s.emitAudit(ctx, security.AuditEvent{
+// and its tokens revoked, naming where the request came from. Under
+// auth.mode: enabled only the agent itself or an operator gets this far, and
+// the line says which; under disabled anyone does, and it cannot say.
+func (s *Server) auditDeregistered(r *http.Request, id string) {
+	detail := map[string]any{"source": s.requestSource(r)}
+	switch ident := identityFrom(r.Context()); {
+	case ident.AgentID != "":
+		detail["by"] = "agent"
+	case ident.Authenticated:
+		detail["by"] = "operator"
+		detail["username"] = ident.Username
+	}
+	s.emitAudit(r.Context(), security.AuditEvent{
 		EventType: security.AuditAgentDeregistered,
 		AgentID:   id,
 		Action:    "deregister",
 		Resource:  id,
 		Outcome:   "revoked",
-		Detail:    map[string]any{"source": source},
+		Detail:    detail,
 	})
 }

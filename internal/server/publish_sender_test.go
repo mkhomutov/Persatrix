@@ -80,12 +80,12 @@ func TestPublishSender_AnAccountPublishesOnlyAsItself(t *testing.T) {
 }
 
 func TestPublishSender_NoCredentialIsRefusedUnderEnabled(t *testing.T) {
-	// A caller that proves nothing names a sender nobody vouched for.
+	// A caller that proves nothing names a sender nobody vouched for. Since
+	// PR 9 the gate refuses it before the handler's sender check.
 	th := newTokenHarness(t, AuthModeEnabled)
 	rec := th.publish(t, "agent-alice", map[string]string{security.AgentIDHeader: "agent-alice"}, nil)
-	assert.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	assert.Equal(t, http.StatusUnauthorized, rec.Code, rec.Body.String())
 	assert.Zero(t, th.messages(t))
-	assert.Len(t, senderRefusals(th.auditor), 1)
 }
 
 func TestPublishSender_DisabledModeBindsNothing(t *testing.T) {
@@ -152,7 +152,8 @@ func TestAgentToken_RefusedTokenAddsNothingTowardQuarantine(t *testing.T) {
 
 func TestAgentToken_AnUnprovenIDSpendsNoneOfTheAgentsBudget(t *testing.T) {
 	// Under `enabled` the budget goes by the agent a token proves, so an
-	// outsider naming agent-alice spends the shared anonymous budget.
+	// outsider naming agent-alice spends none of it: since PR 9 the gate
+	// refuses the outsider before the limiter.
 	rl, err := security.NewRateLimiter(security.RateLimitConfig{
 		CallsPerWindow: 2, WindowSeconds: 60, Enabled: true, Logger: zap.NewNop(),
 	})
@@ -161,12 +162,10 @@ func TestAgentToken_AnUnprovenIDSpendsNoneOfTheAgentsBudget(t *testing.T) {
 	th := newTokenHarness(t, AuthModeEnabled, WithRateLimiter(rl, cb))
 	token := th.register(t, "agent-alice")
 
-	for i := 0; i < 2; i++ {
-		doRequestWithHeaders(th.h, http.MethodGet, "/api/v1/channels", nil, asAgent("agent-alice", ""))
+	for i := 0; i < 5; i++ {
+		require.Equal(t, http.StatusUnauthorized,
+			doRequestWithHeaders(th.h, http.MethodGet, "/api/v1/channels", nil, asAgent("agent-alice", "")).Code)
 	}
-	require.Equal(t, http.StatusTooManyRequests,
-		doRequestWithHeaders(th.h, http.MethodGet, "/api/v1/channels", nil, nil).Code,
-		"precondition: the outsider spent the anonymous budget")
 	for i := 0; i < 2; i++ {
 		rec := doRequestWithHeaders(th.h, http.MethodGet, "/api/v1/channels", nil, asAgent("agent-alice", token))
 		assert.Equal(t, http.StatusOK, rec.Code, "call %d: the agent's own budget is whole", i)
@@ -174,11 +173,13 @@ func TestAgentToken_AnUnprovenIDSpendsNoneOfTheAgentsBudget(t *testing.T) {
 }
 
 func TestPublishSender_RefusalLineBoundsThePath(t *testing.T) {
-	// A caller with no credential can cause the line (PR 8 review F-3).
+	// A caller picks the path (PR 8 review F-3). Since PR 9 it takes a
+	// credential to get as far as the line.
 	th := newTokenHarness(t, AuthModeEnabled)
 	path := "/api/v1/channels/" + strings.Repeat("a", 64*1024) + "/messages"
 	rec := doRequestWithHeaders(th.h, http.MethodPost, path,
-		[]byte(`{"sender_id":"agent-alice","content":"the quarterly plan"}`), nil)
+		[]byte(`{"sender_id":"agent-alice","content":"the quarterly plan"}`),
+		asAgent("agent-bot", th.register(t, "agent-bot")))
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 
 	refusals := senderRefusals(th.auditor)

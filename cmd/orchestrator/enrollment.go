@@ -41,9 +41,10 @@ func agentIdentityOptions(logger *zap.Logger, auditor security.AuditLogger,
 }
 
 // enrollmentSecret reads the fleet enrollment secret from the environment,
-// "" when it is unset, and logs which, never the secret. Unset, registration
-// admits any caller, as before: PR 9 of the Phases 3–4 plan refuses every
-// registration under auth.mode: enabled until it is set, and warns then.
+// "" when it is unset, and logs which, never the secret. Under auth.mode:
+// disabled a registration that shows none is admitted, set or not. Under
+// enabled a registration shows it or comes from an operator, so unset, no
+// agent registers itself, and warnAuthPosture (auth.go) says so.
 // Surrounding whitespace is trimmed, as an HTTP header's is on arrival, so a
 // value ending in a line break, as a mounted secret file's often does, still
 // matches what the agents send.
@@ -52,11 +53,11 @@ func enrollmentSecret(logger *zap.Logger) string {
 	if secret == "" {
 		logger.Info("agent enrollment secret not set",
 			zap.String("source", enrollmentSecretEnvVar),
-			zap.String("posture", "registration admits any caller"))
+			zap.String("posture", "under auth.mode: disabled registration admits any caller; under enabled only an operator registers an agent"))
 		return ""
 	}
 	logger.Info("agent enrollment secret set",
 		zap.String("source", enrollmentSecretEnvVar),
-		zap.String("posture", "registration refuses a wrong secret and still admits one that shows none"))
+		zap.String("posture", "registration refuses a wrong secret; one that shows none is admitted under auth.mode: disabled and refused under enabled"))
 	return secret
 }

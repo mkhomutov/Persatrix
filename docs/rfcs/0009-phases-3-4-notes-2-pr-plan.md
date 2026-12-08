@@ -80,3 +80,76 @@ Medium one proved by running it, and F-13 the author's.
 | F-11 | Info | `channel_session_override.go` and `channels/principal_restamp.go` still call the sender unchecked, and say agent tokens have not shipped; partly true until PR 9 | → deferred to PR 9 (noted there) |
 | F-12 | Info | +1,125 lines at review, 688 of them tests, past the ~450 estimate and the 500-line target | Noted |
 | F-13 | Low | One limiter now holds two budgets per agent, so `SECURITY_RATE_LIMIT_MAX_AGENTS`, 1 000 by default, covers about 500 agents before the least recently used is dropped and starts afresh | Fixed in-PR: the setting's comment and the CHANGELOG say so |
+
+## PR 9 — `feature/v040-rfc0009-agent-route-policy`
+
+**Implementation note (2026-12-08)**: how this PR meets
+[the plan's scope](0009-phases-3-4-pr-plan.md#pr-9--featurev040-rfc0009-agent-route-policy).
+Each point not settled there is a new default this PR's review confirms or
+overturns.
+
+- **Where.** `agentRoute` in `internal/server/auth_policy.go` registers a
+  route with its account policy and what it admits from an agent: any agent's
+  token, or only the token of the agent its path names. `enforcePolicy` reads
+  the row. G-6's nine routes are registered through it, and no route is
+  public for an agent's sake any more. The organization read and RFC 0028's
+  spend route are not merged yet; they register the same way.
+- **The agent a path names** is read as the router reads it: segment by
+  segment, each unescaped. So a token for `a` does not pass for a path whose
+  ID the router reads as `a/b`, and a path the router would redirect admits
+  no agent.
+- **A proven agent where its token opens nothing (new default)** gets `403`
+  and an `authz.denied` line with its ID and the reason `agent_not_admitted`,
+  as an account below a route's role does. No per-source limit counts these
+  lines, as none counts an account's: only a caller that already holds a
+  credential can write one.
+- **Registration.** The gate lets every caller reach the handler, which
+  checks the secret after the per-source registration limit, so that limit
+  bounds guesses. Under `enabled` the handler admits the right secret or an
+  operator's session, and refuses everything else with `401` and an
+  `agent.token_invalid` line whose reason is `enrollment_secret`,
+  `enrollment_secret_absent` or `enrollment_secret_unset`. With no secret set
+  only an operator registers an agent, which is what G-6's "or an operator
+  session" allows; every enrollment by secret is refused. A signed-in user
+  who shows the secret is admitted, since the secret is what an agent holds.
+- **Startup.** The WARN about the open agent ingress is removed. Under
+  `enabled` with `SECURITY_ENROLLMENT_SECRET` unset the orchestrator WARNs
+  and names the setting, on any bind. It is a WARN and not an error because
+  a deployment that runs no agents needs no secret: that is how ISSUE-0117
+  is closed, with no `auth.agent_ingress` setting.
+- **PR 6's F-10.** `docker-compose.yaml` passes the secret to the
+  orchestrator and its six agents, and `docker-compose.multivendor.yaml` to
+  the one agent it adds. The other compose files add no service, and compose
+  merges their environment with the base file's.
+- **PR 7's F-5 (new default).** An expired token is not admitted on
+  deregistration: the plan's second branch is taken. An agent idle past 24
+  hours leaves its row when it stops, and the guide says what clears it: the
+  agent's next registration, or an operator's delete.
+- **PR 7's F-18 and PR 8's F-5 (new default).** The plan's first branch: an
+  agent that holds no token and is answered `401` logs one WARNING that says
+  so and names the secret, and logs it again only after it has held a token.
+  It does not register on such a refusal. A refused registration would be
+  refused again, and one that never arrived is retried when the connection
+  is restored.
+- **PR 8's F-1.** Deregistration admits the token of the agent the path
+  names, or an operator. Its `agent.deregistered` line says which.
+- **PR 8's F-6.** Under `enabled`, registration answers `409` for an ID that
+  an account's participant holds, after the secret check, so the route tells
+  only a caller who may register which IDs are held. The other direction is
+  not checked: an account can still be created with a registered agent's ID
+  as its participant.
+- **PR 8's F-11.** The comments in `channel_session_override.go`,
+  `channels/principal_restamp.go`, `channel_types.go` and
+  `persona_recall_handlers.go` say what holds in each mode.
+- **What no longer reaches the limiter.** Under `enabled` a caller with no
+  credential is refused before the rate limiter on every route but
+  registration, which spends its address's budget. So nothing spends the
+  budget that callers with no account share, and an `X-Agent-ID` naming a
+  quarantined agent, with no token, gets the gate's `401` and not `403
+  QUARANTINED`.
+- **Left as it was.** `GET /api/v1/agents/{id}` admits accounts only: no
+  agent calls it. Any agent's token reads every channel, as G-6 says. The
+  wallet's gRPC calls check no token until PR 10, and MT-AUTH-001 and the
+  guide's walkthrough are PR 11's; this PR adds the guide
+  [how agents prove who they are](../guides/agent-credentials.md), split out
+  of the auth guide, which the new section took past its 3 000 words.

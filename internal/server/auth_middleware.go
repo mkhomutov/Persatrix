@@ -49,7 +49,7 @@ type authIdentity struct {
 	// AgentID is the agent an X-Agent-Token proves under `enabled` (RFC
 	// 0009 Phase 4, agent_token_check.go), "" for any other caller. An
 	// agent holds no account, so its identity is otherwise the anonymous
-	// one: no route's policy reads it yet.
+	// one. The gate admits it where a route's row says so (auth_policy.go).
 	AgentID string
 }
 
@@ -192,12 +192,35 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 // after writing the refusal. 401 for a missing identity on any gated
 // route; 403 (+ the `authz.denied` security-class audit record) for a
 // known identity below the requirement — an unknown role holds no
-// privilege, so it 403s on operator routes like any non-operator.
+// privilege, so it 403s on operator routes like any non-operator. An
+// agent a good token proves is a known identity: it passes where the
+// route's row admits it (auth_policy.go) and gets the 403 anywhere else.
+// A request shows a token or an account credential, never both
+// (agent_token_check.go), so the two branches never meet.
 func (s *Server) enforcePolicy(w http.ResponseWriter, r *http.Request, ident authIdentity) bool {
-	required := policyForRequest(r)
+	entry := policyEntryFor(r)
+	required := entry.policy
 	switch {
-	case required == policyPublic:
+	case required == policyPublic || entry.agents == admitEnrollment:
 		return true
+	case ident.AgentID != "":
+		if entry.admitsAgent(r, ident.AgentID) {
+			return true
+		}
+		s.emitAudit(r.Context(), security.AuditEvent{
+			EventType: security.AuditAuthzDenied,
+			AgentID:   ident.AgentID,
+			Action:    "authorize",
+			Resource:  auditBounded(r.URL.Path),
+			Detail: map[string]any{
+				"method":   auditBounded(r.Method),
+				"reason":   "agent_not_admitted",
+				"required": string(required),
+				"source":   clientIP(r, s.auth.cfg.TrustedProxies),
+			},
+		})
+		writeError(w, "FORBIDDEN", "this route does not admit this agent", http.StatusForbidden)
+		return false
 	case !ident.Authenticated:
 		writeError(w, "UNAUTHORIZED", "authentication required", http.StatusUnauthorized)
 		return false

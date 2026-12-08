@@ -265,3 +265,18 @@ func TestTimestamps_AreUTCSecondPrecision(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, got.CreatedAt.Equal(created.CreatedAt), "what was written reads back exactly")
 }
+
+func TestGetAccountByParticipantID(t *testing.T) {
+	s := openStore(t)
+	ctx := context.Background()
+	in := validNew()
+	created, err := s.CreateAccount(ctx, in)
+	require.NoError(t, err)
+
+	got, err := s.GetAccountByParticipantID(ctx, in.ParticipantID)
+	require.NoError(t, err)
+	assert.Equal(t, created.ID, got.ID)
+
+	_, err = s.GetAccountByParticipantID(ctx, in.ParticipantID+"-other")
+	assert.ErrorIs(t, err, ErrAccountNotFound)
+}

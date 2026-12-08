@@ -25,8 +25,8 @@ func TestEnrollmentSecret_SetIsReturnedAndNeverLogged(t *testing.T) {
 	entries := recorded.FilterMessage("agent enrollment secret set").All()
 	require.Len(t, entries, 1)
 	assert.Equal(t, zap.InfoLevel, entries[0].Level)
-	assert.Contains(t, entries[0].ContextMap()["posture"], "still admits",
-		"the log says a registration that shows no secret is admitted")
+	assert.Contains(t, entries[0].ContextMap()["posture"], "refused under enabled",
+		"the log says where a registration that shows no secret is refused")
 	assert.NotContains(t, fmt.Sprint(recorded.All()), "fleet-s3cret",
 		"the secret appears in no log line")
 }

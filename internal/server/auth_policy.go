@@ -1,23 +1,17 @@
 package server
 
-import "net/http"
+import (
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+)
 
 // The §E per-route policy table (RFC 0039 Phase 2) — the route-by-route
 // assignment that folds the design review's OQ #6. Three groups:
 //
 //   - public — identity-free surfaces (health, login, the console
-//     shell), AND the agent-attributable REST ingress the §Non-Goals
-//     place on the RFC 0009 track: agent self-registration and
-//     self-deregistration (agents/server.py), and the RFC 0011 channel
-//     HTTP seams the persona fleet drives in production
-//     (channel_publisher / channel_history_fetcher / channel_catchup /
-//     convene_client). Agents hold no accounts, so gating these would
-//     break every deployed persona the moment auth.mode flips to
-//     enabled; they stay open, defended by the RFC 0009 per-agent
-//     limiter + quarantine, and their authorization story arrives with
-//     RFC 0009 agent tokens. The residual is deliberate, WARN'd at
-//     startup (cmd/orchestrator warnAuthPosture), and recorded in the
-//     RFC's §Non-Goals — not an oversight.
+//     shell).
 //
 //   - authenticated — the human read surface plus chat (§K: chatting is
 //     what the `user` role exists for).
@@ -25,18 +19,71 @@ import "net/http"
 //   - operator — everything that mutates shared state (workflow runs,
 //     deletions, channel/member/config administration, sessions), plus
 //     unquarantine (§H) and persona-memory recall (read-shaped but a
-//     memory-exposure surface; fail closed at the coarse gate until a
-//     finer-grained story exists).
+//     memory-exposure surface).
 //
 // Anything unregistered resolves to operator — the §E fail-closed
 // default, so a newly added handler is never accidentally world-open.
+//
+// Agents hold no accounts. A route an agent calls is registered with
+// agentRoute, which says what it admits beside its account policy (RFC
+// 0009 Phases 3–4 plan PR 9, design point G-6): any agent's token, or only
+// the token of the agent its path names. Until that PR these routes were
+// public, since an agent had nothing to show (ISSUE-0117). A route
+// registered with reg admits no agent.
+
+// agentAdmission is what a route admits from an agent, beside the account
+// policy every route has.
+type agentAdmission int
+
+const (
+	// admitNoAgent: an agent token opens nothing here.
+	admitNoAgent agentAdmission = iota
+	// admitAnyAgent: a good agent token, whoever's.
+	admitAnyAgent
+	// admitNamedAgent: only the token of the agent the path names.
+	admitNamedAgent
+	// admitEnrollment: registration, which shows the fleet enrollment
+	// secret and no token. The gate lets every caller through to the
+	// handler, which checks the secret after its per-source limit, so that
+	// limit bounds guesses at it (agent_enrollment.go).
+	admitEnrollment
+)
 
 // policyHandler is a sentinel http.Handler carrying a route's policy.
 // It is registered on the policy mux purely to be *found*; it is never
 // invoked.
-type policyHandler struct{ policy routePolicy }
+type policyHandler struct {
+	policy routePolicy
+	agents agentAdmission
+	// named is the path segment holding the agent's ID, counted from 0
+	// after the leading slash, when agents is admitNamedAgent.
+	named int
+}
 
 func (policyHandler) ServeHTTP(http.ResponseWriter, *http.Request) {}
+
+// admitsAgent reports whether the route admits r from the agent agentID,
+// which a good token has proved; "" is no agent. For a route bound to the
+// agent its path names, the path's segment is read as the router reads it:
+// segment by segment, each unescaped, so `a%2Fb` is one segment and never
+// the agent `a`.
+func (p policyHandler) admitsAgent(r *http.Request, agentID string) bool {
+	if agentID == "" {
+		return false
+	}
+	switch p.agents {
+	case admitAnyAgent:
+		return true
+	case admitNamedAgent:
+		segments := strings.Split(strings.TrimPrefix(r.URL.EscapedPath(), "/"), "/")
+		if p.named >= len(segments) {
+			return false
+		}
+		named, err := url.PathUnescape(segments[p.named])
+		return err == nil && named == agentID
+	}
+	return false
+}
 
 // policyMux resolves a request to its §E policy using ServeMux's own
 // pattern semantics — method-aware, {id} wildcards, longest-pattern-wins
@@ -47,10 +94,28 @@ func (policyHandler) ServeHTTP(http.ResponseWriter, *http.Request) {}
 // `enabled` — fail closed, and no route-existence oracle).
 var policyMux = newPolicyMux()
 
+// agentRoute registers on m a route an agent calls: pattern, the account
+// policy it would have with no agent in the picture, and what it admits
+// from an agent. For admitNamedAgent, wildcard is the pattern's wildcard
+// that holds the agent's ID, as in "{id}". Every agent route goes through
+// here, later rows' included (RFC 0012's organization read, RFC 0028's
+// spend route), so one table says what agents reach.
+func agentRoute(m *http.ServeMux, pattern string, p routePolicy, agents agentAdmission, wildcard string) {
+	h := policyHandler{policy: p, agents: agents}
+	if agents == admitNamedAgent {
+		_, path, _ := strings.Cut(pattern, " /")
+		h.named = slices.Index(strings.Split(path, "/"), wildcard)
+		if h.named < 0 {
+			panic("agentRoute: " + pattern + " has no wildcard " + wildcard)
+		}
+	}
+	m.Handle(pattern, h)
+}
+
 func newPolicyMux() *http.ServeMux {
 	m := http.NewServeMux()
 	reg := func(pattern string, p routePolicy) {
-		m.Handle(pattern, policyHandler{policy: p})
+		m.Handle(pattern, policyHandler{policy: p, agents: admitNoAgent})
 	}
 
 	// Identity-free surfaces.
@@ -63,21 +128,29 @@ func newPolicyMux() *http.ServeMux {
 	reg("GET /api/v1/ui/config", policyPublic)
 	reg("GET /api/v1/ui/context", policyPublic)
 
-	// Agent-attributable REST ingress (§Non-Goals — RFC 0009 track).
-	reg("POST /api/v1/agents/register", policyPublic)
-	reg("DELETE /api/v1/agents/{id}", policyPublic) // self-deregistration on shutdown
-	reg("GET /api/v1/channels", policyPublic)       // channel_catchup list
-	reg("GET /api/v1/channels/{id}", policyPublic)  // channel_catchup members
-	reg("GET /api/v1/channels/{id}/messages", policyPublic)
-	reg("POST /api/v1/channels/{id}/messages", policyPublic) // HTTPChannelPublisher
-	reg("POST /api/v1/channels/{id}/convene", policyPublic)  // convene timer callback
+	// The routes agents call (G-6). Registration: the fleet enrollment
+	// secret, or an operator. Deregistration: the agent itself, or an
+	// operator, so no one else stops a live agent.
+	agentRoute(m, "POST /api/v1/agents/register", policyOperator, admitEnrollment, "")
+	agentRoute(m, "DELETE /api/v1/agents/{id}", policyOperator, admitNamedAgent, "{id}")
+	// The standing-timer callback.
+	agentRoute(m, "POST /api/v1/channels/{id}/convene", policyOperator, admitAnyAgent, "")
+	// What the personas read and publish through, and the CLI and the
+	// console beside them.
+	agentRoute(m, "GET /api/v1/channels", policyAuthenticated, admitAnyAgent, "")
+	agentRoute(m, "GET /api/v1/channels/{id}", policyAuthenticated, admitAnyAgent, "")
+	agentRoute(m, "GET /api/v1/channels/{id}/messages", policyAuthenticated, admitAnyAgent, "")
+	agentRoute(m, "POST /api/v1/channels/{id}/messages", policyAuthenticated, admitAnyAgent, "")
+	// The roster the personas fetch (ISSUE-0140).
+	agentRoute(m, "GET /api/v1/agents", policyAuthenticated, admitAnyAgent, "")
+	// A persona recalls its own memory; anyone else's takes an operator.
+	agentRoute(m, "POST /api/v1/personas/{participant_id}/recall", policyOperator, admitNamedAgent, "{participant_id}")
 
 	// The authenticated human surface.
 	reg("POST /api/v1/auth/logout", policyAuthenticated)
 	reg("GET /api/v1/auth/whoami", policyAuthenticated)
 	reg("GET /api/v1/workflows", policyAuthenticated)
 	reg("GET /api/v1/workflows/{id}/status", policyAuthenticated)
-	reg("GET /api/v1/agents", policyAuthenticated)
 	reg("GET /api/v1/agents/{id}", policyAuthenticated)
 	reg("GET /api/v1/executions/{id}/logs", policyAuthenticated)
 	reg("GET /api/v1/executions/{id}/logs/stream", policyAuthenticated)
@@ -105,20 +178,25 @@ func newPolicyMux() *http.ServeMux {
 	reg("PATCH /api/v1/channels/{id}/members/{participant_id}", policyOperator)
 	reg("DELETE /api/v1/channels/{id}/members/{participant_id}", policyOperator)
 	reg("PATCH /api/v1/channels/{id}/config", policyOperator)
-	reg("POST /api/v1/personas/{participant_id}/recall", policyOperator)
 
 	return m
 }
 
-// policyForRequest resolves the §E policy for a request. Fail closed:
-// anything the table does not name — unregistered path, method
-// mismatch, ServeMux's internal redirect handlers — is operator.
-func policyForRequest(r *http.Request) routePolicy {
+// policyEntryFor resolves a request's row of the table. Fail closed:
+// anything the table does not name — unregistered path, method mismatch,
+// ServeMux's internal redirect handlers — is operator, and admits no
+// agent.
+func policyEntryFor(r *http.Request) policyHandler {
 	h, _ := policyMux.Handler(r)
 	if ph, ok := h.(policyHandler); ok {
-		return ph.policy
+		return ph
 	}
-	return policyOperator
+	return policyHandler{policy: policyOperator, agents: admitNoAgent}
+}
+
+// policyForRequest resolves the §E account policy for a request.
+func policyForRequest(r *http.Request) routePolicy {
+	return policyEntryFor(r).policy
 }
 
 // authEnforced reports whether the §E/§F Phase 2 behaviour is live —
