@@ -144,7 +144,14 @@ class EpisodicMemory(
         self._db = await aiosqlite.connect(self._db_path)
         await self._db.execute("PRAGMA journal_mode=WAL")
 
-        await _apply_migrations(self._db)
+        try:
+            await _apply_migrations(self._db)
+        except BaseException:
+            # A store whose migrations did not finish is not kept open.
+            # The connection would still write, into a store that had
+            # just been refused as newer than this build (ISSUE-0292).
+            await self.close()
+            raise
 
         # ln() startup diagnostic (PR #59): _SCORE_EXPR needs SQLite's
         # SQLITE_ENABLE_MATH_FUNCTIONS build flag — fail here with a clear

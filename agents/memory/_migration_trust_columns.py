@@ -11,8 +11,9 @@ the sequencing Amendment 2026-12-04 names.  It moves no other data.
 
 **It cannot be undone.**  The scores and the notes are deleted, and no
 migration brings them back.  An agent build from before the score left
-the runtime names both columns in its queries, and the migration runner
-refuses no store that is newer than its build.  On a migrated store such
+the runtime names both columns in its queries, and its migration runner
+refuses no store that is newer than its build: that refusal came after
+this migration (ISSUE-0292).  On a migrated store such
 a build cannot open the memory of a persona whose configuration names a
 peer: the seed raises ``table relationships has no column named
 trust_score``.  The last build before the retirement then stops the
