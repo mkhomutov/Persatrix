@@ -73,8 +73,14 @@ def _client() -> LLMClient:
 
 def _persona(db_path: Path) -> _LLMPersonaAgent:
     config: dict[str, Any] = {
-        "id": AGENT, "type": "persona", "name": "Ember Owl", "role": "test persona",
-        "model": "test-model", "max_llm_calls": 3, "max_tokens": 4096, "tools": [],
+        "id": AGENT,
+        "type": "persona",
+        "name": "Ember Owl",
+        "role": "test persona",
+        "model": "test-model",
+        "max_llm_calls": 3,
+        "max_tokens": 4096,
+        "tools": [],
         "persona": {"name": "Ember Owl", "background": "ISSUE-0292 test persona."},
         "autonomy": {"level": "reactive", "timers": []},
         "memory": {"db_path": str(db_path), "working": {"max_tokens": 50000}},
@@ -125,7 +131,9 @@ async def newer_store(tmp_path: Path) -> Path:
 
 class TestAPersona:
     async def test_the_start_stops_and_the_refusal_is_its_cause(
-        self, newer_store: Path, caplog: pytest.LogCaptureFixture,
+        self,
+        newer_store: Path,
+        caplog: pytest.LogCaptureFixture,
     ) -> None:
         from agents.memory.migrations import MemoryStoreNewerThanBuildError
 
@@ -147,7 +155,9 @@ class TestAPersona:
         assert names_both_versions(errors[0], LATEST + 1, LATEST)
 
     async def test_the_process_exits_and_the_store_is_left_as_it_was(
-        self, newer_store: Path, new_server: Callable[[], AgentServer],
+        self,
+        newer_store: Path,
+        new_server: Callable[[], AgentServer],
     ) -> None:
         before = everything_in(newer_store)
         threads = database_threads()
@@ -166,7 +176,9 @@ class TestAPersona:
         assert everything_in(newer_store) == before
 
     async def test_a_persona_on_a_store_at_the_builds_version_starts(
-        self, tmp_path: Path, new_server: Callable[[], AgentServer],
+        self,
+        tmp_path: Path,
+        new_server: Callable[[], AgentServer],
     ) -> None:
         path = tmp_path / "memory.db"
         await a_store_in_use(path)
@@ -184,7 +196,9 @@ class TestAPersona:
 
 class TestATaskAgent:
     async def test_the_refusal_is_logged_and_the_agent_serves_without_its_store(
-        self, newer_store: Path, new_server: Callable[[], AgentServer],
+        self,
+        newer_store: Path,
+        new_server: Callable[[], AgentServer],
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         before = everything_in(newer_store)
@@ -208,7 +222,9 @@ class TestATaskAgent:
         assert everything_in(newer_store) == before
 
     async def test_a_task_agent_on_a_store_at_the_builds_version_has_its_memory(
-        self, tmp_path: Path, new_server: Callable[[], AgentServer],
+        self,
+        tmp_path: Path,
+        new_server: Callable[[], AgentServer],
     ) -> None:
         path = tmp_path / "memory.db"
         await a_store_in_use(path)
@@ -225,10 +241,14 @@ class TestATaskAgent:
 
 
 @pytest.mark.parametrize(
-    "shared_pool", [False, True], ids=["no shared pool", "the shipped shared pool"],
+    "shared_pool",
+    [False, True],
+    ids=["no shared pool", "the shipped shared pool"],
 )
 async def test_the_real_persona_process_exits_with_status_one_and_names_both_versions(
-    tmp_path: Path, newer_store: Path, shared_pool: bool,
+    tmp_path: Path,
+    newer_store: Path,
+    shared_pool: bool,
 ) -> None:
     """The whole path, in a real process: ``python -m agents.server``.
 
@@ -242,13 +262,20 @@ async def test_the_real_persona_process_exits_with_status_one_and_names_both_ver
     before = everything_in(newer_store)
     document: dict[str, Any] = {
         "schema_version": "0.2",
-        "agents": [{
-            "id": AGENT, "type": "persona", "name": "Ember Owl", "role": "test persona",
-            "model": "quality", "max_llm_calls": 3, "tools": [],
-            "persona": {"name": "Ember Owl", "background": "ISSUE-0292 test persona."},
-            "autonomy": {"level": "reactive", "timers": []},
-            "memory": {"db_path": str(newer_store)},
-        }],
+        "agents": [
+            {
+                "id": AGENT,
+                "type": "persona",
+                "name": "Ember Owl",
+                "role": "test persona",
+                "model": "quality",
+                "max_llm_calls": 3,
+                "tools": [],
+                "persona": {"name": "Ember Owl", "background": "ISSUE-0292 test persona."},
+                "autonomy": {"level": "reactive", "timers": []},
+                "memory": {"db_path": str(newer_store)},
+            }
+        ],
     }
     if shared_pool:
         shipped = yaml.safe_load((REPO_ROOT / "config" / "agents.yaml").read_text(encoding="utf-8"))
@@ -259,18 +286,35 @@ async def test_the_real_persona_process_exits_with_status_one_and_names_both_ver
 
     done = subprocess.run(
         [
-            sys.executable, "-m", "agents.server", "--agent", AGENT,
-            "--config", str(config), "--workspace", str(tmp_path), "--port", "0",
+            sys.executable,
+            "-m",
+            "agents.server",
+            "--agent",
+            AGENT,
+            "--config",
+            str(config),
+            "--workspace",
+            str(tmp_path),
+            "--port",
+            "0",
             # Nothing listens here; the process must not get as far as calling it.
-            "--orchestrator-url", "http://127.0.0.1:1", "--shutdown-grace", "1",
+            "--orchestrator-url",
+            "http://127.0.0.1:1",
+            "--shutdown-grace",
+            "1",
         ],
         # A process that does not end is killed here, and the test fails.
-        cwd=REPO_ROOT, capture_output=True, text=True, timeout=30, check=False,
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
         env={
             "PATH": "/usr/bin:/bin",
             # The offline demo config: a mock provider, so no key is needed.
             "PERSATRIX_OPTIMIZATION_CONFIG": str(
-                REPO_ROOT / "config" / "demo" / "offline" / "optimization.yaml"),
+                REPO_ROOT / "config" / "demo" / "offline" / "optimization.yaml"
+            ),
             "OTEL_SDK_DISABLED": "true",
         },
     )

@@ -5,6 +5,11 @@ The store is made as a persona that has been in use leaves it, and then
 marked ahead by one more row in its version list, which is all a later
 build's migration leaves for an older build to see.
 
+That store is made by the code under test, so it already holds whatever
+an open adds when it is missing.  ``a_store_nothing_here_made`` is the
+other kind: a file this code never opened, on which anything an open
+adds before it refuses shows.
+
 A private module sibling to the test files, like
 ``_migration_test_helpers.py``.
 """
@@ -12,28 +17,49 @@ A private module sibling to the test files, like
 from __future__ import annotations
 
 import logging
+import shutil
 import sqlite3
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from agents.memory.commitments import CommitmentStore
 from agents.memory.episodic import EpisodicMemory
+from agents.memory.facts import FactStore
 from agents.memory.migrations import MIGRATIONS
+from agents.memory.relationship import RelationshipMemory
 
 __all__ = [
     "AGENT",
     "LATEST",
+    "TIERS",
+    "TIER_NAMES",
+    "a_copy_not_in_wal_mode",
+    "a_copy_with_writes_still_waiting",
     "a_store_in_use",
+    "a_store_nothing_here_made",
     "database_threads",
     "everything_in",
     "mark_ahead",
     "names_both_versions",
     "refusal",
+    "what_it_holds",
 ]
 
 AGENT = "ember-owl"
 # The last version in this build's list of migrations.
 LATEST = MIGRATIONS[-1][0]
+
+# The four tiers that run the migrations when they open.  A persona opens
+# the first three; nothing in a deployment opens the commitments tier yet.
+TIERS: list[Callable[[str], Any]] = [
+    lambda path: EpisodicMemory(agent_id=AGENT, db_path=path),
+    lambda path: RelationshipMemory(agent_id=AGENT, db_path=path),
+    lambda path: FactStore(AGENT, path),
+    lambda path: CommitmentStore(AGENT, path),
+]
+TIER_NAMES = ["episodic", "relationship", "facts", "commitments"]
 
 
 def refusal(store_version: int, build_version: int) -> str:
@@ -85,6 +111,84 @@ def mark_ahead(path: Path, version: int) -> None:
         connection.close()
 
 
+def a_store_nothing_here_made(path: Path, version: int) -> None:
+    """A store that the code under test never opened, at *version*.
+
+    It holds the version list and nothing else, and is made with a
+    connection of the test's own, in the mode an agent's store is kept in
+    (a write-ahead log) and closed cleanly.  A store that an open made
+    already has every table and index an open creates when it is
+    missing, so a second open that created one before it refused would
+    change nothing there.  On this one it shows.
+    """
+    connection = sqlite3.connect(path)
+    try:
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute(
+            "CREATE TABLE schema_version "
+            "(version INTEGER PRIMARY KEY, applied_at REAL NOT NULL, description TEXT)"
+        )
+        connection.execute(
+            "INSERT INTO schema_version VALUES (?, 1.0, ?)",
+            (version, "a migration this build does not have"),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def a_copy_not_in_wal_mode(store: Path, copy: Path) -> None:
+    """A copy of *store* as SQLite's ``VACUUM INTO`` writes one: whole,
+    and not in the write-ahead-log mode an agent keeps its store in."""
+    connection = sqlite3.connect(store)
+    try:
+        connection.execute("VACUUM INTO ?", (str(copy),))
+    finally:
+        connection.close()
+    check = sqlite3.connect(copy)
+    try:
+        assert check.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+    finally:
+        check.close()
+
+
+def a_copy_with_writes_still_waiting(store: Path, copy: Path, version: int) -> None:
+    """A copy of *store* taken while a later build had it open: *version*
+    is recorded, and only in the ``-wal`` file beside the copy."""
+    connection = sqlite3.connect(store)
+    try:
+        connection.execute("PRAGMA wal_autocheckpoint=0")
+        connection.execute(
+            "INSERT INTO schema_version VALUES (?, 1.0, ?)",
+            (version, "a migration this build does not have"),
+        )
+        connection.commit()
+        shutil.copy(store, copy)
+        shutil.copy(store.with_name(store.name + "-wal"), copy.with_name(copy.name + "-wal"))
+    finally:
+        connection.close()
+    assert _has_pending_writes(copy)
+
+
+def what_it_holds(path: Path) -> dict[str, Any]:
+    """What a store holds, whatever state its file is in: the schema,
+    the version list, SQLite's own version number and every row."""
+    connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        return {
+            "schema": connection.execute(
+                "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY name",
+            ).fetchall(),
+            "versions": connection.execute(
+                "SELECT version, applied_at, description FROM schema_version ORDER BY version",
+            ).fetchall(),
+            "user_version": connection.execute("PRAGMA user_version").fetchone(),
+            "rows": list(connection.iterdump()),
+        }
+    finally:
+        connection.close()
+
+
 def everything_in(path: Path) -> dict[str, Any]:
     """All there is to compare in a closed store.
 
@@ -93,21 +197,7 @@ def everything_in(path: Path) -> dict[str, Any]:
     differ: the schema, the version list and every row.
     """
     assert not _has_pending_writes(path), "the store was not closed cleanly"
-    connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    try:
-        return {
-            "bytes": path.read_bytes(),
-            "schema": connection.execute(
-                "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY name",
-            ).fetchall(),
-            "versions": connection.execute(
-                "SELECT version, applied_at, description FROM schema_version "
-                "ORDER BY version",
-            ).fetchall(),
-            "rows": list(connection.iterdump()),
-        }
-    finally:
-        connection.close()
+    return {"bytes": path.read_bytes(), **what_it_holds(path)}
 
 
 def _has_pending_writes(path: Path) -> bool:
@@ -129,8 +219,7 @@ def database_threads() -> set[threading.Thread]:
     check sees an open connection.
     """
     return {
-        t for t in threading.enumerate()
-        if t.is_alive() and "_connection_worker_thread" in t.name
+        t for t in threading.enumerate() if t.is_alive() and "_connection_worker_thread" in t.name
     }
 
 

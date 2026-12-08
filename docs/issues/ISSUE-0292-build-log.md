@@ -1,4 +1,4 @@
-# ISSUE-0292 — the filing's log: what other documents said, its later notes and the ruling's review (record)
+# ISSUE-0292 — the filing's log: what other documents said, its later notes, the ruling's review, and the fix with its review (record)
 
 **Companion to**: [ISSUE-0292](ISSUE-0292-memory-store-newer-than-its-build-is-opened-not-refused.md)
 **Covers**: what other documents said when the issue was filed, the filing's later dated notes, the review of the ruling's record with what was done about each finding, and the fix

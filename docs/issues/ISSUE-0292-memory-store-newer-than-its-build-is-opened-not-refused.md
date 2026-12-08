@@ -5,7 +5,7 @@ status: resolved
 severity: low
 area: agents/memory
 created: 2026-12-06
-closed: 2026-12-07
+closed: 2026-12-08
 closed_pr: 1172
 refs:
   - agents/memory/migrations.py
@@ -366,7 +366,7 @@ release, is the maintainer's to rule. Ruled on 2026-12-07: see Notes.
 > [ISSUE-0293](ISSUE-0293-two-agent-processes-opening-one-memory-store-race-its-migrations.md)'s,
 > in the same function.
 
-> 2026-12-07 — resolved by [#1172](https://github.com/mkhomutov/Persatrix/pull/1172). The runner refuses a store that is
+> 2026-12-08 — resolved by [#1172](https://github.com/mkhomutov/Persatrix/pull/1172). The runner refuses a store that is
 > ahead of its build and names both versions; a persona's process
 > ends, a task agent and a shared pool log it and run on. What was
 > built, the runs and what was not checked are in the

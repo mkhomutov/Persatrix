@@ -33,19 +33,16 @@ from typing import Any
 import aiosqlite
 import pytest
 
-from agents.memory.commitments import CommitmentStore
-from agents.memory.episodic import EpisodicMemory
-from agents.memory.facts import FactStore
 from agents.memory.migrations import _apply_migrations
-from agents.memory.relationship import RelationshipMemory
 from agents.memory.shared_pool import SharedMemoryPool, SharedPoolConfig, SharedPoolRegistry
 from agents.memory.store import MemoryStore
 from agents.server_pools import start_shared_pools
 
 from ._migration_test_helpers import registry_capped_at
-from ._newer_memory_store_helpers import AGENT as _AGENT
 from ._newer_memory_store_helpers import LATEST as _LATEST
 from ._newer_memory_store_helpers import (
+    TIER_NAMES,
+    TIERS,
     a_store_in_use,
     database_threads,
     everything_in,
@@ -79,7 +76,9 @@ class TestTheThreadCheck:
 class TestTheRunner:
     @pytest.mark.parametrize("ahead_by", [1, 79], ids=["one ahead", "far ahead"])
     async def test_a_store_ahead_of_the_build_is_refused(
-        self, tmp_path: Path, ahead_by: int,
+        self,
+        tmp_path: Path,
+        ahead_by: int,
     ) -> None:
         path = tmp_path / "memory.db"
         await a_store_in_use(path)
@@ -107,7 +106,8 @@ class TestTheRunner:
         assert raised.value.build_version == _LATEST
 
     async def test_the_refusal_shown_as_a_log_line_shows_it_is_the_sentence(
-        self, tmp_path: Path,
+        self,
+        tmp_path: Path,
     ) -> None:
         """An agent's log line prints an error as Python shows an object
         (ISSUE-0279), not its text.  The sentence has to be what that
@@ -130,7 +130,8 @@ class TestTheRunner:
         assert (again.store_version, again.build_version) == (_LATEST + 1, _LATEST)
 
     async def test_the_builds_version_is_the_last_in_its_own_list(
-        self, tmp_path: Path,
+        self,
+        tmp_path: Path,
     ) -> None:
         """The case an operator meets: a store this build migrated, opened
         by the build before it.  Nothing marks the store; the older build
@@ -159,7 +160,8 @@ class TestTheRunner:
         assert everything_in(path) == before
 
     async def test_a_store_at_the_builds_last_version_still_opens(
-        self, tmp_path: Path,
+        self,
+        tmp_path: Path,
     ) -> None:
         path = tmp_path / "memory.db"
         await a_store_in_use(path)
@@ -172,7 +174,8 @@ class TestTheRunner:
         assert everything_in(path) == before
 
     async def test_a_store_behind_the_build_is_still_migrated(
-        self, tmp_path: Path,
+        self,
+        tmp_path: Path,
     ) -> None:
         path = tmp_path / "memory.db"
         with registry_capped_at(_LATEST - 1):
@@ -197,21 +200,13 @@ class TestTheRunner:
 
 # ─── Each tier that opens a store ────────────────────────────
 
-# The four tiers that run the migrations when they open.  A persona opens
-# the first three; nothing in a deployment opens the commitments tier yet.
-TIERS: list[Callable[[str], Any]] = [
-    lambda path: EpisodicMemory(agent_id=_AGENT, db_path=path),
-    lambda path: RelationshipMemory(agent_id=_AGENT, db_path=path),
-    lambda path: FactStore(_AGENT, path),
-    lambda path: CommitmentStore(_AGENT, path),
-]
-TIER_NAMES = ["episodic", "relationship", "facts", "commitments"]
-
 
 @pytest.mark.parametrize("new_tier", TIERS, ids=TIER_NAMES)
 class TestEachTier:
     async def test_it_refuses_a_store_marked_ahead_and_leaves_it_as_it_was(
-        self, tmp_path: Path, new_tier: Callable[[str], Any],
+        self,
+        tmp_path: Path,
+        new_tier: Callable[[str], Any],
     ) -> None:
         path = tmp_path / "memory.db"
         await a_store_in_use(path)
@@ -230,7 +225,9 @@ class TestEachTier:
         assert database_threads() <= threads, "the connection it made is closed"
 
     async def test_it_opens_the_same_store_when_nothing_marks_it_ahead(
-        self, tmp_path: Path, new_tier: Callable[[str], Any],
+        self,
+        tmp_path: Path,
+        new_tier: Callable[[str], Any],
     ) -> None:
         """The control: the store above is refused for its version, and
         for nothing else about it."""
@@ -250,7 +247,8 @@ class TestEachTier:
 def _pool(path: Path) -> SharedMemoryPool:
     return SharedMemoryPool(
         SharedPoolConfig(
-            name="team-knowledge", readers=frozenset({"planner"}),
+            name="team-knowledge",
+            readers=frozenset({"planner"}),
             writers=frozenset({"planner"}),
         ),
         db_path=str(path),
@@ -277,7 +275,9 @@ class TestASharedPool:
         assert everything_in(path) == before
 
     async def test_the_start_logs_the_refusal_and_carries_on_without_the_pool(
-        self, tmp_path: Path, caplog: pytest.LogCaptureFixture,
+        self,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
     ) -> None:
         path = tmp_path / "memory.db"
         await a_store_in_use(path)
@@ -299,7 +299,8 @@ class TestASharedPool:
         assert everything_in(path) == before
 
     async def test_the_start_opens_a_pool_on_a_store_at_the_builds_version(
-        self, tmp_path: Path,
+        self,
+        tmp_path: Path,
     ) -> None:
         path = tmp_path / "memory.db"
         await a_store_in_use(path)
@@ -319,15 +320,16 @@ class TestATaskAgentsMemoryStore:
         mark_ahead(path, _LATEST + 1)
         before = everything_in(path)
 
-        store = MemoryStore(agent_id="planner", db_path=str(path))
-        try:
-            with pytest.raises(RuntimeError, match=refusal(_LATEST + 1, _LATEST)):
-                await store.initialize()
-        finally:
-            # A store that did not open has nothing for its own ``close``
-            # to do, so the test closes the connection the tier made.
-            await store._episodic.close()
+        threads = database_threads()
 
+        store = MemoryStore(agent_id="planner", db_path=str(path))
+        with pytest.raises(RuntimeError, match=refusal(_LATEST + 1, _LATEST)):
+            await store.initialize()
+
+        # A store that did not open has nothing for its own ``close`` to
+        # do, and the task agent's server calls nothing more on it.  So
+        # the tier that was refused has to have closed its connection.
+        assert database_threads() <= threads, "no connection is left open"
         assert everything_in(path) == before
 
     async def test_it_opens_a_store_at_the_builds_version(self, tmp_path: Path) -> None:

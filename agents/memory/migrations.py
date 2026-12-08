@@ -210,7 +210,13 @@ async def _apply_migrations(db: aiosqlite.Connection) -> None:
     """Apply all pending schema migrations.
 
     A store that a later build has migrated is refused first, with a
-    :class:`MemoryStoreNewerThanBuildError`, and is left as it was.
+    :class:`MemoryStoreNewerThanBuildError`, and none of its tables,
+    rows or version records is changed.  (The file's bytes are another
+    matter, and not this function's: the tier that opened the
+    connection has put the file in write-ahead-log mode by then, and
+    closing the connection folds waiting writes into the main file.
+    Any open does both.  A store that was closed cleanly, in that
+    mode, is the same byte for byte.)
 
     A migration that raises, or a boot cancelled part-way, is rolled
     back, so the connection is not left holding the database's write
@@ -242,7 +248,7 @@ async def _apply_pending_migrations(db: aiosqlite.Connection) -> None:
     current = (row[0] if row and row[0] is not None else 0)
 
     # A store ahead of this build is refused here, before anything is
-    # applied (ISSUE-0292).  Nothing above changed it: a store that
+    # applied (ISSUE-0292).  Nothing above changed what it holds: a store that
     # records a version already has the table the first statement asks
     # for.  The check is blunt on purpose: a build one migration behind
     # is refused even where it would have run correctly, because nothing
