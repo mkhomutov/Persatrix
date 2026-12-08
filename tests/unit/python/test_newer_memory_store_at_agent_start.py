@@ -43,6 +43,7 @@ from ._newer_memory_store_helpers import (
     LATEST,
     a_store_in_use,
     database_threads,
+    database_threads_left,
     everything_in,
     mark_ahead,
     names_both_versions,
@@ -172,7 +173,7 @@ class TestAPersona:
             f"Agent {AGENT} cannot open its memory; the agent process is stopping"
         )
         server._self_register.assert_not_awaited()  # type: ignore[attr-defined]
-        assert database_threads() <= threads, "no database thread holds the exit"
+        assert not database_threads_left(since=threads), "no database thread holds the exit"
         assert everything_in(newer_store) == before
 
     async def test_a_persona_on_a_store_at_the_builds_version_starts(

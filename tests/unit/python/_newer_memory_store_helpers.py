@@ -40,6 +40,7 @@ __all__ = [
     "a_store_in_use",
     "a_store_nothing_here_made",
     "database_threads",
+    "database_threads_left",
     "everything_in",
     "mark_ahead",
     "names_both_versions",
@@ -221,6 +222,25 @@ def database_threads() -> set[threading.Thread]:
     return {
         t for t in threading.enumerate() if t.is_alive() and "_connection_worker_thread" in t.name
     }
+
+
+def database_threads_left(
+    since: set[threading.Thread],
+    wait: float = 2.0,
+) -> set[threading.Thread]:
+    """The database threads still alive that were not there at *since*.
+
+    Each new one is given up to *wait* seconds to end.  A connection's
+    ``close`` returns when its thread has answered, and the thread ends
+    a moment after that, so a look taken at once can catch a thread
+    that is on its way out.  CI caught one.  A connection that is still
+    open has a thread that waits for work and does not end, so the wait
+    hides nothing.
+    """
+    new = database_threads() - since
+    for thread in new:
+        thread.join(timeout=wait)
+    return {thread for thread in new if thread.is_alive()}
 
 
 def names_both_versions(record: logging.LogRecord, store: int, build: int) -> bool:

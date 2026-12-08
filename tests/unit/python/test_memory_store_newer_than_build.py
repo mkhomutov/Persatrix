@@ -45,6 +45,7 @@ from ._newer_memory_store_helpers import (
     TIERS,
     a_store_in_use,
     database_threads,
+    database_threads_left,
     everything_in,
     mark_ahead,
     names_both_versions,
@@ -66,8 +67,10 @@ class TestTheThreadCheck:
 
         async with aiosqlite.connect(tmp_path / "memory.db"):
             assert len(database_threads() - before) == 1
+            # A thread of an open connection does not end by waiting.
+            assert len(database_threads_left(since=before, wait=0.2)) == 1
 
-        assert database_threads() <= before
+        assert not database_threads_left(since=before)
 
 
 # ─── The migration runner ────────────────────────────────────
@@ -222,7 +225,7 @@ class TestEachTier:
             await tier.close()
 
         assert everything_in(path) == before
-        assert database_threads() <= threads, "the connection it made is closed"
+        assert not database_threads_left(since=threads), "the connection it made is closed"
 
     async def test_it_opens_the_same_store_when_nothing_marks_it_ahead(
         self,
@@ -295,7 +298,7 @@ class TestASharedPool:
         ]
         assert names_both_versions(errors[0], _LATEST + 1, _LATEST)
         assert registry.names() == (), "the pool is dropped, and the start goes on"
-        assert database_threads() <= threads, "with its connection closed"
+        assert not database_threads_left(since=threads), "with its connection closed"
         assert everything_in(path) == before
 
     async def test_the_start_opens_a_pool_on_a_store_at_the_builds_version(
@@ -329,7 +332,7 @@ class TestATaskAgentsMemoryStore:
         # A store that did not open has nothing for its own ``close`` to
         # do, and the task agent's server calls nothing more on it.  So
         # the tier that was refused has to have closed its connection.
-        assert database_threads() <= threads, "no connection is left open"
+        assert not database_threads_left(since=threads), "no connection is left open"
         assert everything_in(path) == before
 
     async def test_it_opens_a_store_at_the_builds_version(self, tmp_path: Path) -> None:

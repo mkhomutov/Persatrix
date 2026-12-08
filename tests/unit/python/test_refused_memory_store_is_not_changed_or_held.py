@@ -50,6 +50,7 @@ from ._newer_memory_store_helpers import (
     a_store_in_use,
     a_store_nothing_here_made,
     database_threads,
+    database_threads_left,
     everything_in,
     mark_ahead,
     refusal,
@@ -196,7 +197,7 @@ class TestATierThatWasRefused:
         with pytest.raises(RuntimeError, match=refusal(LATEST + 1, LATEST)):
             await tier.initialize()
 
-        assert database_threads() <= threads, "the connection it made is closed"
+        assert not database_threads_left(since=threads), "the connection it made is closed"
         with pytest.raises(RuntimeError, match="not initiali[sz]ed"):
             tier._ensure_db()
         assert everything_in(path) == before
@@ -227,7 +228,7 @@ class TestATierThatWasRefused:
         with pytest.raises(type(failure)):
             await tier.initialize()
 
-        assert database_threads() <= threads, "the connection it made is closed"
+        assert not database_threads_left(since=threads), "the connection it made is closed"
         with pytest.raises(RuntimeError, match="not initiali[sz]ed"):
             tier._ensure_db()
 

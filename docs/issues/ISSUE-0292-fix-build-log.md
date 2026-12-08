@@ -145,6 +145,16 @@ that break the fix or the paths behind it, each of which fails at least
 one test. The real process was run again, since the tiers changed:
 every row of the table above came out as before.
 
+**Found by CI on those fixes.** One run of one test failed, on Python
+3.11: the check that a refused tier's database thread is gone found it
+still alive. The check looked too soon. A connection's close returns
+when its thread has answered, and the thread ends a moment later. The
+check now gives a new thread up to two seconds to end, in every test
+that uses it; a connection left open still fails it, since its thread
+waits for work and does not end. With each thread's end slowed by 5 ms,
+17 tests failed with the old check and none with the new. The tests the
+fix was first built with had the same check, and had passed by luck.
+
 **Reviewed by no one but its author**: the tiers' change and the new
 tests, which are the answer to the review and came after it.
 
