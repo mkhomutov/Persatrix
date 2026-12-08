@@ -12,7 +12,9 @@ client from there. See ISSUE-0144.
 These tests import the vendor SDK for real and let it do its own argument
 validation, request building and response parsing. What they replace is only
 the socket: a ``MockTransport`` answers with a canned body, so a run needs no
-API key and makes no network call, exactly like the rest of the suite.
+API key and makes no network call, exactly like the rest of the suite. A guard
+fails any test that looks up a name or opens a connection: before it, a shell
+with ``HTTPS_PROXY`` set sent the OpenAI tests' requests to the real API.
 
 The transport is swapped on the client the SDK built for itself, and the httpx
 flavour is read back off that client rather than imported by name. That is not
@@ -38,13 +40,22 @@ not installed and are required to run in the one CI step that installs it
 """
 
 import importlib
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
 
 from agents.llm_client import AnthropicProvider, OpenAIProvider, StopReason
 
-from ._sdk_boundary_helpers import TOOLS, Recorder
+from ._sdk_boundary_helpers import TOOLS, Recorder, refuse_network
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    attempts = refuse_network(monkeypatch)
+    yield
+    assert not attempts, f"the test reached for the network, and something caught it: {attempts}"
+
 
 # ─── Canned wire bodies ─────────────────────────────────────
 #
@@ -141,6 +152,11 @@ def _intercept(sdk_client: Any, body: dict[str, Any]) -> Recorder:
     )
     recorder = Recorder(body, importlib.import_module(flavour))
     inner._transport = recorder.transport()
+    # A proxy the environment names (HTTPS_PROXY, or the system's settings)
+    # is a mount of its own, with a transport of its own, which httpx picks
+    # ahead of the one swapped above. Drop them, so the canned reply answers
+    # behind a proxy too.
+    inner._mounts = {}
     return recorder
 
 
