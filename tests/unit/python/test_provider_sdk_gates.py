@@ -5,8 +5,9 @@ which no CI job installed. So they were pinned nowhere, type-checked nowhere,
 and their adapters met only stand-in modules (ISSUE-0220). These tests keep
 the parts that changed that:
 
-- a second constraints file, compiled like the first plus the extra, whose
-  pins agree with the first wherever the two share a package;
+- a second constraints file, compiled like the first plus the extra and
+  written before it, whose pins the first takes wherever the two share a
+  package;
 - the three constraints targets cover both files;
 - the required Python job installs the extra from that file, after every
   check of the plain install has run, then type-checks the two adapters
@@ -95,18 +96,21 @@ def _project() -> dict[str, Any]:
     ("target", "extra_flag"),
     [("python-constraints", ""), ("python-constraints-upgrade", " --upgrade")],
 )
-def test_both_files_are_written_by_one_command_the_second_with_the_extra(
+def test_both_files_are_written_by_one_command_the_providers_file_first(
     target: str, extra_flag: str
 ) -> None:
     first, second = _compiles(target)
-    assert first.endswith(f"{extra_flag} -o {BASE_ARG}"), first
-    assert second.endswith(f"{extra_flag} -o {PROVIDERS_ARG}"), second
-    shared = first.removesuffix(f"{extra_flag} -o {BASE_ARG}")
-    # The same uv, the same flags, the same environment scrubbing: the second
-    # command is the first one with two things added. `-c` holds every
-    # package the two files share to the first file's version.
-    assert second == f"{shared} --extra providers -c {BASE_ARG}{extra_flag} -o {PROVIDERS_ARG}"
-    assert " --extra providers" not in first
+    assert first.endswith(f"{extra_flag} -o {PROVIDERS_ARG}"), first
+    assert second.endswith(f"{extra_flag} -o {BASE_ARG}"), second
+    shared = first.removesuffix(f" --extra providers{extra_flag} -o {PROVIDERS_ARG}")
+    # The same uv, the same flags, the same environment scrubbing. The
+    # providers file is resolved first, with the SDKs in, so a cap in an SDK
+    # holds back the packages it shares with the plain install instead of
+    # leaving no release of the SDK that fits. Then `-c` holds every package
+    # the two files share to the providers file's version.
+    assert first == f"{shared} --extra providers{extra_flag} -o {PROVIDERS_ARG}"
+    assert second == f"{shared} -c {PROVIDERS_ARG}{extra_flag} -o {BASE_ARG}"
+    assert " --extra providers" not in second
 
 
 def test_the_check_compares_both_files() -> None:
@@ -114,7 +118,9 @@ def test_the_check_compares_both_files() -> None:
     for path in (BASE_ARG, PROVIDERS_ARG):
         assert f"diff -u {path} " in script, f"python-constraints-check does not compare {path}"
     assert script.count("pip compile") == 2
-    assert f"--extra providers -c {BASE_ARG}" in " ".join(script.split())
+    joined = " ".join(script.split())
+    assert f"-c {PROVIDERS_ARG}" in joined
+    assert f"-c {BASE_ARG}" not in joined
 
 
 def test_the_providers_file_names_the_command_that_writes_it() -> None:
