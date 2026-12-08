@@ -234,14 +234,23 @@ def _flat(dq: float, dd: float) -> tuple[dict[MemoRef, float], dict[tuple[str, s
     return quality, dollars
 
 
+def _ranges(*ranges: tuple[float, float]) -> list[object]:
+    """*ranges* to compare with ``==``, each edge approximately.
+
+    One ``pytest.approx`` per range: since pytest 9.2 it refuses a list of
+    tuples as a whole.
+    """
+    return [pytest.approx(r) for r in ranges]
+
+
 def test_price_range_where_x_beats_y_with_no_spread() -> None:
     quality, dollars = _flat(2.0, 1.0)  # value difference 2p - 1
-    assert price_range(quality, dollars, "X", "Y", SERIES, clearly=False) == pytest.approx(
-        [(0.5, float("inf"))]
+    assert price_range(quality, dollars, "X", "Y", SERIES, clearly=False) == _ranges(
+        (0.5, float("inf"))
     )
     # clearly: 2p - 1 >= p
-    assert price_range(quality, dollars, "X", "Y", SERIES, clearly=True) == pytest.approx(
-        [(1.0, float("inf"))]
+    assert price_range(quality, dollars, "X", "Y", SERIES, clearly=True) == _ranges(
+        (1.0, float("inf"))
     )
 
 
@@ -249,7 +258,7 @@ def test_price_range_where_the_verdict_fails() -> None:
     quality, dollars = _flat(2.0, 1.0)
     assert price_range(
         quality, dollars, "X", "Y", SERIES, clearly=False, holds=False
-    ) == pytest.approx([(0.0, 0.5)])
+    ) == _ranges((0.0, 0.5))
 
 
 def test_price_range_edges_are_where_the_verdict_flips() -> None:

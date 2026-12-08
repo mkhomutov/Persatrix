@@ -114,19 +114,30 @@ def _gemini_against(
     provider = GeminiProvider(api_key="not-a-real-key", provider_config=provider_config)
     # The client the adapter builds for itself, as in production.
     api = provider._get_client().aio._api_client
-    inner = api._async_httpx_client
-    flavour = type(inner._transport).__module__.split(".")[0]
+    built = api._async_httpx_client
+    flavour = type(built._transport).__module__.split(".")[0]
     assert flavour.startswith("httpx"), (
         f"expected an httpx-based transport, got {flavour}: the SDK changed "
         "its HTTP layer and this harness needs rechecking"
     )
     recorder = Recorder(body, importlib.import_module(flavour))
-    inner._transport = recorder.transport()
+    # The SDK's own client class, with the SDK's timeout and redirect
+    # settings, given the canned transport as it is built. Swapping the
+    # transport into the client the SDK built is not enough: from
+    # google-genai 3 that client sends each request through an inner client
+    # of its own for each event loop, built with a transport of its own, and
+    # only a transport given at construction turns that off.
+    client = type(built)(
+        transport=recorder.transport(),
+        timeout=built.timeout,
+        follow_redirects=built.follow_redirects,
+    )
+    api._async_httpx_client = client
     # With aiohttp installed the SDK sends async requests through aiohttp,
     # unless the caller gave it an httpx client. This is that option, set on
     # the client the SDK already built. If a release stops honouring it, the
     # request reaches for a socket and the guard above fails the test.
-    api._http_options.httpx_async_client = inner
+    api._http_options.httpx_async_client = client
     return provider, recorder
 
 

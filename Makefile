@@ -202,17 +202,19 @@ UV_COMPILE = env -u UV_CONFIG_FILE -u UV_INDEX -u UV_DEFAULT_INDEX -u UV_INDEX_U
 	-u UV_RESOLUTION -u UV_PRERELEASE -u UV_CONSTRAINT -u UV_OVERRIDE \
 	$(UV) pip compile --no-config agents/pyproject.toml --extra dev --universal \
 	--python-version 3.11 --custom-compile-command "make python-constraints" --quiet
-# The second file, PYTHON_CONSTRAINTS_PROVIDERS: the same command with the
-# `providers` extra added (ISSUE-0220). `-c` holds every package the two
-# files share to the first file's version, so the install with the SDKs
-# differs from the plain one by the SDKs and what only they need. The first
-# file is therefore always written first. If the newest release of an SDK
-# cannot live with one of the first file's pins, uv does not fail: it quietly
-# takes an older release of the SDK, or of something the SDK brings in, that
-# can. Only when no release fits does the command fail and name the two;
-# then cap one range in agents/pyproject.toml. So read the second file's diff
-# for a pin that stepped back.
-UV_COMPILE_PROVIDERS = $(UV_COMPILE) --extra providers -c $(PYTHON_CONSTRAINTS)
+# The file with the SDKs, PYTHON_CONSTRAINTS_PROVIDERS: the same command with
+# the `providers` extra added (ISSUE-0220). It is written first, and the plain
+# file after it with `-c` on it, so every package the two files share is at
+# the providers file's version, and the install with the SDKs differs from
+# the plain one by the SDKs and what only they need. The other way round, the
+# plain file took the newest release of a package that an SDK caps, and then
+# no release of the SDK fitted: httpx 0.29.0 against the `httpx<0.29` of
+# every ibm-watsonx-ai release stopped the weekly refresh from 2026-11-30.
+# Now a cap in an SDK holds that package back in both files, the plain
+# install's too, until a release of the SDK lifts it.
+UV_COMPILE_PROVIDERS = $(UV_COMPILE) --extra providers
+# The plain file, PYTHON_CONSTRAINTS: the same command, held to the file above.
+UV_COMPILE_PLAIN = $(UV_COMPILE) -c $(PYTHON_CONSTRAINTS_PROVIDERS)
 
 uv-install: ## Install the pinned uv with pipx (CI runs this; --force replaces another version)
 	pipx install --force "uv==$(UV_VERSION)"
@@ -226,12 +228,12 @@ python-constraints-uv:
 	fi
 
 python-constraints: python-constraints-uv ## Re-resolve both constraints files after editing agents/pyproject.toml, keeping every pin they can
-	$(UV_COMPILE) -o $(PYTHON_CONSTRAINTS)
 	$(UV_COMPILE_PROVIDERS) -o $(PYTHON_CONSTRAINTS_PROVIDERS)
+	$(UV_COMPILE_PLAIN) -o $(PYTHON_CONSTRAINTS)
 
 python-constraints-upgrade: python-constraints-uv ## Move every pin in both constraints files to the newest release agents/pyproject.toml allows
-	$(UV_COMPILE) --upgrade -o $(PYTHON_CONSTRAINTS)
 	$(UV_COMPILE_PROVIDERS) --upgrade -o $(PYTHON_CONSTRAINTS_PROVIDERS)
+	$(UV_COMPILE_PLAIN) --upgrade -o $(PYTHON_CONSTRAINTS)
 
 # Re-resolve into a copy, then compare. uv keeps the copy's pins where the
 # ranges allow (a yanked release included), so the copy changes only when
@@ -251,8 +253,8 @@ define constraints_check
 endef
 
 python-constraints-check: python-constraints-uv ## Fail if a constraints file no longer matches agents/pyproject.toml (CI)
-	$(call constraints_check,$(PYTHON_CONSTRAINTS),$(UV_COMPILE))
 	$(call constraints_check,$(PYTHON_CONSTRAINTS_PROVIDERS),$(UV_COMPILE_PROVIDERS))
+	$(call constraints_check,$(PYTHON_CONSTRAINTS),$(UV_COMPILE_PLAIN))
 
 # ─── Run ────────────────────────────────────────────────
 run: build ## Run the orchestrator
