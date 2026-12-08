@@ -38,8 +38,10 @@ refs:
   - docs/issues/ISSUE-0205-persona-without-memory-stays-registered-and-healthy.md
   - https://github.com/mkhomutov/Persatrix/pull/1166
   - docs/issues/ISSUE-0292-build-log.md
+  - docs/issues/ISSUE-0292-fix-build-log.md
   - tests/unit/python/test_memory_store_newer_than_build.py
   - tests/unit/python/test_newer_memory_store_at_agent_start.py
+  - tests/unit/python/test_refused_memory_store_is_not_changed_or_held.py
 ---
 
 # ISSUE-0292: A memory store newer than its build is opened, not refused
@@ -370,4 +372,4 @@ release, is the maintainer's to rule. Ruled on 2026-12-07: see Notes.
 > ahead of its build and names both versions; a persona's process
 > ends, a task agent and a shared pool log it and run on. What was
 > built, the runs and what was not checked are in the
-> [log](ISSUE-0292-build-log.md#the-fix-2026-12-07).
+> [fix's log](ISSUE-0292-fix-build-log.md#the-fix-2026-12-07).
