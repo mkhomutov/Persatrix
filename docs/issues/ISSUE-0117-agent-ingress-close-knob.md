@@ -1,11 +1,15 @@
 ---
 id: ISSUE-0117
-summary: "No way to close the agent-attributable REST ingress under `auth.mode: enabled`: RFC 0039 PR 5 (#793) deliberately carves the persona-fleet seams out as `public` (agent register/deregister, channels list/get, messages GET/POST, convene — agents hold no accounts, RFC 0039 §Non-Goals), so a non-loopback `enabled` bind still exposes anonymous channel reads, participant-attributed message publishes, and agent deregistration; the residual is WARN'd at startup and its real fix is RFC 0009 Phase 4 agent tokens, but a deployment running the console with NO persona fleet gets all of the residual and none of the benefit. A cheap interim knob — e.g. `auth.agent_ingress: open|closed` (default `open`), flipping the seven carve-out routes to `operator` when closed — would let fleet-less deployments close the surface without waiting for the token track. Filed from the #793 review for explicit RFC 0009 slotting."
-status: open
+summary: "No way to close the agent-attributable REST ingress under `auth.mode: enabled`: RFC 0039 PR 5 (#793) deliberately carves the persona-fleet seams out as `public` (agent register/deregister, channels list/get, messages GET/POST, convene — agents hold no accounts, RFC 0039 §Non-Goals), so a non-loopback `enabled` bind still exposes anonymous channel reads, participant-attributed message publishes, and agent deregistration; the residual is WARN'd at startup and its real fix is RFC 0009 Phase 4 agent tokens, but a deployment running the console with NO persona fleet gets all of the residual and none of the benefit. A cheap interim knob — e.g. `auth.agent_ingress: open|closed` (default `open`), flipping the seven carve-out routes to `operator` when closed — would let fleet-less deployments close the surface without waiting for the token track. Filed from the #793 review for explicit RFC 0009 slotting. Fixed without the knob: under `enabled` those routes now take an agent token or an account, and a registration the fleet enrollment secret, so a deployment that runs no agents has no open agent ingress."
+status: resolved
 severity: low
 area: server
 created: 2026-07-30
+closed: 2026-12-08
+closed_pr: 1174
 refs:
+  - internal/server/agent_route_policy_test.go
+  - docs/guides/agent-credentials.md
   - docs/rfcs/0009-security-sandboxing.md
   - docs/rfcs/0039-user-accounts-authentication.md
   - docs/rfcs/0039-pr-plan.md
@@ -76,3 +80,14 @@ follow-up amendment to RFC 0039 if 0009 Phase 4 stays parked.
 > 9](../rfcs/0009-security-sandboxing.md#genuinely-open-deferred-to-phase-4--v040)).
 > The `auth.agent_ingress` knob above, the interim hardening until Phase 4, is
 > not built.
+
+> 2026-12-08 — resolved by [#1174](https://github.com/mkhomutov/Persatrix/pull/1174), without the `auth.agent_ingress` setting.
+> Under `auth.mode: enabled` the seven routes named above, the agent list and
+> persona recall no longer answer a caller with no credential: each takes an
+> agent token or an account, and a registration takes the fleet enrollment
+> secret or an operator. A deployment that runs no agents sets no secret, so
+> no agent token exists and only accounts reach these routes. The regression
+> test is `TestAgentRoutes_NoCredentialIsRefusedUnderEnabled`. What stays:
+> any agent and any signed-in account reads every channel, and whoever holds
+> the secret can register under any agent's ID
+> ([guide](../guides/agent-credentials.md#what-to-know-about-these-routes)).

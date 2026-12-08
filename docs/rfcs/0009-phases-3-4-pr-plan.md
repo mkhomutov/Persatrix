@@ -150,7 +150,7 @@ the points it implements.
 | 6 | A4 | Registration returns a token and accepts the enrollment secret | `feature/v040-rfc0009-enrollment` (head branch `claude/magical-gates-p9ku7g`, assigned by the session that opened it) | ✅ | [#1076](https://github.com/mkhomutov/Persatrix/pull/1076) | 2026-11-01 |
 | 7 | A4 | Agents send the secret, keep their token and refresh it | `feature/v040-rfc0009-agent-token-client` | ✅ | [#1079](https://github.com/mkhomutov/Persatrix/pull/1079) | 2026-11-03 |
 | 8 | A4 | Token check on REST; every publish bound to its caller | `feature/v040-rfc0009-token-middleware` | ✅ | [#1085](https://github.com/mkhomutov/Persatrix/pull/1085) | 2026-11-04 |
-| 9 | A4 | The agent routes' policies under `enabled` | `feature/v040-rfc0009-agent-route-policy` | ⬜ | — | — |
+| 9 | A4 | The agent routes' policies under `enabled` | `feature/v040-rfc0009-agent-route-policy` | 🔀 | [#1174](https://github.com/mkhomutov/Persatrix/pull/1174) | — |
 | 10 | A4 | Token check on the wallet's gRPC calls | `feature/v040-rfc0009-grpc-token` | ⬜ | — | — |
 | 11 | A4 | MT-AUTH-001 v1.1; the auth guide's agent section | `feature/v040-rfc0009-auth-mt` | ⬜ | — | — |
 | 12 | A4 | Pending-approval queue: open, list, approve, deny | `feature/v040-rfc0009-approval-queue` | ⬜ | — | — |
