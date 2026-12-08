@@ -24,7 +24,7 @@ anthropic==0.125.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
-anyio==4.15.1
+anyio==4.16.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   anthropic
@@ -41,17 +41,17 @@ attrs==26.1.0
     #   aiohttp
     #   jsonschema
     #   referencing
-certifi==2026.10.23
+certifi==2026.11.20
     # via
     #   -c .github/python-constraints-providers.txt
     #   httpcore
     #   httpx
     #   requests
-charset-normalizer==3.5.2
+charset-normalizer==3.5.3
     # via
     #   -c .github/python-constraints-providers.txt
     #   requests
-click==8.5.0
+click==8.5.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   import-linter
@@ -76,11 +76,11 @@ googleapis-common-protos==1.75.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   opentelemetry-exporter-otlp-proto-http
-grimp==3.17
+grimp==3.20
     # via
     #   -c .github/python-constraints-providers.txt
     #   import-linter
-grpcio==1.84.1
+grpcio==1.86.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
@@ -98,7 +98,7 @@ httpcore==1.0.9
     # via
     #   -c .github/python-constraints-providers.txt
     #   httpx
-httpcore2==2.16.0 ; sys_platform != 'emscripten'
+httpcore2==2.18.1 ; sys_platform != 'emscripten'
     # via
     #   -c .github/python-constraints-providers.txt
     #   httpx2
@@ -106,7 +106,7 @@ httpx==0.28.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   anthropic
-httpx2==2.16.0
+httpx2==2.18.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   openai
@@ -114,7 +114,7 @@ httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscrip
     # via
     #   -c .github/python-constraints-providers.txt
     #   httpx2
-idna==3.20
+idna==3.21
     # via
     #   -c .github/python-constraints-providers.txt
     #   anyio
@@ -122,7 +122,7 @@ idna==3.20
     #   httpx2
     #   requests
     #   yarl
-import-linter==2.15
+import-linter==2.17
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
@@ -130,7 +130,7 @@ iniconfig==2.3.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   pytest
-jiter==0.18.0
+jiter==0.19.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   anthropic
@@ -143,11 +143,11 @@ jsonschema-specifications==2025.9.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   jsonschema
-librt==0.16.0 ; platform_python_implementation != 'PyPy'
+librt==0.17.0 ; platform_python_implementation != 'PyPy'
     # via
     #   -c .github/python-constraints-providers.txt
     #   mypy
-markdown-it-py==4.2.0
+markdown-it-py==4.3.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   rich
@@ -160,23 +160,24 @@ multidict==7.2.1
     #   -c .github/python-constraints-providers.txt
     #   aiohttp
     #   yarl
-mypy==2.4.0
+mypy==2.4.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
-mypy-extensions==1.1.0
+mypy-extensions==1.2.0
     # via
     #   -c .github/python-constraints-providers.txt
+    #   librt
     #   mypy
 mypy-protobuf==3.6.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
-openai==3.37.0
+openai==3.66.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
-opentelemetry-api==1.45.2
+opentelemetry-api==1.46.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
@@ -186,49 +187,49 @@ opentelemetry-api==1.45.2
     #   opentelemetry-instrumentation-grpc
     #   opentelemetry-sdk
     #   opentelemetry-semantic-conventions
-opentelemetry-exporter-http-transport==0.66b1
+opentelemetry-exporter-http-transport==0.67b1
     # via
     #   -c .github/python-constraints-providers.txt
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-exporter-otlp-common==0.66b1
+opentelemetry-exporter-otlp-common==0.67b1
     # via
     #   -c .github/python-constraints-providers.txt
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-exporter-otlp-proto-common==1.45.1
+opentelemetry-exporter-otlp-proto-common==1.46.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-exporter-otlp-proto-http==1.45.1
+opentelemetry-exporter-otlp-proto-http==1.46.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
-opentelemetry-instrumentation==0.66b2
+opentelemetry-instrumentation==0.67b1
     # via
     #   -c .github/python-constraints-providers.txt
     #   opentelemetry-instrumentation-grpc
-opentelemetry-instrumentation-grpc==0.66b2
+opentelemetry-instrumentation-grpc==0.67b1
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
-opentelemetry-proto==1.45.1
+opentelemetry-proto==1.46.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   opentelemetry-exporter-otlp-proto-common
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-sdk==1.45.2
+opentelemetry-sdk==1.46.1
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
     #   opentelemetry-exporter-otlp-common
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-semantic-conventions==0.66b2
+opentelemetry-semantic-conventions==0.67b1
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
     #   opentelemetry-instrumentation
     #   opentelemetry-instrumentation-grpc
     #   opentelemetry-sdk
-packaging==26.3
+packaging==26.4
     # via
     #   -c .github/python-constraints-providers.txt
     #   opentelemetry-instrumentation
@@ -245,7 +246,7 @@ pluggy==1.7.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   pytest
-prettytable==3.18.0
+prettytable==3.19.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   pip-licenses
@@ -262,12 +263,12 @@ protobuf==5.29.6
     #   grpcio-tools
     #   mypy-protobuf
     #   opentelemetry-proto
-pydantic==2.14.1
+pydantic==2.14.4
     # via
     #   -c .github/python-constraints-providers.txt
     #   anthropic
     #   openai
-pydantic-core==2.50.1
+pydantic-core==2.50.5
     # via
     #   -c .github/python-constraints-providers.txt
     #   pydantic
@@ -276,16 +277,16 @@ pygments==2.21.0
     #   -c .github/python-constraints-providers.txt
     #   pytest
     #   rich
-pytest==9.1.1
+pytest==9.2.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
     #   pytest-asyncio
-pytest-asyncio==1.4.1
+pytest-asyncio==1.5.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
-pyyaml==6.0.3
+pyyaml==6.0.4
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
@@ -294,7 +295,7 @@ referencing==0.37.0
     #   -c .github/python-constraints-providers.txt
     #   jsonschema
     #   jsonschema-specifications
-regex==2026.9.29
+regex==2026.12.6
     # via
     #   -c .github/python-constraints-providers.txt
     #   tiktoken
@@ -313,7 +314,7 @@ rpds-py==2026.9.1
     #   -c .github/python-constraints-providers.txt
     #   jsonschema
     #   referencing
-ruff==0.17.2
+ruff==0.17.6
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
@@ -339,16 +340,16 @@ truststore==0.10.5 ; sys_platform != 'emscripten'
     #   -c .github/python-constraints-providers.txt
     #   httpcore2
     #   httpx2
-types-grpcio==1.84.0.20261021
+types-grpcio==1.85.0.20261122
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
-types-protobuf==7.35.1.20260906
+types-protobuf==7.35.1.20261122
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
     #   mypy-protobuf
-types-pyyaml==6.0.12.20260906
+types-pyyaml==6.0.12.20261206
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
@@ -361,7 +362,6 @@ typing-extensions==4.16.0
     #   anyio
     #   grpcio
     #   httpx2
-    #   import-linter
     #   mypy
     #   openai
     #   opentelemetry-api
@@ -373,11 +373,11 @@ typing-extensions==4.16.0
     #   pytest-asyncio
     #   referencing
     #   typing-inspection
-typing-inspection==0.4.4
+typing-inspection==0.4.5
     # via
     #   -c .github/python-constraints-providers.txt
     #   pydantic
-tzdata==2026.5
+tzdata==2026.6
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
@@ -385,11 +385,11 @@ urllib3==2.8.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   requests
-wcwidth==0.9.4
+wcwidth==0.9.6
     # via
     #   -c .github/python-constraints-providers.txt
     #   prettytable
-wrapt==2.5.1
+wrapt==2.5.2
     # via
     #   -c .github/python-constraints-providers.txt
     #   opentelemetry-instrumentation
