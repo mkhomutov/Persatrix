@@ -17,9 +17,10 @@ tenant boundary:
 
 It runs on the WRITE path only — the close path asks it before deriving,
 so a span replayed on a later boot does not summarise itself again.  It
-must never grow a read-side caller: `messages.principal_id` is public
-(``policyPublic`` history), and a recall predicate keyed on it would turn a
-public read into a tenant-selectable one, which ISSUE-0130 rules out.
+must never grow a read-side caller: `messages.principal_id` is readable by
+every agent and signed-in account, and by anyone under
+``auth.mode: disabled``, and a recall predicate keyed on it would turn that
+open read into a tenant-selectable one, which ISSUE-0130 rules out.
 """
 
 from __future__ import annotations

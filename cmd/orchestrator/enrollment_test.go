@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -64,4 +65,20 @@ func TestAgentIdentityOptions_OnePerSettingThatIsSet(t *testing.T) {
 	t.Setenv("SECURITY_UNQUARANTINE_TOKEN", "op-s3cret")
 	t.Setenv(enrollmentSecretEnvVar, "fleet-s3cret")
 	assert.Len(t, agentIdentityOptions(zap.NewNop(), nil, enrollment), 3)
+}
+
+// PR 9 review F-7: under auth.mode: enabled the secret is all that stands
+// between a caller and any agent's ID, so a short one is called out.
+func TestEnrollmentSecret_AShortOneIsWarnedAboutAndNeverLogged(t *testing.T) {
+	warns := func(secret string) []observer.LoggedEntry {
+		t.Setenv(enrollmentSecretEnvVar, secret)
+		core, recorded := observer.New(zap.WarnLevel)
+		assert.Equal(t, secret, enrollmentSecret(zap.New(core)))
+		assert.NotContains(t, fmt.Sprint(recorded.All()), secret)
+		return recorded.All()
+	}
+	short := warns(strings.Repeat("s", minEnrollmentSecretLen-1))
+	require.Len(t, short, 1)
+	assert.Contains(t, short[0].Message, "short")
+	assert.Empty(t, warns(strings.Repeat("s", minEnrollmentSecretLen)))
 }

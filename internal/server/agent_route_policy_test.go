@@ -8,8 +8,10 @@ package server
 // closed by this file's first two tests.
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -305,4 +307,68 @@ func TestRegisterAgent_RefusesAnIDAnAccountsParticipantHolds(t *testing.T) {
 	off := newTokenHarness(t, AuthModeDisabled)
 	rec = registerWith(off, "bob-participant", nil)
 	assert.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+}
+
+// Review F-1: the gate runs before the rate limiter, so nothing else counts
+// an agent's refused calls, and each writes an audit line flushed at once.
+func TestAgentRoutes_AnAgentsRefusalsAreLimited(t *testing.T) {
+	th := newTokenHarness(t, AuthModeEnabled)
+	alice := asAgent("agent-alice", th.register(t, "agent-alice"))
+	bot := asAgent("agent-bot", th.register(t, "agent-bot"))
+	codes := map[int]int{}
+	for i := 0; i < agentRefusalsCalls+30; i++ {
+		rec := doRequestWithHeaders(th.h, http.MethodGet, "/api/v1/workflows", nil, alice)
+		codes[rec.Code]++
+		if rec.Code == http.StatusTooManyRequests {
+			assert.NotEmpty(t, rec.Header().Get("Retry-After"))
+		}
+	}
+	assert.Equal(t, map[int]int{http.StatusForbidden: agentRefusalsCalls, http.StatusTooManyRequests: 30}, codes)
+	assert.Len(t, auditsOf(th.auditor, security.AuditAuthzDenied), agentRefusalsCalls,
+		"a refusal past the limit writes no line")
+
+	// Another agent's refusals are counted apart, and what the first agent
+	// is admitted to still answers.
+	rec := doRequestWithHeaders(th.h, http.MethodGet, "/api/v1/workflows", nil, bot)
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+	rec = doRequestWithHeaders(th.h, http.MethodGet, "/api/v1/channels", nil, alice)
+	assert.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
+// Review F-2 and F-3: the caller picks the path and the method, and the line
+// is flushed at once, for an agent and for an account alike.
+func TestAuthzDenied_BoundsThePathAndMethod(t *testing.T) {
+	th := newTokenHarness(t, AuthModeEnabled)
+	path := "/api/v1/workflows/" + strings.Repeat("a", 64*1024)
+	method := strings.Repeat("M", 64*1024)
+	for name, headers := range map[string]map[string]string{
+		"an agent":         asAgent("agent-alice", th.register(t, "agent-alice")),
+		"a signed-in user": bearer(bearerFor(t, th.h, "bob")),
+	} {
+		before := len(auditsOf(th.auditor, security.AuditAuthzDenied))
+		rec := doRequestWithHeaders(th.h, method, path, nil, headers)
+		require.Equal(t, http.StatusForbidden, rec.Code, name)
+		lines := auditsOf(th.auditor, security.AuditAuthzDenied)
+		require.Len(t, lines, before+1, name)
+		line := lines[before]
+		assert.LessOrEqual(t, len(line.Resource), auditFieldMax+len("…"), name)
+		assert.True(t, strings.HasPrefix(path, strings.TrimSuffix(line.Resource, "…")), name)
+		assert.LessOrEqual(t, len(line.Detail["method"].(string)), auditFieldMax+len("…"), name)
+	}
+}
+
+// Review F-9: a wrong secret and a missing one read apart, in both modes.
+func TestRegisterAgent_RefusalSaysWrongOrMissing(t *testing.T) {
+	message := func(rec *httptest.ResponseRecorder) string {
+		var body errorResponse
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), rec.Body.String())
+		return body.Error
+	}
+	wrong := map[string]string{EnrollmentSecretHeader: "not-the-secret"}
+	for _, mode := range []string{AuthModeDisabled, AuthModeEnabled} {
+		th := newTokenHarness(t, mode)
+		assert.Equal(t, "invalid enrollment secret", message(registerWith(th, "code-writer", wrong)), mode)
+	}
+	th := newTokenHarness(t, AuthModeEnabled)
+	assert.Equal(t, "enrollment secret required", message(registerWith(th, "code-writer", nil)))
 }

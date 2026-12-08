@@ -946,17 +946,15 @@ ships **on-startup catch-up fetch** (RFC 0011 [OQ #8](../rfcs/0011-channels-brid
   closes a replay-opened scope before any live turn can join it, so the
   conversation that resumes after a restart opens its own record and derives
   normally under its own principal.
-- **`principal_id` is readable without a credential.** The history GET and
-  the publish response are public by design (the agent fleet holds no
-  accounts), and the field is not withheld from anonymous callers — doing so
-  would blind the one consumer it exists for. (The thread GET carries it too,
-  but that route is authenticated.) Because a persona's relayed reply persists the principal of the
-  person who *caused* it, that means anyone who can reach the orchestrator's
-  API can attribute each agent utterance to a named person. Message content
-  was already public on the same route; the new part is the causal link.
-  Restrict the ingress to the agent fleet at the network layer — the same
-  mitigation the startup WARN about the ungated publish surface already
-  names — until RFC 0009 agent tokens let these routes stop being public.
+- **`principal_id` is readable by every agent and every signed-in account**,
+  and under `auth.mode: disabled` by anyone who can reach the API. The
+  history GET and the publish response carry it, and the field is not
+  withheld from agents: doing so would blind the one consumer it exists for.
+  (The thread GET carries it too, for accounts only.) Because a persona's
+  relayed reply persists the principal of the person who *caused* it, such a
+  reader can attribute each agent utterance to a named person. Under
+  `auth.mode: enabled` a caller with no credential reads none of it
+  ([how agents prove who they are](agent-credentials.md)).
 - The `channel.messages.replayed{channel_id=…}` counter pins the contract.
 
 Watermark-based catch-up (`?since=<message_id>` per-channel, per-subscriber)

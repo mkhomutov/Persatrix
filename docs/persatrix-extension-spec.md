@@ -2804,8 +2804,9 @@ simulation:
 > decided by accounts and roles only under `auth.mode: enabled`
 > ([the role gate](guides/auth.md#the-role-gate)), which is off by default:
 > with it off, no route asks who is calling. With it on, channel lists and
-> message histories are still readable without a login
-> ([ISSUE-0117](issues/ISSUE-0117-agent-ingress-close-knob.md)), and any
+> message histories take a login or an agent token, and any agent or
+> signed-in account reads every channel
+> ([how agents prove who they are](guides/agent-credentials.md)), and any
 > signed-in account can read a persona's closed-interaction summaries
 > ([ISSUE-0213](issues/ISSUE-0213-closed-interaction-summaries-open-to-any-account.md)).
 

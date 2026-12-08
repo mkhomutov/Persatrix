@@ -437,9 +437,22 @@ func TestRegisterAndDeregister_RacingLeaveTokenAndRegistryAgreeing(t *testing.T)
 		_ = json.Unmarshal(rec.Body.Bytes(), &out)
 		done <- out
 	}()
-	<-stall.registered
+	// Bounded: a registration refused before the registry never stalls, and
+	// the test would wait for ever instead of failing (PR 9 review F-10).
+	select {
+	case <-stall.registered:
+	case out := <-done:
+		require.NotEmpty(t, out.AgentToken, "the registration ended without reaching the registry")
+	case <-time.After(10 * time.Second):
+		require.FailNow(t, "the registration never reached the registry")
+	}
 	doRequest(h, http.MethodDelete, "/api/v1/agents/code-writer", nil)
-	reg := <-done
+	var reg registered
+	select {
+	case reg = <-done:
+	case <-time.After(10 * time.Second):
+		require.FailNow(t, "the registration never answered")
+	}
 	require.NotEmpty(t, reg.AgentToken)
 
 	present := doRequest(h, http.MethodGet, "/api/v1/agents/code-writer", nil).Code == http.StatusOK

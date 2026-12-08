@@ -40,6 +40,18 @@ func agentIdentityOptions(logger *zap.Logger, auditor security.AuditLogger,
 	return opts
 }
 
+// minEnrollmentSecretLen is the length below which a set secret is warned
+// about at startup. Guesses are limited per address only, so the secret's
+// own length is what holds against a caller with many addresses.
+const minEnrollmentSecretLen = 32
+
+// readEnrollmentSecret is the secret as the environment gives it, trimmed.
+// Both enrollmentSecret and the auth posture's warning (auth.go) read it
+// here, so they cannot disagree about whether one is set.
+func readEnrollmentSecret() string {
+	return strings.TrimSpace(os.Getenv(enrollmentSecretEnvVar))
+}
+
 // enrollmentSecret reads the fleet enrollment secret from the environment,
 // "" when it is unset, and logs which, never the secret. Under auth.mode:
 // disabled a registration that shows none is admitted, set or not. Under
@@ -49,12 +61,18 @@ func agentIdentityOptions(logger *zap.Logger, auditor security.AuditLogger,
 // value ending in a line break, as a mounted secret file's often does, still
 // matches what the agents send.
 func enrollmentSecret(logger *zap.Logger) string {
-	secret := strings.TrimSpace(os.Getenv(enrollmentSecretEnvVar))
+	secret := readEnrollmentSecret()
 	if secret == "" {
 		logger.Info("agent enrollment secret not set",
 			zap.String("source", enrollmentSecretEnvVar),
 			zap.String("posture", "under auth.mode: disabled registration admits any caller; under enabled only an operator registers an agent"))
 		return ""
+	}
+	if len(secret) < minEnrollmentSecretLen {
+		logger.Warn("agent enrollment secret is short: under auth.mode: enabled whoever guesses it registers under any agent's ID; use a long random value, such as the output of `openssl rand -hex 32`",
+			zap.String("source", enrollmentSecretEnvVar),
+			zap.Int("length", len(secret)),
+			zap.Int("recommended_minimum", minEnrollmentSecretLen))
 	}
 	logger.Info("agent enrollment secret set",
 		zap.String("source", enrollmentSecretEnvVar),

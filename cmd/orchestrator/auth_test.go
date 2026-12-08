@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -242,4 +243,32 @@ func TestWarnAuthPosture_EnabledWithNoEnrollmentSecretNamesTheSetting(t *testing
 	assert.Contains(t, got[0], enrollmentSecretEnvVar)
 	assert.Empty(t, warns(server.AuthModeEnabled, true))
 	assert.Empty(t, warns(server.AuthModeDisabled, false), "under disabled no registration needs it")
+}
+
+// PR 9 review F-4: the WARN is the plan's answer to a deployment that enables
+// auth with no fleet enrollment secret, so the start-up path must reach it
+// with what the environment says.
+func TestInitAuth_EnabledWarnsOnlyWhileTheEnrollmentSecretIsUnset(t *testing.T) {
+	warned := func(t *testing.T) bool {
+		t.Helper()
+		cfgDir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(cfgDir, "security.yaml"),
+			[]byte("auth:\n  mode: enabled\n"), 0o600))
+		core, logs := observer.New(zap.WarnLevel)
+		_, cleanup, err := initAuth(cfgDir, filepath.Join(t.TempDir(), "accounts.db"), "127.0.0.1", "", zap.New(core))
+		require.NoError(t, err)
+		defer cleanup()
+		for _, e := range logs.All() {
+			if strings.Contains(e.Message, enrollmentSecretEnvVar) {
+				return true
+			}
+		}
+		return false
+	}
+	t.Setenv(enrollmentSecretEnvVar, "")
+	assert.True(t, warned(t), "unset")
+	t.Setenv(enrollmentSecretEnvVar, " \n")
+	assert.True(t, warned(t), "only whitespace is no secret")
+	t.Setenv(enrollmentSecretEnvVar, "fleet-s3cret")
+	assert.False(t, warned(t), "set")
 }

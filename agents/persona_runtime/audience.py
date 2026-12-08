@@ -360,10 +360,10 @@ async def _fetch_member_ids(
 ) -> frozenset[str] | None:
     """One source room's current membership, or ``None`` on any miss.
 
-    Only the **public** members half is asked for: the audience is a set
-    of ids, and the authenticated directory that ``401``s for the fleet
-    under auth ([ISSUE-0140]) supplies display names this check never
-    reads.  That is what keeps ISSUE-0140 off this release's path.
+    Only the members half is asked for: the audience is a set of ids, and
+    the directory supplies display names this check never reads.  So a
+    directory that misses, as it did for the fleet under auth until
+    ISSUE-0140 was fixed, never costs this check its answer.
     """
     if fetcher is None:
         return None

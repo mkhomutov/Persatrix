@@ -14,11 +14,12 @@ ISSUE-0132's egress check reads. The rationale lives here once; the
 functions below point back rather than restate it.
 
 * The two GETs are **independent halves of the seam**. Membership is
-  public and load-bearing — the member set *is* the audience. The
-  directory is authenticated, `401`s for the fleet under auth
-  ([ISSUE-0140]), and supplies display names for the group-channel
-  section alone. A turn that renders no section never asks for it, and a
-  directory that misses costs names, not membership.
+  load-bearing — the member set *is* the audience. The directory supplies
+  display names for the group-channel section alone. Under auth both take
+  the agent's token; until RFC 0009's agent tokens the directory `401`ed
+  for the fleet there ([ISSUE-0140]), which is why the halves are apart.
+  A turn that renders no section never asks for the directory, and one
+  that misses it loses names, not membership.
 * Resolution (:func:`resolve_channel_roster`) is separate from injection
   (:func:`inject_channel_roster`) and runs *ahead of* the RFC 0037 §D
   gate, for **every turn that names a channel**: the gate cannot ask who
@@ -73,7 +74,7 @@ GROUP_CHANNEL_PREFIX: str = "group:"
 
 
 class DirectoryStatus(Enum):
-    """What became of the authenticated ``/api/v1/agents`` half.
+    """What became of the ``/api/v1/agents`` half.
 
     Three states, not a boolean: "never asked" and "asked and missed" are
     different facts, and PR A2 owes scope lock 1 a withhold cause it
@@ -82,7 +83,8 @@ class DirectoryStatus(Enum):
 
     #: DM or thread turn — renders no section, so no names were wanted.
     NOT_REQUESTED = "not_requested"
-    #: Asked and lost it: ``401`` under auth, an error, or a bad shape.
+    #: Asked and lost it: a ``401`` (an agent with no token under auth), an
+    #: error, or a bad shape.
     MISSED = "missed"
     #: Answered — possibly ``[]``, which still renders the section with
     #: bare ids exactly as it did before PR A1.
@@ -258,8 +260,8 @@ class HttpChannelRosterFetcher:
 
     Two GETs as two seam methods, so the caller can request — and lose —
     them independently (see the module docstring): :meth:`fetch_members`
-    (``/api/v1/channels/{id}``, public) and :meth:`fetch_directory`
-    (``/api/v1/agents``, authenticated). Each returns ``None`` on any HTTP
+    (``/api/v1/channels/{id}``) and :meth:`fetch_directory`
+    (``/api/v1/agents``). Each returns ``None`` on any HTTP
     error / transport failure / unusable body and never raises across the
     seam; an empty directory (``[]``) is a *success*, distinct from a
     miss. The caller owns the ``aiohttp`` session.

@@ -560,3 +560,40 @@ async def test_an_answer_that_is_no_object_leaves_no_token() -> None:
     await keeper.keep_from(response)
 
     assert keeper.token == ""
+
+
+def test_the_no_token_line_is_logged_again_once_a_token_was_held_and_lost(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """PR 9 review F-5: once per spell without a token, not once per process."""
+    keeper = AgentTokenKeeper(AsyncMock(return_value=True))
+    caplog.set_level(logging.WARNING, logger="Persatrix.agent.server_reregister")
+
+    async def answer(body: dict[str, str]) -> None:
+        response = MagicMock(status=201)
+        response.json = AsyncMock(return_value=body)
+        await keeper.keep_from(response)
+
+    async def scenario() -> None:
+        keeper.refused_holding_no_token()
+        keeper.refused_holding_no_token()
+        await answer({"agent_token": "agt1.fake.1"})
+        await answer({})  # an orchestrator that answers with no token
+        keeper.refused_holding_no_token()
+
+    asyncio.run(scenario())
+
+    assert caplog.text.count("holds no agent token") == 2
+
+
+def test_no_token_line_is_not_logged_while_shutting_down(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """PR 9 review F-5: a stopping agent's refused calls are nobody's to fix."""
+    keeper = AgentTokenKeeper(AsyncMock(return_value=True))
+    caplog.set_level(logging.WARNING, logger="Persatrix.agent.server_reregister")
+
+    asyncio.run(keeper.close())
+    keeper.refused_holding_no_token()
+
+    assert "holds no agent token" not in caplog.text

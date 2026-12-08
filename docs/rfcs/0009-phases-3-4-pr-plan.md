@@ -551,6 +551,12 @@ and each takes a lease. This PR moves the deregistration or exempts them.
 
 ### PR 11 — `feature/v040-rfc0009-auth-mt`
 
+**From PR 9 review**: F-6 — MT-AUTH-001's Leg 2 confirms an open agent
+ingress, which PR 9 closed; v1.1 replaces it. F-11 —
+`scripts/manual_tests/mt_group_tenant_preflight.py` checks `auth.mode` and
+not that the enrollment secret is set, so an `enabled` arc starts with a
+fleet that cannot register; this PR adds the check.
+
 **Scope**: `docs/manual-tests/MT-AUTH-001.md` to v1.1 — its carve-out
 probes now expect a credential, and it gains a forged-id probe for an agent
 token and for a `user` account; `docs/guides/auth.md`'s "agent ingress"

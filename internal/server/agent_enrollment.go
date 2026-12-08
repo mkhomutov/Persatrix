@@ -99,7 +99,7 @@ func (s *Server) registrationThrottled(w http.ResponseWriter, r *http.Request, s
 // With no secret set there is nothing to compare, so a shown one is ignored.
 func (s *Server) enrollmentRefused(w http.ResponseWriter, r *http.Request, agentID, source string) bool {
 	shown := r.Header.Get(EnrollmentSecretHeader)
-	reason := ""
+	reason, msg := "", "enrollment secret required"
 	switch {
 	case s.authEnforced() && identityFrom(r.Context()).Role == accounts.RoleOperator:
 	case s.authEnforced() && s.enrollmentSecret == "":
@@ -107,7 +107,7 @@ func (s *Server) enrollmentRefused(w http.ResponseWriter, r *http.Request, agent
 	case s.authEnforced() && shown == "":
 		reason = "enrollment_secret_absent"
 	case s.enrollmentSecret != "" && shown != "" && !secretsEqual(shown, s.enrollmentSecret):
-		reason = "enrollment_secret"
+		reason, msg = "enrollment_secret", "invalid enrollment secret"
 	}
 	if reason == "" {
 		return false
@@ -123,7 +123,7 @@ func (s *Server) enrollmentRefused(w http.ResponseWriter, r *http.Request, agent
 			"source": source,
 		},
 	})
-	writeError(w, "UNAUTHORIZED", "enrollment secret required", http.StatusUnauthorized)
+	writeError(w, "UNAUTHORIZED", msg, http.StatusUnauthorized)
 	return true
 }
 

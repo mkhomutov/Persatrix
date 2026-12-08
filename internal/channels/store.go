@@ -143,9 +143,10 @@ type ChannelStore interface {
 	// stored on the row is [PrincipalFromContext] of `ctx`, coerced to
 	// [DefaultPrincipalID] when empty — NOT `msg.PrincipalID`, which is
 	// discarded. This is a contract, not an implementation detail of the
-	// SQLite store: the publish seam is `policyPublic` by design, so an
-	// implementation that honoured the caller's field would hand an
-	// unauthenticated caller the ability to name a tenant, and B2 seeds a
+	// SQLite store: the publish seam takes no account under
+	// `auth.mode: disabled`, and an agent's token proves no tenant, so an
+	// implementation that honoured the caller's field would hand such a
+	// caller the ability to name a tenant, and B2 seeds a
 	// strict-equality `principal_scope` from this column. `msg.PrincipalID`
 	// on the way IN is meaningless; on the way OUT of the read methods it is
 	// the stored value. `SessionID` is the deliberate contrast — an operator

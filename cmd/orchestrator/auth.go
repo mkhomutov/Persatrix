@@ -91,7 +91,7 @@ func initAuth(cfgDir, accountsPath, httpBind, extraHosts string, logger *zap.Log
 	if err != nil {
 		return nil, nil, err
 	}
-	warnAuthPosture(logger, authCfg, httpBind, strings.TrimSpace(os.Getenv(enrollmentSecretEnvVar)) != "")
+	warnAuthPosture(logger, authCfg, httpBind, readEnrollmentSecret() != "")
 	if logger != nil {
 		logger.Info("auth: the REST API and the web console answer to these host names only, and a request under any other is refused "+
 			"(auth.allowed_hosts in config/security.yaml, plus "+extraAllowedHostsFlag+")",

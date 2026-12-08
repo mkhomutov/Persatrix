@@ -100,15 +100,17 @@ overturns.
   no agent.
 - **A proven agent where its token opens nothing (new default)** gets `403`
   and an `authz.denied` line with its ID and the reason `agent_not_admitted`,
-  as an account below a route's role does. No per-source limit counts these
-  lines, as none counts an account's: only a caller that already holds a
-  credential can write one.
+  as an account below a route's role does. One agent gets 120 of them a
+  minute, then `429` and no line (review F-1). An account's refusals are
+  still not counted.
 - **Registration.** The gate lets every caller reach the handler, which
   checks the secret after the per-source registration limit, so that limit
   bounds guesses. Under `enabled` the handler admits the right secret or an
   operator's session, and refuses everything else with `401` and an
   `agent.token_invalid` line whose reason is `enrollment_secret`,
-  `enrollment_secret_absent` or `enrollment_secret_unset`. With no secret set
+  `enrollment_secret_absent` or `enrollment_secret_unset`. The answer says
+  "invalid enrollment secret" for a wrong one and "enrollment secret
+  required" otherwise. With no secret set
   only an operator registers an agent, which is what G-6's "or an operator
   session" allows; every enrollment by secret is refused. A signed-in user
   who shows the secret is admitted, since the secret is what an agent holds.
@@ -116,7 +118,8 @@ overturns.
   `enabled` with `SECURITY_ENROLLMENT_SECRET` unset the orchestrator WARNs
   and names the setting, on any bind. It is a WARN and not an error because
   a deployment that runs no agents needs no secret: that is how ISSUE-0117
-  is closed, with no `auth.agent_ingress` setting.
+  is closed, with no `auth.agent_ingress` setting. A secret shorter than 32
+  characters is WARNed about too, in either mode (review F-7, new default).
 - **PR 6's F-10.** `docker-compose.yaml` passes the secret to the
   orchestrator and its six agents, and `docker-compose.multivendor.yaml` to
   the one agent it adds. The other compose files add no service, and compose
@@ -153,3 +156,22 @@ overturns.
   guide's walkthrough are PR 11's; this PR adds the guide
   [how agents prove who they are](../guides/agent-credentials.md), split out
   of the auth guide, which the new section took past its 3 000 words.
+
+**Review findings** (PR 9): F-1 to F-11 are an independent review's. It
+found no High and no Medium one, tried path, method and credential tricks
+against the gate through the real handler, and ran 13 mutants, of which the
+PR's tests caught 11. Those it proved by a run are marked.
+
+| Finding | Severity | Description | Disposition |
+|---------|----------|-------------|-------------|
+| F-1 | Low | An agent with a good token got `403` and a flushed `authz.denied` line for every call to a route its token does not open, with no limit: the gate runs before the rate limiter. Proved: 1 000 calls wrote 1 000 lines | Fixed in-PR: 120 a minute for one agent, then `429` and no line; `TestAgentRoutes_AnAgentsRefusalsAreLimited` |
+| F-2 | Low | The account's `authz.denied` line, in the function this PR edits, still copied the request's path and method whole. Proved: a 20 000-character path wrote a 20 008-character field | Fixed in-PR: both cut to 256 bytes |
+| F-3 | Low | No test covered the cut on the agent's line: the mutant that removed it passed | Fixed in-PR: `TestAuthzDenied_BoundsThePathAndMethod`, for an agent and an account |
+| F-4 | Low | The startup WARN was tested only by calling it with a boolean, so a start-up that never passed "unset" passed every test, and the secret was read from the environment in two places | Fixed in-PR: one reader, and a test that runs the start-up path with the secret unset, blank and set |
+| F-5 | Low | Two things the note says of the agent's log line were untested: that it is logged again once a token was held and lost, and not while shutting down | Fixed in-PR: a test for each; both mutants are now caught |
+| F-6 | Low | Present-tense text elsewhere still called these routes public or said the fleet gets `401` on its roster: both specs, the channels guide, six code comments, and MT-AUTH-001's scope | Fixed in-PR: each says what holds in each mode. MT-AUTH-001 now says its Leg 2 no longer passes as written; its rewrite → deferred to PR 11 (noted there) |
+| F-7 | Low | The secret is now all that stands before registration, any length was accepted, and guesses are limited per address only. Proved: 120 guesses a minute from one address, then `429` | Fixed in-PR: the guide says how to make one, and startup WARNs about one under 32 characters. The limit per address stays: Noted |
+| F-8 | Info | The guide said an agent token gets `403` on every other route, and a public one answers it | Fixed in-PR |
+| F-9 | Info | A wrong secret was answered "enrollment secret required", in both modes, which reads as if none was sent | Fixed in-PR: the two answers read apart again |
+| F-10 | Info | An older race test waited for ever, where it should fail, once a registration can be refused before the registry | Fixed in-PR: both its waits are bounded |
+| F-11 | Info | The ROADMAP's latest-changes note was added to and not shortened; RFC 0009 had no dated note for this PR; the manual-test preflight does not check that the secret is set; this plan has 233 words left | Fixed in-PR: the ROADMAP note and the RFC's. The preflight → deferred to PR 11 (noted there). The word count: Noted |

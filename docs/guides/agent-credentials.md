@@ -26,13 +26,20 @@ A caller with no credential gets `401` on all of them.
 | `GET /api/v1/agents` | any agent token, or any signed-in account |
 | `POST /api/v1/personas/{participant_id}/recall` | the token of the persona the path names, or an operator |
 
-An agent token opens no other route: a token on any of them gets `403`.
+An agent token opens no other route that needs a credential: a token on
+any of them gets `403`, and after 120 such refusals in a minute `429`.
 
 ## Give the fleet the enrollment secret
 
 Set `SECURITY_ENROLLMENT_SECRET` to the same value for the orchestrator and
 for every agent; the compose files pass it through from your environment or
 `.env`. An agent shows it when it registers and is answered with its token.
+
+Make it long and random, for example with `openssl rand -hex 32`. Guesses
+are limited to 120 a minute from one address, which does not hold against a
+caller with many addresses, so the secret's length is what protects it. The
+orchestrator WARNs at startup about one shorter than 32 characters.
+
 Without it:
 
 - With the secret unset on the orchestrator, every agent's registration is

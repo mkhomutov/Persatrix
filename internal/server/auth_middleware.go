@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/mkhomutov/persatrix/internal/accounts"
@@ -196,7 +197,9 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 // agent a good token proves is a known identity: it passes where the
 // route's row admits it (auth_policy.go) and gets the 403 anywhere else.
 // A request shows a token or an account credential, never both
-// (agent_token_check.go), so the two branches never meet.
+// (agent_token_check.go), so the two branches never meet. An agent's
+// refusals are limited as a source's refused tokens are; an account's are
+// not, as before.
 func (s *Server) enforcePolicy(w http.ResponseWriter, r *http.Request, ident authIdentity) bool {
 	entry := policyEntryFor(r)
 	required := entry.policy
@@ -206,6 +209,13 @@ func (s *Server) enforcePolicy(w http.ResponseWriter, r *http.Request, ident aut
 	case ident.AgentID != "":
 		if entry.admitsAgent(r, ident.AgentID) {
 			return true
+		}
+		// The gate runs before the rate limiter, so nothing else counts
+		// these, and each line is flushed at once (PR 9 review F-1).
+		if !s.tokenRefusalsPerSource.Allow(r.Context(), agentRefusalsPrefix+ident.AgentID) {
+			w.Header().Set("Retry-After", strconv.Itoa(tokenRefusalsPerSourceWindowSeconds))
+			writeError(w, "RATE_LIMITED", "too many refused calls from this agent", http.StatusTooManyRequests)
+			return false
 		}
 		s.emitAudit(r.Context(), security.AuditEvent{
 			EventType: security.AuditAuthzDenied,
@@ -230,9 +240,9 @@ func (s *Server) enforcePolicy(w http.ResponseWriter, r *http.Request, ident aut
 	s.emitAudit(r.Context(), security.AuditEvent{
 		EventType: security.AuditAuthzDenied,
 		Action:    "authorize",
-		Resource:  r.URL.Path,
+		Resource:  auditBounded(r.URL.Path),
 		Detail: map[string]any{
-			"method":   r.Method,
+			"method":   auditBounded(r.Method),
 			"username": ident.Username,
 			"role":     ident.Role,
 			"required": string(required),

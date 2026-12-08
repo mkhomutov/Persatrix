@@ -36,9 +36,10 @@ The directory half returns ``None``, not ``[]``, and the distinction is
 load-bearing: the runtime maps ``None`` to ``DirectoryStatus.MISSED``
 (no roster section) and a list — ``[]`` included — to ``RESOLVED``,
 which renders the section with bare ids. ``None`` is therefore what
-reproduces the fleet's posture under auth today ([ISSUE-0140] — the
-authenticated ``/api/v1/agents`` half ``401``s, and the HTTP fetcher
-returns ``None``): a group turn in an eval renders no roster section and
+reproduces a fleet whose directory fetch fails, as every fleet's did
+under auth before RFC 0009's agent tokens ([ISSUE-0140] — the
+``/api/v1/agents`` half ``401``ed, and the HTTP fetcher returned
+``None``): a group turn in an eval renders no roster section and
 the audience check still resolves, which is the composition PR A1 split
 the fetcher to make possible. Returning ``[]`` would model the opposite
 branch and, worse for the audience seed, name every member of the room

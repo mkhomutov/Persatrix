@@ -18,7 +18,7 @@
 **Out of Scope** — explicitly deferred, **not asserted** here:
 
 - **Account administration, password change, lockout** — RFC 0039 Phase 3 (v0.4.0). Only the bootstrap operator account exists in this MT.
-- **Agent-ingress authorization** — the RFC 0009 agent-token track; this MT *confirms* the carve-out is open (Leg 2), it does not exercise closing it ([ISSUE-0117](../issues/ISSUE-0117-agent-ingress-close-knob.md)).
+- **Agent-ingress authorization** — the RFC 0009 agent-token track; this MT *confirms* the carve-out is open (Leg 2), it does not exercise closing it ([ISSUE-0117](../issues/ISSUE-0117-agent-ingress-close-knob.md)). That carve-out is closed since [#1174](https://github.com/mkhomutov/Persatrix/pull/1174), so Leg 2's open-ingress checks no longer pass as written, and a fleet under `enabled` needs `SECURITY_ENROLLMENT_SECRET`; v1.1 of this MT, PR 11 of the [RFC 0009 Phases 3–4 plan](../rfcs/0009-phases-3-4-pr-plan.md#pr-11--featurev040-rfc0009-auth-mt), replaces them.
 - **Load/exhaustion behaviour of the login throttle** — the limiter caps are pinned in `internal/server/auth_handlers_test.go`; Leg 2 trips it once, qualitatively.
 
 ---
