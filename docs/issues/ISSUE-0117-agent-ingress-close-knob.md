@@ -5,7 +5,7 @@ status: resolved
 severity: low
 area: server
 created: 2026-07-30
-closed: 2026-12-08
+closed: 2026-12-09
 closed_pr: 1174
 refs:
   - internal/server/agent_route_policy_test.go
@@ -81,7 +81,7 @@ follow-up amendment to RFC 0039 if 0009 Phase 4 stays parked.
 > The `auth.agent_ingress` knob above, the interim hardening until Phase 4, is
 > not built.
 
-> 2026-12-08 — resolved by [#1174](https://github.com/mkhomutov/Persatrix/pull/1174), without the `auth.agent_ingress` setting.
+> 2026-12-09 — resolved by [#1174](https://github.com/mkhomutov/Persatrix/pull/1174), without the `auth.agent_ingress` setting.
 > Under `auth.mode: enabled` the seven routes named above, the agent list and
 > persona recall no longer answer a caller with no credential: each takes an
 > agent token or an account, and a registration takes the fleet enrollment
