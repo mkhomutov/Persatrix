@@ -20,8 +20,8 @@ import (
 // unknown id. 409 is reserved for a future "channel pinned by config"
 // guard if §B coexistence rules grow one (RFC 0011 §C endpoint table).
 //
-// Unauthenticated in v0.3.0 per the channels REST surface trust
-// boundary (PR #245 startup-WARN); token auth lands in RFC 0009 Phase 4.
+// An operator route under `auth.mode: enabled` (auth_policy.go); under
+// `disabled` it asks for no credential, like the rest of the REST surface.
 func (s *Server) handleDeleteChannel(w http.ResponseWriter, r *http.Request) {
 	if s.channelStore == nil {
 		writeError(w, "UNAVAILABLE", "channel store not configured", http.StatusServiceUnavailable)

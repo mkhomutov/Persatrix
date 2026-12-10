@@ -23,8 +23,9 @@ import (
 )
 
 // RFC 0039 PR 5 (Phase 2) — the §E 401/403 enforcement matrix, the
-// per-route policy assignment (design-review OQ #6), the agent-ingress
-// carve-out (§Non-Goals), the §F verified claim, and `authz.denied`.
+// per-route policy assignment (design-review OQ #6), the §F verified
+// claim, and `authz.denied`. What the routes agents call admit is in
+// agent_route_policy_test.go.
 
 // enforcedHarness bundles what Phase 2 tests reach for: the server plus
 // the seams the §F claim tests drive (registry to register the agent,
@@ -39,7 +40,9 @@ type enforcedHarness struct {
 
 // newEnforcedServer builds a Server with BOTH the auth subsystem
 // (enabled unless cfg overrides) and the channels subsystem wired, plus
-// two accounts: alice (operator) and bob (plain user).
+// two accounts: alice (operator) and bob (plain user). The fleet
+// enrollment secret is set, as an agent's registration under enabled
+// needs; an option may set another, or none.
 func newEnforcedServer(t *testing.T, cfg *AuthConfig, opts ...ServerOption) enforcedHarness {
 	t.Helper()
 	if cfg == nil {
@@ -79,6 +82,7 @@ func newEnforcedServer(t *testing.T, cfg *AuthConfig, opts ...ServerOption) enfo
 	srvOpts := append([]ServerOption{
 		WithAuth(store, accounts.NewPasswordAuthenticator(store, authTestParams), cfg),
 		WithChannels(chStore, router),
+		WithEnrollmentSecret(testEnrollmentSecret),
 	}, opts...)
 	srv, err := New("127.0.0.1:0", t.TempDir(), state.NewInMemoryStore(logger),
 		reg, planner.NewYAMLPlanner(logger), logger,
@@ -166,37 +170,6 @@ func TestEnforcementMatrix(t *testing.T) {
 			assert.NotEqual(t, http.StatusForbidden, asOp)
 		})
 	}
-}
-
-func TestAgentIngressStaysOpenUnderEnabled(t *testing.T) {
-	// §Non-Goals: agent-attributable REST ingress (self-registration,
-	// self-deregistration, and the RFC 0011 channel HTTP seams the
-	// persona fleet publishes/fetches through) follows the RFC 0009
-	// track, NOT this RFC — gating it would break every deployed agent
-	// the moment auth.mode flips to enabled. These stay anonymous-
-	// reachable, defended by the RFC 0009 limiter/quarantine.
-	h5 := newEnforcedServer(t, nil)
-	srv := h5.srv
-	h := srv.Handler()
-
-	for _, tc := range []struct{ method, path string }{
-		{http.MethodPost, "/api/v1/agents/register"},
-		{http.MethodDelete, "/api/v1/agents/some-agent"},
-		{http.MethodGet, "/api/v1/channels"},
-		{http.MethodGet, "/api/v1/channels/group:x"},
-		{http.MethodGet, "/api/v1/channels/group:x/messages"},
-		{http.MethodPost, "/api/v1/channels/group:x/messages"},
-	} {
-		rec := request(h, tc.method, tc.path, "")
-		assert.NotEqual(t, http.StatusUnauthorized, rec.Code, "%s %s must stay agent-reachable", tc.method, tc.path)
-		assert.NotEqual(t, http.StatusForbidden, rec.Code, "%s %s must stay agent-reachable", tc.method, tc.path)
-	}
-	// Convene (the standing-timer agent callback) is also carve-out
-	// public, but its handler answers its own 403 when the deployment's
-	// config_edit_enabled toggle is off — assert only that the AUTH gate
-	// (401) never fires.
-	rec := request(h, http.MethodPost, "/api/v1/channels/group:x/convene", "")
-	assert.NotEqual(t, http.StatusUnauthorized, rec.Code, "convene must stay agent-reachable")
 }
 
 func TestDisabledModeEnforcesNothing(t *testing.T) {

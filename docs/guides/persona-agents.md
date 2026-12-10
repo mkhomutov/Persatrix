@@ -902,8 +902,8 @@ and what has happened to each since:
 > network shared with untrusted callers. `auth.mode: enabled` (RFC 0039,
 > v0.3.12) makes people log in, and the chat endpoint then uses the
 > logged-in account instead of `--user`. That alone does not make
-> exposure safe: the routes agents use
-> [stay open](auth.md#what-stays-open-under-enabled--the-agent-ingress),
+> exposure safe: the fleet needs
+> [its enrollment secret](agent-credentials.md#give-the-fleet-the-enrollment-secret),
 > and beyond localhost you need
 > [HTTPS](auth.md#https-is-required-beyond-localhost). See the
 > [auth guide](auth.md#the-switch-authmode).

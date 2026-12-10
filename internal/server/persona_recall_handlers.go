@@ -44,15 +44,15 @@ import (
 // structured narrowing parameters and is audited — semantically a command, not a
 // cacheable fetch.
 //
-// Auth posture (OQ #1): this adds NO bespoke auth. It matches the surrounding
-// (currently unauthenticated, single-tenant) channel REST surface and inherits
-// RFC 0009's identity/auth model when that lands; it MUST NOT ship more
-// permissively than its neighbours. Until then every executed call is audited
-// (see [Server.emitRecallAudit]) — but note the audited actor is the
-// self-asserted PATH participant, not an authenticated identity: with no auth a
-// caller can recall as any participant, and the trail then attributes the read to
-// the claimed id, not the true caller. So the audit makes a recall observable as
-// an EVENT, but cannot yet ATTRIBUTE it; real attribution arrives with RFC 0009.
+// Auth posture (OQ #1): this adds NO bespoke auth. Under `auth.mode: enabled`
+// the route's row in auth_policy.go admits the token of the persona the path
+// names, so a persona recalls as itself only, or an operator (RFC 0009 Phases
+// 3–4 plan PR 9). Under `disabled` it is as open as the channel REST surface
+// around it. Every executed call is audited (see [Server.emitRecallAudit]) —
+// but note the audited actor is the PATH participant. Under `enabled` that is
+// the calling persona, unless an operator made the call; under `disabled` it
+// is self-asserted, a caller can recall as any participant, and the trail then
+// attributes the read to the claimed id, not the true caller.
 // Verbatim cross-channel recall is a sensitive read; it leaves a trail.
 func (s *Server) handleRecallMessages(w http.ResponseWriter, r *http.Request) {
 	if s.channelStore == nil {

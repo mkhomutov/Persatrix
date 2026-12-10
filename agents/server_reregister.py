@@ -142,6 +142,9 @@ class AgentTokenKeeper:
         self._answered = True
         self._revoked = False
         self._closed = False
+        # True once a 401 to a call that showed no token has been logged, until
+        # a registration answers with a token.
+        self._told_no_token = False
 
     async def keep_from(self, answer: aiohttp.ClientResponse) -> None:
         """Take what a registration's answer says about the token.
@@ -156,6 +159,7 @@ class AgentTokenKeeper:
             token = body.get("agent_token") if isinstance(body, dict) else None
             self.token = token if isinstance(token, str) else ""
             if self.token:
+                self._told_no_token = False
                 logger.info(
                     "Agent token kept; it expires at %s", body.get("agent_token_expires_at"),
                 )
@@ -209,6 +213,27 @@ class AgentTokenKeeper:
                 self._stop_registering()
             await self.register()
         return self.token if self.token != used else ""
+
+    def refused_holding_no_token(self) -> None:
+        """Say, once, why the orchestrator answers this agent's calls with 401.
+
+        An agent whose registration was refused, or never answered, holds no
+        token. Under ``auth.mode: enabled`` each of its calls is then refused,
+        and the 401 does not say why (RFC 0009 Phases 3–4 plan, PR 7's F-18).
+        It registers again only when its connection to the orchestrator is
+        restored or its process restarts, so the line names what to check.
+        """
+        if self._told_no_token or self._closed:
+            return
+        self._told_no_token = True
+        logger.warning(
+            "The orchestrator refused a call with 401 and this agent holds no agent "
+            "token: its registration was refused or never answered. Under "
+            "auth.mode: enabled every call it makes is refused until it registers, "
+            "which it tries again when its connection to the orchestrator is "
+            "restored or its process restarts. Check that SECURITY_ENROLLMENT_SECRET "
+            "is set to the same value for the orchestrator and for this agent",
+        )
 
     def _stop_registering(self) -> None:
         if self._closed or self._revoked:

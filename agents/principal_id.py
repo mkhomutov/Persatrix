@@ -248,9 +248,10 @@ def seed_principal_metadata(
     branches on exactly this to decide whether a replayed span may derive.
 
     This is a WRITE-side attribution only.  The seeded value is evidence
-    of the same grade as the publish that produced it — the publish
-    ingress is ``policyPublic``, so a spoofed ``sender_id`` inside a live
-    dispatch's TTL can steer the ISSUE-0124 re-stamp — and it must never
+    of the same grade as the publish that produced it — under
+    ``auth.mode: disabled`` the publish ingress checks no sender, so a
+    spoofed ``sender_id`` inside a live dispatch's TTL can steer the
+    ISSUE-0124 re-stamp — and it must never
     become a READ selector: the replay handler performs no recall (the
     ``replay_mode`` short-circuit returns before the gate and the LLM),
     so this binds nothing but where the derived rows land.

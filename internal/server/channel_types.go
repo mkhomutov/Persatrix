@@ -174,29 +174,26 @@ type memberResponse struct {
 //
 // The write side is closed to a DIRECT claim (no caller can name a tenant;
 // the indirect sender-spoof path the R-2 re-stamp leaves open is stated on
-// ISSUE-0130). The READ side is deliberately open, and that is a real
-// disclosure rather than a non-event. `GET /api/v1/channels/{id}/messages`
-// (with its `?as_participant=` variant) and the `POST` publish response this
-// DTO is echoed on are BOTH `policyPublic` (auth_policy.go) — they must be,
-// because the persona fleet holds no accounts and catch-up replay is the
-// consumer this column exists for. So every value here is readable by any
-// caller that can reach the ingress, with no credential — and the publish
-// echo is the sharper of the two, since it answers "who caused this?" in the
-// caller's own 201 without paging history at all. The thread GET carries the
-// field as well, but that route is `policyAuthenticated`, so it is not part
-// of the anonymous surface.
+// ISSUE-0130). The READ side is open to every agent and every signed-in
+// account, and that is a real disclosure rather than a non-event.
+// `GET /api/v1/channels/{id}/messages` (with its `?as_participant=` variant)
+// and the `POST` publish response this DTO is echoed on both admit any agent
+// token beside any account (auth_policy.go) — they must admit agents, because
+// catch-up replay is the consumer this column exists for. Under
+// `auth.mode: disabled` they take no credential at all. The publish echo is
+// the sharper of the two, since it answers "who caused this?" in the caller's
+// own 201 without paging history at all. The thread GET carries the field as
+// well, and admits accounts only.
 //
 // What that newly discloses is NOT the message content (already public on the
 // same route) but the CAUSAL LINK: since the ISSUE-0124 R-2 re-stamp, an
 // agent-sender row carries the §F participant id of the human whose turn
-// provoked it, so an unauthenticated reader can attribute each persona
-// utterance in each room to a named person. Before v12 that link existed only
-// in orchestrator memory. Two mitigations, neither of which is a code gate:
-// the ingress is the same surface `cmd/orchestrator/auth.go` already WARNs
-// "stays UNGATED" and that operators are told to network-restrict to the agent
-// fleet, and RFC 0009 agent tokens are what would let these routes stop being
-// public at all. Withholding the field from unauthenticated callers was
-// considered and rejected — it would blind the one consumer the column has.
+// provoked it, so such a reader can attribute each persona utterance in each
+// room to a named person. Before v12 that link existed only in orchestrator
+// memory. Until RFC 0009's agent tokens (Phases 3–4 plan PR 9) these routes
+// were public under `enabled` too, and any caller could read it. Withholding
+// the field from callers with no account was considered and rejected — it
+// would blind the one consumer the column has.
 //
 // # The degraded publish echo
 //

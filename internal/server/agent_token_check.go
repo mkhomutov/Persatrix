@@ -51,6 +51,15 @@ const (
 	tokenRefusalsPerSourceMaxTracked    = 1000
 )
 
+// How many calls one agent may have refused by the gate in a window, for
+// showing a good token where it opens nothing ([Server.enforcePolicy]). They
+// are counted in the limiter above, under the agent's ID with this prefix,
+// which no address starts with.
+const (
+	agentRefusalsCalls  = tokenRefusalsPerSourceCalls
+	agentRefusalsPrefix = "agent:"
+)
+
 // auditFieldMax bounds a request's path and method on an audit line that a
 // caller with no credential can cause: the per-source limits count lines,
 // not bytes (PR 8 review F-3).

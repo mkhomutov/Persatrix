@@ -217,13 +217,12 @@ load-bearing caveats, expanded in the [auth guide](auth.md):
 - **HTTPS is required beyond localhost** — over plain HTTP on a non-loopback
   origin the browser silently drops the `Secure` cookie and login *loops with
   no error*.
-- **The agent ingress stays open** (agents hold no accounts — RFC 0009 track):
-  anonymous channel list/read/publish stays possible on a routable bind,
-  WARN'd at startup — including reads of
+- **Channel routes need a login or an agent token**: a caller with neither
+  lists, reads and posts nothing. Any signed-in account still reads every
+  channel, including
   [RFC 0037](../rfcs/0037-memory-confidentiality-channel-classification.md)-classified
-  channels. Containment + the
-  [ISSUE-0117](../issues/ISSUE-0117-agent-ingress-close-knob.md) close knob:
-  [auth guide](auth.md#what-stays-open-under-enabled--the-agent-ingress).
+  ones:
+  [how agents prove who they are](agent-credentials.md).
 
 **Under the shipped default (`auth.mode: disabled`) the entire REST surface is
 unauthenticated**, and the console makes it *more discoverable and usable from

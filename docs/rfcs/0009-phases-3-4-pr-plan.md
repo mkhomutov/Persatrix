@@ -150,7 +150,7 @@ the points it implements.
 | 6 | A4 | Registration returns a token and accepts the enrollment secret | `feature/v040-rfc0009-enrollment` (head branch `claude/magical-gates-p9ku7g`, assigned by the session that opened it) | ✅ | [#1076](https://github.com/mkhomutov/Persatrix/pull/1076) | 2026-11-01 |
 | 7 | A4 | Agents send the secret, keep their token and refresh it | `feature/v040-rfc0009-agent-token-client` | ✅ | [#1079](https://github.com/mkhomutov/Persatrix/pull/1079) | 2026-11-03 |
 | 8 | A4 | Token check on REST; every publish bound to its caller | `feature/v040-rfc0009-token-middleware` | ✅ | [#1085](https://github.com/mkhomutov/Persatrix/pull/1085) | 2026-11-04 |
-| 9 | A4 | The agent routes' policies under `enabled` | `feature/v040-rfc0009-agent-route-policy` | ⬜ | — | — |
+| 9 | A4 | The agent routes' policies under `enabled` | `feature/v040-rfc0009-agent-route-policy` | 🔀 | [#1174](https://github.com/mkhomutov/Persatrix/pull/1174) | — |
 | 10 | A4 | Token check on the wallet's gRPC calls | `feature/v040-rfc0009-grpc-token` | ⬜ | — | — |
 | 11 | A4 | MT-AUTH-001 v1.1; the auth guide's agent section | `feature/v040-rfc0009-auth-mt` | ⬜ | — | — |
 | 12 | A4 | Pending-approval queue: open, list, approve, deny | `feature/v040-rfc0009-approval-queue` | ⬜ | — | — |
@@ -526,6 +526,9 @@ harm starts there. F-6 — this PR refuses to register an ID that an
 account's participant holds. F-11 — once the ingress is gated, those two
 comments stop calling the sender unchecked.
 
+PR 9's implementation note is in
+[the plan's notes on merged PRs, part 2](0009-phases-3-4-notes-2-pr-plan.md#pr-9--featurev040-rfc0009-agent-route-policy).
+
 ### PR 10 — `feature/v040-rfc0009-grpc-token`
 
 **Scope**: `internal/security/middleware.go`'s gRPC interceptor and
@@ -547,6 +550,12 @@ deregisters, which revokes the token, before the agent's last wallet calls:
 and each takes a lease. This PR moves the deregistration or exempts them.
 
 ### PR 11 — `feature/v040-rfc0009-auth-mt`
+
+**From PR 9 review**: F-6 — MT-AUTH-001's Leg 2 confirms an open agent
+ingress, which PR 9 closed; v1.1 replaces it. F-11 —
+`scripts/manual_tests/mt_group_tenant_preflight.py` checks `auth.mode` and
+not that the enrollment secret is set, so an `enabled` arc starts with a
+fleet that cannot register; this PR adds the check.
 
 **Scope**: `docs/manual-tests/MT-AUTH-001.md` to v1.1 — its carve-out
 probes now expect a credential, and it gains a forged-id probe for an agent

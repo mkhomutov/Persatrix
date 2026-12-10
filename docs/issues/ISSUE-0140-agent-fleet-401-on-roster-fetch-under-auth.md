@@ -1,11 +1,15 @@
 ---
 id: ISSUE-0140
-summary: "Under auth.mode: enabled the whole persona fleet gets HTTP 401 on the channel roster fetch, because GET /api/v1/agents is policyAuthenticated and agents hold no accounts — the personas degrade to an empty roster, which silently weakens --mention-all resolution and the RFC 0030 Tier B member-count gating"
-status: open
+summary: "Under auth.mode: enabled the whole persona fleet gets HTTP 401 on the channel roster fetch, because GET /api/v1/agents is policyAuthenticated and agents hold no accounts — the personas degrade to an empty roster, which silently weakens --mention-all resolution and the RFC 0030 Tier B member-count gating Fixed: under `enabled` the agent list admits an agent token, and recall the token of the persona the path names."
+status: resolved
 severity: medium
 area: channels
 created: 2026-09-06
+closed: 2026-12-10
+closed_pr: 1174
 refs:
+  - internal/server/agent_route_policy_test.go
+  - docs/guides/agent-credentials.md
   - docs/manual-tests/v0.3.15-execution-report.md
   - docs/rfcs/0039-user-accounts-authentication.md
   - docs/rfcs/0030-amendment-relevance-gated-response.md
@@ -115,3 +119,13 @@ attribution axes — and is carried as a Known Gap on the
 > persona the path names, which is the persona's own memory (the tool sends
 > its own agent ID), and accounts still need the operator role. Shapes 1 and
 > 2 are not taken.
+
+> 2026-12-10 — resolved by [#1174](https://github.com/mkhomutov/Persatrix/pull/1174), by shape 3. Under `auth.mode: enabled`
+> `GET /api/v1/agents` admits an agent token beside a signed-in account, so
+> the fleet fetches its roster, and `POST /api/v1/personas/{id}/recall`
+> admits the token of the persona the path names beside an operator, so a
+> persona recalls its own channel history and not another's. The regression
+> test is `TestAgentRoutes_AdmitTheCallersTheTableNames`. The fleet needs the
+> enrollment secret to get its tokens
+> ([guide](../guides/agent-credentials.md#give-the-fleet-the-enrollment-secret));
+> the fix was not run against a live fleet, which is the plan's PR 11.

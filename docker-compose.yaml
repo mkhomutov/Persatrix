@@ -132,6 +132,11 @@ services:
       # wiring PR merges, and avoids a permission-denied error when audit.jsonl
       # would otherwise be created relative to / by a non-root appuser.
       - OBSERVABILITY_AUDIT_PATH=/var/lib/persatrix/audit.jsonl
+      # The fleet enrollment secret (RFC 0009): under auth.mode: enabled an
+      # agent's registration must show it, so the orchestrator and every
+      # agent below are given the same value from the environment or .env.
+      # Unset, the default, changes nothing under auth.mode: disabled.
+      - SECURITY_ENROLLMENT_SECRET=${SECURITY_ENROLLMENT_SECRET:-}
     depends_on:
       - otel-collector
     healthcheck:
@@ -161,6 +166,7 @@ services:
       # be set; local providers (ollama / mock) need none.
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - SECURITY_ENROLLMENT_SECRET=${SECURITY_ENROLLMENT_SECRET:-}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
     # NOTE(review-PR188, N3): wait for orchestrator /healthz (healthcheck at
     # line ~54) to pass before starting. Without `service_healthy`, a cold
@@ -193,6 +199,7 @@ services:
       # be set; local providers (ollama / mock) need none.
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - SECURITY_ENROLLMENT_SECRET=${SECURITY_ENROLLMENT_SECRET:-}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
     # See agent-planner depends_on comment for rationale (PR188 N3).
     depends_on:
@@ -220,6 +227,7 @@ services:
       # be set; local providers (ollama / mock) need none.
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - SECURITY_ENROLLMENT_SECRET=${SECURITY_ENROLLMENT_SECRET:-}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
     # See agent-planner depends_on comment for rationale (PR188 N3).
     depends_on:
@@ -279,6 +287,7 @@ services:
       # be set; local providers (ollama / mock) need none.
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - SECURITY_ENROLLMENT_SECRET=${SECURITY_ENROLLMENT_SECRET:-}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
     # See agent-planner depends_on comment for rationale (PR188 N3).
     depends_on:
@@ -312,6 +321,7 @@ services:
       # be set; local providers (ollama / mock) need none.
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - SECURITY_ENROLLMENT_SECRET=${SECURITY_ENROLLMENT_SECRET:-}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
     depends_on:
       orchestrator:
@@ -340,6 +350,7 @@ services:
       # be set; local providers (ollama / mock) need none.
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - SECURITY_ENROLLMENT_SECRET=${SECURITY_ENROLLMENT_SECRET:-}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
     depends_on:
       orchestrator:

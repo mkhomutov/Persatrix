@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -198,7 +199,7 @@ func TestBindIsLoopback(t *testing.T) {
 func TestWarnAuthPosture(t *testing.T) {
 	warns := func(cfg *server.AuthConfig, bind string) []string {
 		core, logs := observer.New(zap.WarnLevel)
-		warnAuthPosture(zap.New(core), cfg, bind)
+		warnAuthPosture(zap.New(core), cfg, bind, true)
 		var msgs []string
 		for _, e := range logs.All() {
 			msgs = append(msgs, e.Message)
@@ -212,8 +213,8 @@ func TestWarnAuthPosture(t *testing.T) {
 
 	enabled := server.DefaultAuthConfig()
 	enabled.Mode = server.AuthModeEnabled
-	assert.Len(t, warns(enabled, "0.0.0.0"), 2,
-		"enabled + non-loopback WARNs twice: §B3 no trusted_proxies + the PR 5 agent-ingress residual")
+	assert.Len(t, warns(enabled, "0.0.0.0"), 1,
+		"enabled + non-loopback WARNs once: §B3 no trusted_proxies")
 	assert.Empty(t, warns(enabled, "127.0.0.1"), "loopback + enabled needs no WARN")
 
 	proxied := server.DefaultAuthConfig()
@@ -221,7 +222,53 @@ func TestWarnAuthPosture(t *testing.T) {
 	_, cidr, err := net.ParseCIDR("10.0.0.0/8")
 	require.NoError(t, err)
 	proxied.TrustedProxies = []*net.IPNet{cidr}
-	got := warns(proxied, "0.0.0.0")
-	require.Len(t, got, 1, "with trusted_proxies configured only the agent-ingress residual WARNs")
-	assert.Contains(t, got[0], "agent-attributable")
+	assert.Empty(t, warns(proxied, "0.0.0.0"),
+		"the agent routes take a token since RFC 0009's Phases 3–4 plan PR 9: no open-ingress WARN is left")
+}
+
+func TestWarnAuthPosture_EnabledWithNoEnrollmentSecretNamesTheSetting(t *testing.T) {
+	warns := func(mode string, secretSet bool) []string {
+		core, logs := observer.New(zap.WarnLevel)
+		cfg := server.DefaultAuthConfig()
+		cfg.Mode = mode
+		warnAuthPosture(zap.New(core), cfg, "127.0.0.1", secretSet)
+		var msgs []string
+		for _, e := range logs.All() {
+			msgs = append(msgs, e.Message)
+		}
+		return msgs
+	}
+	got := warns(server.AuthModeEnabled, false)
+	require.Len(t, got, 1, "on any bind: a refused fleet is silent on loopback too")
+	assert.Contains(t, got[0], enrollmentSecretEnvVar)
+	assert.Empty(t, warns(server.AuthModeEnabled, true))
+	assert.Empty(t, warns(server.AuthModeDisabled, false), "under disabled no registration needs it")
+}
+
+// PR 9 review F-4: the WARN is the plan's answer to a deployment that enables
+// auth with no fleet enrollment secret, so the start-up path must reach it
+// with what the environment says.
+func TestInitAuth_EnabledWarnsOnlyWhileTheEnrollmentSecretIsUnset(t *testing.T) {
+	warned := func(t *testing.T) bool {
+		t.Helper()
+		cfgDir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(cfgDir, "security.yaml"),
+			[]byte("auth:\n  mode: enabled\n"), 0o600))
+		core, logs := observer.New(zap.WarnLevel)
+		_, cleanup, err := initAuth(cfgDir, filepath.Join(t.TempDir(), "accounts.db"), "127.0.0.1", "", zap.New(core))
+		require.NoError(t, err)
+		defer cleanup()
+		for _, e := range logs.All() {
+			if strings.Contains(e.Message, enrollmentSecretEnvVar) {
+				return true
+			}
+		}
+		return false
+	}
+	t.Setenv(enrollmentSecretEnvVar, "")
+	assert.True(t, warned(t), "unset")
+	t.Setenv(enrollmentSecretEnvVar, " \n")
+	assert.True(t, warned(t), "only whitespace is no secret")
+	t.Setenv(enrollmentSecretEnvVar, "fleet-s3cret")
+	assert.False(t, warned(t), "set")
 }

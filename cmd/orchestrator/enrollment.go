@@ -40,23 +40,42 @@ func agentIdentityOptions(logger *zap.Logger, auditor security.AuditLogger,
 	return opts
 }
 
+// minEnrollmentSecretLen is the length below which a set secret is warned
+// about at startup. Guesses are limited per address only, so the secret's
+// own length is what holds against a caller with many addresses.
+const minEnrollmentSecretLen = 32
+
+// readEnrollmentSecret is the secret as the environment gives it, trimmed.
+// Both enrollmentSecret and the auth posture's warning (auth.go) read it
+// here, so they cannot disagree about whether one is set.
+func readEnrollmentSecret() string {
+	return strings.TrimSpace(os.Getenv(enrollmentSecretEnvVar))
+}
+
 // enrollmentSecret reads the fleet enrollment secret from the environment,
-// "" when it is unset, and logs which, never the secret. Unset, registration
-// admits any caller, as before: PR 9 of the Phases 3–4 plan refuses every
-// registration under auth.mode: enabled until it is set, and warns then.
+// "" when it is unset, and logs which, never the secret. Under auth.mode:
+// disabled a registration that shows none is admitted, set or not. Under
+// enabled a registration shows it or comes from an operator, so unset, no
+// agent registers itself, and warnAuthPosture (auth.go) says so.
 // Surrounding whitespace is trimmed, as an HTTP header's is on arrival, so a
 // value ending in a line break, as a mounted secret file's often does, still
 // matches what the agents send.
 func enrollmentSecret(logger *zap.Logger) string {
-	secret := strings.TrimSpace(os.Getenv(enrollmentSecretEnvVar))
+	secret := readEnrollmentSecret()
 	if secret == "" {
 		logger.Info("agent enrollment secret not set",
 			zap.String("source", enrollmentSecretEnvVar),
-			zap.String("posture", "registration admits any caller"))
+			zap.String("posture", "under auth.mode: disabled registration admits any caller; under enabled only an operator registers an agent"))
 		return ""
+	}
+	if len(secret) < minEnrollmentSecretLen {
+		logger.Warn("agent enrollment secret is short: under auth.mode: enabled whoever guesses it registers under any agent's ID; use a long random value, such as the output of `openssl rand -hex 32`",
+			zap.String("source", enrollmentSecretEnvVar),
+			zap.Int("length", len(secret)),
+			zap.Int("recommended_minimum", minEnrollmentSecretLen))
 	}
 	logger.Info("agent enrollment secret set",
 		zap.String("source", enrollmentSecretEnvVar),
-		zap.String("posture", "registration refuses a wrong secret and still admits one that shows none"))
+		zap.String("posture", "registration refuses a wrong secret; one that shows none is admitted under auth.mode: disabled and refused under enabled"))
 	return secret
 }

@@ -175,6 +175,12 @@ func (s *Store) GetAccountByUsername(ctx context.Context, username string) (*Acc
 	return s.getWhere(ctx, `username = ?`, FoldUsername(username))
 }
 
+// GetAccountByParticipantID fetches the account whose channel participant
+// ID is participantID: at most one, since the column is unique.
+func (s *Store) GetAccountByParticipantID(ctx context.Context, participantID string) (*Account, error) {
+	return s.getWhere(ctx, `participant_id = ?`, participantID)
+}
+
 // ListAccounts returns every account, oldest first (id tie-break for a
 // stable order at equal second-precision timestamps).
 func (s *Store) ListAccounts(ctx context.Context) ([]Account, error) {

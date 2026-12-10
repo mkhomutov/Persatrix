@@ -122,6 +122,10 @@ def token_middleware(
     orchestrator refuses a call before acting on it, so sending it again cannot
     do its work twice.
 
+    An agent that holds no token shows none, and under ``auth.mode: enabled``
+    the orchestrator answers each of its calls with a plain 401. That call is
+    not sent again: ``tokens`` logs why, once.
+
     aiohttp runs this for every hop of a redirect, so the origin check is what
     keeps the token off a host a redirect names (the plan's G-5).
     """
@@ -132,8 +136,13 @@ def token_middleware(
         request: aiohttp.ClientRequest, handler: aiohttp.ClientHandlerType,
     ) -> aiohttp.ClientResponse:
         used = tokens.token
-        if not used or (request.url.scheme, request.url.host, request.url.port) != orchestrator:
+        if (request.url.scheme, request.url.host, request.url.port) != orchestrator:
             return await handler(request)
+        if not used:
+            response = await handler(request)
+            if response.status == 401:
+                tokens.refused_holding_no_token()
+            return response
         response = await _send_showing(used, request, handler)
         code = await _refused_token_code(response)
         if code is None:

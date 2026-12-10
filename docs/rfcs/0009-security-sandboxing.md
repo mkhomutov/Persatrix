@@ -595,6 +595,8 @@ records open questions 9 and 10 as locked and changes these deliverables:
 
 > 2026-11-04 — PR 4 completes Phase 3. An agent's `resource_limits` block sets a CPU limit on each process of a `shell_exec` command (not on Windows) and a cap on what any tool call hands the model, each off until set. Wall time stays `permissions.shell.max_execution_seconds`. A limit hit writes `tool.resource_limited`, and a command no longer sees any `SECURITY_*` variable (G-14). The [plan's PR 4 note](0009-phases-3-4-pr-plan.md#pr-4--featurev040-rfc0009-resource-limits) has the rest.
 
+> 2026-12-08 — PR 9 gates the routes agents call under `auth.mode: enabled`: each admits an agent token, or only the token of the agent its path names, beside its account role, and a registration needs the fleet enrollment secret or an operator. ISSUE-0117 and ISSUE-0140 are closed. The table and the setup are in [how agents prove who they are](../guides/agent-credentials.md).
+
 ---
 
 ## Files Touched (Estimated)

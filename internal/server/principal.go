@@ -71,8 +71,8 @@ import (
 //
 // The predicate is [authIdentity.Authenticated], NOT [Server.authEnforced] —
 // the two differ on exactly the request this axis must not mis-tag. Under
-// `enabled` an unauthenticated caller on a public route (the persona fleet's
-// publish/convene seams) resolves [anonymousIdentity], whose ParticipantID is
+// `enabled` a caller with no account (an agent on the persona fleet's
+// publish/convene seams, which shows a token) resolves [anonymousIdentity], whose ParticipantID is
 // the literal `"local"`. Keying on the mode would stamp that `"local"` as an
 // explicit principal: same resolved value, but a *header on the wire* where
 // today there is none, and the plan's `disabled`-mode no-delta is a byte-level

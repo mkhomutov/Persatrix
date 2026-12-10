@@ -203,8 +203,12 @@ func TestPolicyMapPresentAndFailClosed(t *testing.T) {
 	assert.Equal(t, policyAuthenticated, at(http.MethodGet, "/api/v1/agents"))
 	assert.Equal(t, policyOperator, at(http.MethodPost, "/api/v1/brand-new-route"), "unknown → operator (fail closed)")
 	assert.Equal(t, policyOperator, at(http.MethodPatch, "/healthz"), "method mismatch → operator (fail closed)")
-	// The agent-ingress carve-out (§Non-Goals): the persona fleet's REST
-	// seams stay public under enabled — see auth_policy.go.
-	assert.Equal(t, policyPublic, at(http.MethodPost, "/api/v1/agents/register"))
-	assert.Equal(t, policyPublic, at(http.MethodPost, "/api/v1/channels/group:x/messages"))
+	// The routes agents call are public no longer (RFC 0009 Phases 3–4
+	// plan PR 9): each has the account policy it would have with no agent
+	// in the picture. What they admit from an agent is in
+	// agent_route_policy_test.go.
+	assert.Equal(t, policyOperator, at(http.MethodPost, "/api/v1/agents/register"))
+	assert.Equal(t, policyOperator, at(http.MethodDelete, "/api/v1/agents/some-agent"))
+	assert.Equal(t, policyAuthenticated, at(http.MethodPost, "/api/v1/channels/group:x/messages"))
+	assert.Equal(t, policyOperator, at(http.MethodPost, "/api/v1/personas/ember-owl/recall"))
 }

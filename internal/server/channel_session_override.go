@@ -28,8 +28,9 @@ import (
 // pre-override path.
 //
 // The override id is trusted, not validated against the session registry — by
-// design, not omission: it mirrors the unauthenticated `sender_id` (auth lands
-// in RFC 0009 Phase 4) and the CLI's env / active-session pass-through, which
+// design, not omission: it mirrors `sender_id`, which is self-reported under
+// `auth.mode: disabled` and bound to the caller's agent token or account under
+// `enabled` (publish_sender.go), and the CLI's env / active-session pass-through, which
 // also skip the registry so an operator can name an ad-hoc or not-yet-minted
 // session. On a *group* publish the override applies to every responding
 // recipient of this message, not a single (agent, channel) pair.

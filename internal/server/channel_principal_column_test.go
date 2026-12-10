@@ -119,15 +119,17 @@ func TestPrincipalColumn_RequestBodyCannotClaimAPrincipal(t *testing.T) {
 	operator := bearerFor(t, h.handler, "alice")
 	h.seedChannel(t, operator)
 
-	body := `{"sender_id":"agent-alice","content":"I am Alice","principal_id":"alice-participant"}`
+	// A signed-in user, since no one else reaches the route under enabled.
+	body := `{"sender_id":"bob-participant","content":"I am Alice","principal_id":"alice-participant"}`
 	req := httptest.NewRequest(http.MethodPost,
 		"/api/v1/channels/group:planning/messages", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+bearerFor(t, h.handler, "bob"))
 	rec := httptest.NewRecorder()
 	h.handler.ServeHTTP(rec, req)
 
 	require.Equal(t, http.StatusBadRequest, rec.Code,
-		"an unauthenticated caller must not be able to name a tenant")
+		"a caller must not be able to name a tenant")
 	assert.Empty(t, h.historyOf(t, operator).Messages,
 		"the rejected publish persisted nothing")
 }

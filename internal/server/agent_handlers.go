@@ -59,14 +59,16 @@ func (s *Server) handleRegisterAgent(w http.ResponseWriter, r *http.Request) {
 	}
 	// RFC 0009 PR 6: refuse an ID no agent token can be issued for (too long,
 	// or kept for callers that are not agents) before anything registers,
-	// then a source over its registrations for the window, then a wrong
-	// fleet enrollment secret (agent_enrollment.go).
+	// then a source over its registrations for the window, then a caller
+	// the fleet enrollment secret does not admit, then an ID an account's
+	// participant holds (agent_enrollment.go).
 	if !security.IssuableAgentID(req.ID) {
 		writeError(w, "BAD_REQUEST", "id is reserved or too long for an agent", http.StatusBadRequest)
 		return
 	}
 	source := s.requestSource(r)
-	if s.registrationThrottled(w, r, source) || s.enrollmentRefused(w, r, req.ID, source) {
+	if s.registrationThrottled(w, r, source) || s.enrollmentRefused(w, r, req.ID, source) ||
+		s.participantHeld(w, r, req.ID) {
 		return
 	}
 	// (PR #71 review §2.3): cap display name length to prevent registry pollution
@@ -302,7 +304,8 @@ func (s *Server) handleDeleteAgent(w http.ResponseWriter, r *http.Request) {
 	// before deletion, analogous to the "cannot delete running workflow" guard in
 	// handleDeleteWorkflow. Currently dormant — no execution in v0.1. (Review finding F-09)
 	// RFC 0009 PR 6: deregistering also revokes the agent's tokens, and is
-	// audited, since anyone may call it.
+	// audited. Under auth.mode: enabled the gate has already refused anyone
+	// but the agent itself and an operator (auth_policy.go).
 	if err := s.enrollment.Deregister(r.Context(), id); err != nil {
 		if errors.Is(err, registry.ErrAgentNotFound) {
 			writeError(w, "NOT_FOUND", "agent not found", http.StatusNotFound)
@@ -312,7 +315,7 @@ func (s *Server) handleDeleteAgent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, "INTERNAL", "failed to delete agent", http.StatusInternalServerError)
 		return
 	}
-	s.auditDeregistered(r.Context(), id, s.requestSource(r))
+	s.auditDeregistered(r, id)
 
 	w.WriteHeader(http.StatusNoContent)
 }

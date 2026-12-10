@@ -114,10 +114,11 @@ func TestRegisterAgent_AnswersWithTokenUnderDisabled(t *testing.T) {
 }
 
 func TestRegisterAgent_AnswersWithTokenUnderEnabled(t *testing.T) {
-	srv, _ := newAuthServer(t, nil)
+	srv, _ := newAuthServer(t, nil, WithEnrollmentSecret(testEnrollmentSecret))
 	require.True(t, srv.authEnforced())
-	rec := doRequest(srv.Handler(), http.MethodPost, "/api/v1/agents/register",
-		registerBody("code-writer", "localhost:50051"))
+	rec := doRequestWithHeaders(srv.Handler(), http.MethodPost, "/api/v1/agents/register",
+		registerBody("code-writer", "localhost:50051"),
+		map[string]string{EnrollmentSecretHeader: testEnrollmentSecret})
 	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 	assertTokenFor(t, srv, rec.Body.String(), "code-writer")
 }
@@ -194,27 +195,19 @@ func TestRegisterAgent_RightEnrollmentSecretAdmitted(t *testing.T) {
 	assert.Empty(t, auditsOf(auditor, security.AuditAgentTokenInvalid))
 }
 
-// Until PR 7's agents send the secret and PR 9 requires it, a registration
-// that presents none is still admitted, so the fleet keeps registering.
-func TestRegisterAgent_NoEnrollmentSecretPresentedStillAdmitted(t *testing.T) {
-	for _, mode := range []string{"disabled", "enabled"} {
-		t.Run(mode, func(t *testing.T) {
-			var srv *Server
-			if mode == "enabled" {
-				srv, _ = newAuthServer(t, nil, WithEnrollmentSecret(testEnrollmentSecret))
-			} else {
-				srv, _ = enrollmentServer(t, WithEnrollmentSecret(testEnrollmentSecret))
-			}
-			rec := doRequest(srv.Handler(), http.MethodPost, "/api/v1/agents/register",
-				registerBody("code-writer", "localhost:50051"))
-			require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
-			assertTokenFor(t, srv, rec.Body.String(), "code-writer")
-		})
-	}
+// Under disabled a registration that presents no secret is still admitted,
+// so a fleet that was never given one keeps registering. Under enabled it is
+// refused: agent_route_policy_test.go.
+func TestRegisterAgent_NoEnrollmentSecretPresentedStillAdmittedUnderDisabled(t *testing.T) {
+	srv, _ := enrollmentServer(t, WithEnrollmentSecret(testEnrollmentSecret))
+	rec := doRequest(srv.Handler(), http.MethodPost, "/api/v1/agents/register",
+		registerBody("code-writer", "localhost:50051"))
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	assertTokenFor(t, srv, rec.Body.String(), "code-writer")
 }
 
 // With no secret set on the orchestrator there is nothing to compare a
-// presented one with, so it is ignored: a fleet given the secret before its
+// presented one with, so under disabled it is ignored: a fleet given the secret before its
 // orchestrator keeps registering.
 func TestRegisterAgent_SecretPresentedWithNoneSetIsIgnored(t *testing.T) {
 	srv, auditor := enrollmentServer(t)
@@ -444,9 +437,22 @@ func TestRegisterAndDeregister_RacingLeaveTokenAndRegistryAgreeing(t *testing.T)
 		_ = json.Unmarshal(rec.Body.Bytes(), &out)
 		done <- out
 	}()
-	<-stall.registered
+	// Bounded: a registration refused before the registry never stalls, and
+	// the test would wait for ever instead of failing (PR 9 review F-10).
+	select {
+	case <-stall.registered:
+	case out := <-done:
+		require.NotEmpty(t, out.AgentToken, "the registration ended without reaching the registry")
+	case <-time.After(10 * time.Second):
+		require.FailNow(t, "the registration never reached the registry")
+	}
 	doRequest(h, http.MethodDelete, "/api/v1/agents/code-writer", nil)
-	reg := <-done
+	var reg registered
+	select {
+	case reg = <-done:
+	case <-time.After(10 * time.Second):
+		require.FailNow(t, "the registration never answered")
+	}
 	require.NotEmpty(t, reg.AgentToken)
 
 	present := doRequest(h, http.MethodGet, "/api/v1/agents/code-writer", nil).Code == http.StatusOK
