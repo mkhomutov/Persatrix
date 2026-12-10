@@ -5,7 +5,7 @@ status: resolved
 severity: medium
 area: channels
 created: 2026-09-06
-closed: 2026-12-09
+closed: 2026-12-10
 closed_pr: 1174
 refs:
   - internal/server/agent_route_policy_test.go
@@ -120,7 +120,7 @@ attribution axes — and is carried as a Known Gap on the
 > its own agent ID), and accounts still need the operator role. Shapes 1 and
 > 2 are not taken.
 
-> 2026-12-09 — resolved by [#1174](https://github.com/mkhomutov/Persatrix/pull/1174), by shape 3. Under `auth.mode: enabled`
+> 2026-12-10 — resolved by [#1174](https://github.com/mkhomutov/Persatrix/pull/1174), by shape 3. Under `auth.mode: enabled`
 > `GET /api/v1/agents` admits an agent token beside a signed-in account, so
 > the fleet fetches its roster, and `POST /api/v1/personas/{id}/recall`
 > admits the token of the persona the path names beside an operator, so a
