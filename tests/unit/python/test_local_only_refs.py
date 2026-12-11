@@ -23,7 +23,7 @@ import pytest
 import yaml
 from _git_fixture_helpers import git, run
 
-from scripts.checks import local_only_refs
+from scripts.checks import SKIPPED, local_only_refs
 from scripts.checks.local_only_refs import LOCAL_ONLY_DIRS, references, scan_commits
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -204,6 +204,50 @@ def test_staged_reads_only_blobs(repo: Path, capsys: pytest.CaptureFixture[str])
     assert "Checked 2 tracked text file(s) (staged copies)" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("argv", [[], ["--staged"]], ids=["working-tree", "staged"])
+def test_a_tracked_link_into_the_folder_is_a_reference(
+    repo: Path, capsys: pytest.CaptureFixture[str], argv: list[str]
+) -> None:
+    """Git stores a link as its target's path, and CI's checkout has no report
+    for it to reach. Where the report exists, its text is not what is read."""
+    (repo / "docs" / D).mkdir()
+    (repo / "docs" / D / "pr-0.md").write_text(_fill("See docs/{D}/pr-1.md\n"), encoding="utf-8")
+    try:
+        os.symlink(_fill("{D}/pr-0.md"), repo / "docs" / "latest.md")
+        os.symlink(_fill("{D}/pr-2.md"), repo / "docs" / "dangling.md")
+    except OSError:
+        pytest.skip("this system cannot make a symlink")
+    git(repo, "add", "docs/latest.md", "docs/dangling.md")
+    assert local_only_refs.main(argv) == 1
+    out = capsys.readouterr().out
+    assert _fill("docs/latest.md:1: {D}/pr-0.md") in out
+    assert _fill("docs/dangling.md:1: {D}/pr-2.md") in out
+    assert "pr-1.md" not in out
+
+
+def test_a_file_name_that_is_not_utf8_is_still_read(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Linux allows any bytes in a name; macOS's file system refuses them."""
+    name = os.fsdecode(b"x\xff.md")
+    try:
+        (repo / name).write_text(_fill("docs/{D}/pr-0.md\n"), encoding="utf-8")
+    except (OSError, UnicodeEncodeError):
+        pytest.skip("this file system refuses a name that is not UTF-8")
+    git(repo, "add", name)
+    assert local_only_refs.main([]) == 1
+    assert _fill("x\ufffd.md:1: docs/{D}/pr-0.md") in capsys.readouterr().out
+
+
+def test_staged_copies_git_cannot_read_are_a_skip_that_says_so(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The hook repeats a skip's last line; it must name the real cause."""
+    monkeypatch.setattr(local_only_refs, "git_bytes", lambda *args, **kwargs: None)
+    assert local_only_refs.main(["--staged"]) == SKIPPED
+    assert "git could not read the tracked files" in capsys.readouterr().out
+
+
 def test_text_on_stdin_is_checked_under_its_label(
     repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -293,6 +337,8 @@ def test_the_pr_title_job_reruns_on_an_edit_and_cannot_be_waved_through() -> Non
         step for step in steps if str(step.get("uses", "")).startswith("actions/checkout")
     ]
     assert checkout["with"]["fetch-depth"] == 0
+    # The default ref is the merge ref; HEAD^1..HEAD^2 means the PR's commits only there.
+    assert "ref" not in checkout["with"]
     # Run even when the title check before them fails, so one red run lists everything.
     title = next(
         i for i, step in enumerate(steps) if "semantic-pull-request" in step.get("uses", "")
@@ -321,14 +367,22 @@ def test_the_pr_text_step_fails_when_either_check_fails(tmp_path: Path, failing:
     )
     stub.chmod(0o755)
     log = tmp_path / "log.txt"
-    env = {
-        **os.environ,
-        "PATH": f"{stub.parent}{os.pathsep}{os.environ.get('PATH', '')}",
-        "LOG": str(log),
-        "FAIL": failing,
-        "PR_TITLE": "ci: the title",
-        "PR_BODY": "the body text",
+    # The step's own env block, filled in as GitHub would: an expression this
+    # table does not know is a KeyError, so the title and body cannot be read
+    # from anything else, or left out.
+    event = {
+        "${{ github.event.pull_request.title }}": "ci: the title",
+        "${{ github.event.pull_request.body }}": "the body text",
     }
+    env = {key: value for key, value in os.environ.items() if not key.startswith("PR_")}
+    env.update({key: event[expr] for key, expr in step["env"].items()})
+    env.update(
+        {
+            "PATH": f"{stub.parent}{os.pathsep}{os.environ.get('PATH', '')}",
+            "LOG": str(log),
+            "FAIL": failing,
+        }
+    )
     proc = subprocess.run(
         ["bash", "-e", str(script)], cwd=tmp_path, env=env, capture_output=True, text=True
     )

@@ -43,12 +43,14 @@ Usage::
     python scripts/checks/local_only_refs.py --commits BASE..HEAD
 
 Exit code: 0 clean, 1 with each reference listed, 2 when git cannot read the
-range, 3 (skipped) when git cannot list the tracked files.
+range, 3 (skipped) when git cannot list the tracked files or, with
+``--staged``, read their staged copies (it has a 10 s limit).
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from collections.abc import Iterator
@@ -104,7 +106,9 @@ def references(text: str, where: str) -> list[Reference]:
 
 def _working_copies(repo_root: Path) -> Iterator[tuple[str, bytes]] | None:
     """Each tracked file's path and its bytes in the working tree, or ``None``
-    when git cannot list them. A file missing from the working tree is skipped."""
+    when git cannot list them. A file missing from the working tree is skipped.
+    A link is read as git stores it, as its target's path: CI's checkout has no
+    report for a link into the folder to reach."""
     listing = git_bytes(repo_root, "ls-files", "-z")
     if listing is None:
         return None
@@ -113,11 +117,15 @@ def _working_copies(repo_root: Path) -> Iterator[tuple[str, bytes]] | None:
         for raw in listing.split(b"\0"):
             if not raw:
                 continue
+            # The label is readable text; the file is opened by its name's own
+            # bytes, which on Linux need not be UTF-8.
             rel = raw.decode("utf-8", errors="replace")
+            path = repo_root / os.fsdecode(raw)
             try:
-                yield rel, (repo_root / rel).read_bytes()
+                data = os.fsencode(os.readlink(path)) if path.is_symlink() else path.read_bytes()
             except OSError:
                 continue
+            yield rel, data
 
     return read()
 
@@ -228,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         listed = scan_tracked(REPO_ROOT, staged=args.staged)
         if listed is None:
-            print("[SKIP] git could not list the tracked files")
+            print("[SKIP] git could not read the tracked files")
             return SKIPPED
         count, found = listed
         copies = " (staged copies)" if args.staged else ""

@@ -25,8 +25,9 @@ rows, and stage them ·
 10. plan status, on the staged copies (no "PR open" row for a merged PR) · 11. amendment
 evidence · 12. methodology conformance · 13. local-only references, on the
 staged copies (no tracked file names a file in `docs/pr-reviews/`). A step that
-exits 3 could not run in this checkout (a shallow clone): it is reported as
-skipped, its file is not staged, and its reason is repeated after the results.
+exits 3 could not run in this checkout (a shallow clone, or git that cannot
+read the staged copies in time): it is reported as skipped, its file is not
+staged, and its reason is repeated after the results.
 
 Because the hook is outside version control it is absent for anyone who did
 not run the installer. Since the CI-promotion PR every step has a CI
