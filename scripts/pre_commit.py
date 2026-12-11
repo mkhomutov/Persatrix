@@ -20,7 +20,8 @@ Checks executed:
  10. Plan status (no "PR open" row for a PR that has merged)
  11. Amendment evidence (each sequencing amendment records its external evidence)
  12. Methodology conformance (every artifact the manifest names exists)
- 13. Local-only references (no tracked file names a file in docs/pr-reviews/)
+ 13. Local-only references, on the staged copies (no tracked file names a
+     file in docs/pr-reviews/)
 
 A step that exits ``SKIPPED`` (3) could not run in this checkout and changed
 nothing — in a shallow clone, whose log is cut short, docs/merged-prs.md when
@@ -130,7 +131,7 @@ _CHECKS: list[tuple[str, list[str]]] = [
     ("plan status", ["{python}", "scripts/checks/plan_status.py", "--staged"]),
     ("amendment evidence", ["{python}", "scripts/checks/amendment_evidence.py"]),
     ("conformance", ["{python}", "scripts/checks/methodology_conformance.py"]),
-    ("local-only refs", ["{python}", "scripts/checks/local_only_refs.py"]),
+    ("local-only refs", ["{python}", "scripts/checks/local_only_refs.py", "--staged"]),
 ]
 
 

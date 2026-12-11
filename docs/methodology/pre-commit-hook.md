@@ -23,10 +23,10 @@ rows, and stage them ·
 3. `cargo fmt --check` · 4. doc links · 5. leaked markup · 6. status markers ·
 7. RFC index freshness · 8. ROADMAP status rows · 9. file sizes (`--strict`) ·
 10. plan status, on the staged copies (no "PR open" row for a merged PR) · 11. amendment
-evidence · 12. methodology conformance · 13. local-only references (no tracked
-file names a file in `docs/pr-reviews/`). A step that exits 3 could not run in
-this checkout (a shallow clone): it is reported as skipped, its file is not
-staged, and its reason is repeated after the results.
+evidence · 12. methodology conformance · 13. local-only references, on the
+staged copies (no tracked file names a file in `docs/pr-reviews/`). A step that
+exits 3 could not run in this checkout (a shallow clone): it is reported as
+skipped, its file is not staged, and its reason is repeated after the results.
 
 Because the hook is outside version control it is absent for anyone who did
 not run the installer. Since the CI-promotion PR every step has a CI

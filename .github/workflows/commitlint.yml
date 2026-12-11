@@ -47,20 +47,25 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # This step and the two after it run even when the title check fails, so
+      # one red run lists every problem.
       - uses: actions/checkout@v7
+        if: ${{ !cancelled() }}
         with:
           # The PR's commits run from the merge ref's first parent (main) to
           # its second (the branch head); both need their history.
           fetch-depth: 0
 
       - uses: actions/setup-python@v7
+        if: ${{ !cancelled() }}
         with:
           python-version: "3.11"
 
       # The title and body reach the shell through env and are never spliced
-      # into the script, so a PR's text cannot run a command. Both checks run,
-      # so one red run lists every reference.
+      # into the script, so a PR's text cannot run a command. Both checks run
+      # before the step fails.
       - name: Check the PR's title, body and commit messages name no local-only file
+        if: ${{ !cancelled() }}
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
