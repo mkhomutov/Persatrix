@@ -10,9 +10,10 @@ interpreter and its installer, and the Quick Start creates and activates a
 virtual environment first. These tests pin both halves, and that git ignores
 the folder the Quick Start creates.
 
-`PYTHON` defaults to `python3`, and to `python` on Windows: a virtual
-environment there has `python.exe` and no `python3.exe`, so `python3` would
-name an interpreter outside the activated environment.
+On Windows `PYTHON` defaults to `python`: a virtual environment there has
+`python.exe` and no `python3.exe`, so `python3` would name an interpreter
+outside the activated environment. The default elsewhere depends on the
+checkout, so test_makefile_default_python.py pins it in throwaway ones.
 """
 
 from __future__ import annotations
@@ -52,16 +53,6 @@ def _install_line(*make_args: str) -> str:
 def test_build_agents_installs_with_the_python_it_is_given() -> None:
     line = _install_line("PYTHON=/somewhere/.venv/bin/python")
     assert line.startswith("/somewhere/.venv/bin/python -m pip install "), line
-
-
-def test_build_agents_installs_with_python3_by_default() -> None:
-    """With no `PYTHON=`, as in CI, the installer is still the interpreter's own.
-
-    `OS=` is passed so the answer is the same on a Windows host, where the
-    environment sets `OS=Windows_NT`.
-    """
-    line = _install_line("OS=")
-    assert line.startswith("python3 -m pip install "), line
 
 
 def test_build_agents_installs_with_python_on_windows() -> None:

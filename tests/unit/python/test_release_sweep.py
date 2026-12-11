@@ -62,7 +62,7 @@ def test_run_gates_exit_status_is_one_if_any_failed() -> None:
 
 
 def test_gate_env_reaches_make_through_makeflags() -> None:
-    """The Makefile's ``PYTHON := python3`` ignores a plain env var; MAKEFLAGS wins."""
+    """The Makefile's ``PYTHON :=`` default ignores a plain env var; MAKEFLAGS wins."""
     from scripts.release.sweep import gate_env
     env = gate_env("/repo/.venv/bin/python", base={"PATH": "/usr/bin", "MAKEFLAGS": "-s"})
     assert env["PYTHON"] == "/repo/.venv/bin/python"

@@ -24,9 +24,10 @@ with guessed defaults, and don't pipe them through `tail`/buffering filters
 when you need to detect completion: output stays empty until the run ends, so
 a killed run looks identical to a live one.
 
-Use the repo's `.venv` Python for Python gates (`make … PYTHON=.venv/bin/python`,
-or `.venv/bin/python scripts/…`); the system `python3` lacks the dev
-dependencies. Proto regeneration must use the CI-pinned toolchain (protoc
+`make` runs the main checkout's `.venv` Python by default, from a linked
+worktree too. Outside make, call that interpreter by its full path: the system
+`python3` lacks the dev dependencies.
+Proto regeneration must use the CI-pinned toolchain (protoc
 34.1, protoc-gen-go 1.36.11, protoc-gen-go-grpc 1.6.1) — newer local tools
 produce stubs that fail the staleness gate.
 

@@ -24,9 +24,9 @@ sweep restores afterwards (only if it was clean before; a timeout mid-gate
 cannot restore it — ``git checkout -- internal/ui/assets/index.html``).
 Gates are POSIX shell lines (Git Bash on Windows) run from the repo root.
 The repo ``.venv`` interpreter reaches the ``make`` targets through
-``MAKEFLAGS=PYTHON=…``: the Makefile assigns ``PYTHON := python3``, which
-overrides a plain environment variable, and a command-line variable is the
-one form that wins.
+``MAKEFLAGS=PYTHON=…``: the Makefile assigns its default with ``PYTHON :=``,
+which overrides a plain environment variable, and a command-line variable is
+the one form that wins.
 
 Not covered, by design: "this release's named suites" (the plan's
 Acceptance names them — run them by hand), the live arc, and the steps that
@@ -147,7 +147,7 @@ def gate_env(python: str, base: dict[str, str] | None = None) -> dict[str, str]:
     """The environment a gate runs in: the venv first on PATH, and reaching ``make``.
 
     ``PYTHON`` in the environment alone is ignored by the Makefile's
-    ``PYTHON := python3``; a command-line variable via ``MAKEFLAGS`` wins.
+    ``PYTHON :=`` default; a command-line variable via ``MAKEFLAGS`` wins.
     """
     env = dict(os.environ if base is None else base)
     env["PYTHON"] = python
