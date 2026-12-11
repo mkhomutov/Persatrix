@@ -14,7 +14,8 @@ Python that `PYTHON` names; without it, and with no virtual environment
 activated, with the main checkout's `.venv/bin/python`; otherwise with the
 first `python3`, then `python`, on the `PATH`. That script is
 **version-controlled** and warns when the installed hook has drifted from the
-installer. Fourteen steps, target under 10 s:
+installer. Sixteen steps (three regenerations, then thirteen checks), target
+under 10 s:
 
 0. regenerate `FILEMAP.md` and `docs/merged-prs.md`, flip merged PRs' plan
 rows, and stage them ·
@@ -22,7 +23,8 @@ rows, and stage them ·
 3. `cargo fmt --check` · 4. doc links · 5. leaked markup · 6. status markers ·
 7. RFC index freshness · 8. ROADMAP status rows · 9. file sizes (`--strict`) ·
 10. plan status, on the staged copies (no "PR open" row for a merged PR) · 11. amendment
-evidence · 12. methodology conformance. A step that exits 3 could not run in
+evidence · 12. methodology conformance · 13. local-only references (no tracked
+file names a file in `docs/pr-reviews/`). A step that exits 3 could not run in
 this checkout (a shallow clone): it is reported as skipped, its file is not
 staged, and its reason is repeated after the results.
 
