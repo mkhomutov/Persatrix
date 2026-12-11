@@ -38,14 +38,16 @@ Detailed test invocations: `go test ./internal/planner -v -run TestName`,
 `make proto-check` is the CI gate for Python stubs in sync + no orphans
 (ISSUE-0023).
 
+CI's Python job runs what `make lint-python`, `make test-python`,
+`make test-agents` and `make test-integration` run, plus `make proto-check`,
+the golden-trace replay (`make eval-replay TIER=stable`) and a latency gate.
+`make test-python` does not reach `agents/tests/`; `make test-agents` does.
+
 ## Key paths
 
-Go: `internal/planner/`, `internal/scheduler/`, `internal/executor/`,
-`internal/registry/`, `internal/state/`, `internal/server/`.
-Python: `agents/base.py`, `agents/persona.py`, `agents/llm_client.py`,
-`agents/server.py`, `agents/memory/`, `agents/tools/`. Import path
-`persatrix_agents` (via `agents/pyproject.toml`); run with
-`python -m persatrix_agents.server`.
+The Python package imports as `persatrix_agents` (via `agents/pyproject.toml`);
+run the agent server with `python -m persatrix_agents.server`. Every other
+file is listed in [FILEMAP.md](FILEMAP.md).
 
 ## Before and after every task
 
