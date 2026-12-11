@@ -170,11 +170,11 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 - **Disallowed:** "transaction" (each file lands whole; a journal, not a
   database transaction, holds the set together)
 - **Definition:** 📋 **Proposed**
-  ([RFC 0054](rfcs/0054-code-mode-tool-scripts.md#g-staged-writes-phase-3)
-  Phase 3, unslotted) — a per-agent setting under which a turn's
-  `file_write` calls go to a staging copy and land only when the turn ends
-  cleanly, all of them or none; a failed turn's writes are dropped. Today a
-  turn that passes a limit keeps the files it wrote.
+  ([RFC 0055](rfcs/0055-staged-writes.md), unslotted) — a per-agent
+  setting under which a turn's `file_write` calls go to a staging copy and
+  land only when the turn ends cleanly, all of them or none; a failed turn's
+  writes are dropped, and a turn whose writes cannot land posts nothing.
+  Today a turn that passes a limit keeps the files it wrote.
 - **Example:** "With staged writes on, the turn that timed out left the
   budget and the register as they were."
 

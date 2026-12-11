@@ -5,7 +5,7 @@
 # renders for human readers).
 id: RFC-0054
 title: "Code Mode: Agents Act Through Short Scripts"
-summary: "Let a persona agent make several tool calls in one step by writing a short script, run in a restricted interpreter, whose every call passes the same checks and pre-tool checkpoint as a direct tool call. Off by default; works with every provider that takes tools; Phase 1 scripts may call only file_read, file_write and recall_notes. A later phase lands a turn's file writes only when the turn ends cleanly, all or nothing. Unslotted: it boards only by ruling (u), through an experiment that reuses EXP-002's projects."
+summary: "Let a persona agent make several tool calls in one step by writing a short script, run in a restricted interpreter, whose every call passes the same checks and pre-tool checkpoint as a direct tool call. Off by default; works with every provider that takes tools; Phase 1 scripts may call only file_read, file_write and recall_notes. A companion proposal, RFC 0055, lands a turn's file writes all or nothing. Unslotted: it boards only by ruling (u), through an experiment that reuses EXP-002's projects."
 type: feature
 status: proposed
 author: Maksim Khomutov
@@ -24,7 +24,7 @@ depends_on:
 **Date**: 2026-12-11
 **Target**: unslotted (boards only by [ruling (u)](../v0.4.x-sequencing-2026-10-21.md#rulings), after EXP-002's result)
 **Depends on**: RFC 0009 (Agent Identity, Security & Sandboxing — the permission check, argument check and resource limits every call in a script passes), RFC 0028 (Agent Decision Policy Engine — the pre-tool checkpoint, which records each call from its PR 10 and holds one that needs approval from its PR 14)
-**Relates to**: RFC 0041 (typed turn events, which a script's calls emit like direct ones), RFC 0044 (golden traces, unchanged while code mode is off), RFC 0015 (pattern extraction, a later home for scripts that worked), and RFC 0010 with the MCP bridge, unslotted by [ruling (m)](../v0.4.x-sequencing.md#rulings)
+**Relates to**: RFC 0041 (typed turn events, which a script's calls emit like direct ones), RFC 0044 (golden traces, unchanged while code mode is off), RFC 0015 (pattern extraction, a later home for scripts that worked), RFC 0010 with the MCP bridge, unslotted by [ruling (m)](../v0.4.x-sequencing.md#rulings), and [RFC 0055](0055-staged-writes.md) (staged writes, which began as this RFC's Phase 3)
 
 ---
 
@@ -41,8 +41,7 @@ depends_on:
   - [D. The interpreter](#d-the-interpreter)
   - [E. Configuration](#e-configuration)
   - [F. How it fits the rest of the runtime](#f-how-it-fits-the-rest-of-the-runtime)
-  - [G. Staged writes (Phase 3)](#g-staged-writes-phase-3)
-  - [H. Later directions, not phases](#h-later-directions-not-phases)
+  - [G. Later directions, not phases](#g-later-directions-not-phases)
 - [Security Considerations](#security-considerations)
 - [Phased Implementation Plan](#phased-implementation-plan)
 - [Files Touched (Estimated)](#files-touched-estimated)
@@ -87,9 +86,9 @@ The model sees two lines and a count, not two files.
 Code mode is **off by default** and is built in Persatrix itself, so it works
 with every provider that takes tool definitions: Anthropic, OpenAI, Gemini,
 watsonx.ai and Ollama. In Phase 1 a script may call only three tools:
-`file_read`, `file_write` and `recall_notes`. A later phase, **staged
-writes**, lands a turn's file writes only when the turn ends cleanly, all of
-them or none.
+`file_read`, `file_write` and `recall_notes`. A companion proposal,
+[RFC 0055](0055-staged-writes.md), lands a turn's file writes only when the
+turn ends cleanly, all of them or none.
 
 The RFC is **unslotted**. It changes nothing in v0.4.0 and nothing in
 EXP-002. It boards only by ruling (u): a goal audit proposes it, an amendment
@@ -151,7 +150,7 @@ link of a chain costs nor the results that fill the window.
 calling runs the script in Anthropic's container and works only with Claude.
 Persatrix runs five providers plus an offline mock. A feature built in
 Persatrix works the same on all of them. A provider-hosted path stays
-possible later ([§H](#h-later-directions-not-phases)).
+possible later ([§G](#g-later-directions-not-phases)).
 
 ## Goals
 
@@ -170,8 +169,6 @@ possible later ([§H](#h-later-directions-not-phases)).
 5. Works with every provider that takes tool definitions, with no provider
    feature required.
 6. Measurable: the experiment that boards it can isolate it with one switch.
-7. Phase 3: a turn's file writes land only when the turn ends cleanly, all
-   of them or none.
 
 ## Non-Goals
 
@@ -185,11 +182,13 @@ possible later ([§H](#h-later-directions-not-phases)).
 - **Task agents and workflow steps.** The workflow engine is frozen
   ([ruling (x)](../v0.4.x-sequencing-2026-10-21.md#rulings)). Code mode is for
   persona agents.
-- **The MCP bridge.** It stays unslotted. [§H](#h-later-directions-not-phases)
+- **The MCP bridge.** It stays unslotted. [§G](#g-later-directions-not-phases)
   says how its tools would join code mode when it comes back.
 - **Exposing Persatrix to other agents** (an MCP server, or
   [RFC 0043](0043-inbound-agent-interop-endpoint.md)'s inbound endpoint).
   That is the strategy's interop question, not this RFC's.
+- **Staged writes.** Landing a turn's file writes all or nothing is
+  [RFC 0055](0055-staged-writes.md), which boards on its own evidence.
 - **Changing EXP-002.** Its pre-registration fixes the build and the tools,
   and nothing that build leaves off by default is switched on.
 
@@ -356,23 +355,28 @@ Four rules shape it:
   footer and the error report alike. The tool round fences a tool's data,
   after the cap, but never its error text, so `run_code` puts its whole
   report in its data, a failed script's included, and its error field holds
-  only a fixed sentence. The tool round then fences `run_code`'s content
-  after capping it, as it does for every fenced tool, so a cut cannot drop
-  the closing tag.
+  only a fixed sentence. Its result carries a flag saying whether any call
+  went to a fenced tool, which the tool round reads to fence `run_code`'s
+  content after capping it, so a cut cannot drop the closing tag.
 - **An honest error.** A script that fails returns the error, its line, and
   every call made before it, with the path of each write: "Error on line 7:
   KeyError 'week'. Before it: 3 calls, 1 write (`/workspace/shop/plan.md`)."
-  Until staged writes exist, a write is not undone when a later line fails,
-  and the model has to know which writes landed.
+  Until staged writes ([RFC 0055](0055-staged-writes.md)) exist, a write is
+  not undone when a later line fails, and the model has to know which
+  writes landed.
 - **A record when the turn ends first.** If the turn's timeout stops the
   script, no result reaches the model, and the turn's failure record holds
   only its cause and a fixed sentence, never text from outside. So the calls
   the script made, with the path of each write, go to two places. The
   operator gets one warning line on the `agents.tools.audit` logger. The
-  persona agent gets a pending-result record in its memory store, stamped
-  with the turn's session and acting level. The next turn in the same
-  session reads it under the rule `recall_notes` applies to notes, fenced
-  like a result, and it is removed once shown. It is not a section of
+  persona agent gets a pending-result record: a note under a reserved topic
+  that `store_note` refuses and no note recall returns, neither the note
+  tools nor the prompt's notes section, so no new table or migration is
+  needed. A session keeps at most one. It is stamped with the turn's session and acting
+  level. The next turn in the same session, matched exactly and never
+  through the shared `legacy` session, is shown it under the acting-level
+  rule `recall_notes` applies, fenced like a result, and it is removed once
+  shown. It is not a section of
   working memory, which would reach the agent's next turn in any room and
   could be summarised, losing its fence.
 
@@ -486,89 +490,7 @@ The rules, each enforced **when the agent runs**, not only by
   changes. The offline mock provider never asks for tools, so the offline
   demo is untouched either way.
 
-### G. Staged writes (Phase 3)
-
-**The problem.** A turn that passes a limit posts nothing, but the files it
-has already written stay. EXP-002's pre-registration records this as how the
-build behaves. In a society that shares a workspace, a half-finished set of
-writes is worse than none: a teammate reads a plan whose budget was updated
-and whose register was not. A script makes this likelier, since one script
-can write many files and fail on its last line.
-
-**The change.** With `workspace_writes: staged` on an agent (default
-`direct`), `file_write` writes to a staging copy for the turn, and
-`file_read` in the same turn sees the staged copy. The staging area
-lives in the agent's own data folder, outside every path any agent's file
-permissions allow, so no tool can read or write it. A target that exists
-and is not a regular file (a named pipe, a device) is refused when the write
-is staged. When the turn fails (a limit, an error, the timeout), the staged
-files are dropped, and the pending-result record
-([§C](#c-what-comes-back-to-the-model)) says which.
-
-**The landing folder.** A staged agent names a `landing_dir`, where the
-workspace lock and the journal live. It is shared by every agent that writes
-to the same workspace, and it lies outside every path any agent's file
-permissions allow, so no tool can read, write or forge what is in it. An
-agent refuses to start in staged mode when its own permissions reach its
-`landing_dir`. `make validate` refuses a config in which an agent whose write
-paths overlap a staged agent's names no `landing_dir`, or a different one.
-
-**What changes for `direct` agents.** An agent that names a `landing_dir`
-takes the workspace lock for every `file_write`, in `direct` mode as well, so
-a landing and its write cannot interleave. Such a write can now fail as a
-tool error if the lock does not come in time. An agent that names no
-`landing_dir` writes exactly as today. So staged writes change only the
-agents that share a workspace with a staged agent.
-
-**When landing happens.** After the turn's handler has returned cleanly
-and before its actions are handed back: outside the turn's timeout, which
-cannot interrupt it, and still under the agent's own lock, so the agent's
-next turn cannot start until the landing has finished or given up. A turn
-whose landing does not happen is a failed turn: it posts nothing, as a turn
-that passes a limit posts nothing, so no teammate reads "budget updated"
-when the budget did not land. Its failure record has a cause of its own.
-
-**Landing, all or nothing.**
-
-1. Take the workspace lock: a lock file in the landing folder, which the
-   operating system holds for one process at a time. Today's write locks are
-   held per path inside one process, which does not cover two agent
-   processes sharing a workspace. Waiting for the lock is bounded
-   (`landing_lock_seconds`, default 10). A landing that gives up drops its
-   writes and fails the turn; a direct write that gives up fails as a tool
-   error.
-2. Compare the fingerprint of every file the turn read or is about to write
-   with the one taken when the turn first touched it. If any differs, another
-   writer changed it since, and the turn's work may rest on what it no longer
-   says: nothing lands, the lock is released, and the agent's next turn is
-   told which file changed and that none of its writes landed.
-3. Write a journal in the landing folder. For each target it records the
-   path, whether the file existed, a copy of it as it was, and the
-   fingerprints of the old and the new version.
-4. For each staged file, check its final path again with the path check,
-   copy it to a temporary name in the target's own folder, and rename it
-   into place. Copying first means a workspace on another disk works; the
-   rename within one folder is what makes each file land whole.
-5. Remove the journal and release the lock.
-
-**A crash halfway** leaves the journal. The operating system releases the
-lock when the process dies, so other agents may write before the crashed
-agent restarts. Whichever agent next takes the workspace lock therefore
-recovers the journal first. It checks each target's path again with its own
-path check and skips one that fails. A file whose current fingerprint still
-matches the new version gets its old copy back, or is removed if it did not
-exist before. A file another writer has changed since is left alone. The
-recovery is logged, with every file it skipped or left. An experiment whose harness
-requires a restart to leave the workspace exactly as it was, as EXP-002's
-does, must stop its agents cleanly between sessions and treat a journal it
-finds as a fault of the run.
-
-Staged writes have their own switch and their own comparison in the
-experiment, so the two effects can be told apart. They do not need code mode
-and could be split into an RFC of their own at acceptance
-([Open Question 7](#open-questions)).
-
-### H. Later directions, not phases
+### G. Later directions, not phases
 
 None of these is proposed for building here. Each would need its own route.
 
@@ -636,13 +558,6 @@ None of these is proposed for building here. Each would need its own route.
    chain.
 8. **Secrets.** The interpreter has no environment. ISSUE-0196's gap is not
    widened, since the shell is not callable.
-9. **Staged writes.** The staging area and the landing folder are outside
-   every path an agent's permissions allow, so a tool cannot forge a
-   journal, and recovery checks each journal path again before it touches
-   the file. Each staged file's final path is checked again at landing,
-   under the workspace lock. That narrows the gap between the check
-   and the rename; it does not close it against a process outside the
-   agents' tools that swaps a link inside the workspace at that moment.
 
 ## Phased Implementation Plan
 
@@ -682,11 +597,6 @@ requires ([Decision / Next Steps](#decision--next-steps)). Its outcome is
 Phase 1's cut clause: if code mode does not do what the pre-registration
 says, Phase 1 is removed again.
 
-### Phase 3: Staged writes
-
-[§G](#g-staged-writes-phase-3), behind `workspace_writes: staged`, with its
-own comparison in an experiment.
-
 ## Files Touched (Estimated)
 
 | Layer | File | Change |
@@ -695,17 +605,14 @@ own comparison in an experiment.
 | Python agents | `agents/tools/code_runner.py` (new) | `CodeRunner` interface; the interpreter adapter, off the event loop |
 | Python agents | `agents/persona_runtime/tool_round.py` | Offer `run_code` when code mode is on; run a script's calls through the same admission and pre-tool checkpoint as direct calls; fence `run_code`'s content after the cap |
 | Python agents | `agents/decision/` | The pre-tool checkpoint's record of a script's call: its parent `run_code` call and the write count |
-| Python agents | `agents/server_persona.py` | The start-up check of the `code_mode` block, and of `landing_dir` (Phase 3), which stops the agent |
+| Python agents | `agents/server_persona.py` | The start-up check of the `code_mode` block, which stops the agent |
 | Python agents | `agents/tools/registry.py` | `ToolResult.cut`; the optional `returns` and `script_description` arguments to `@tool`; a run with the output cap off, for a script's calls |
 | Python agents | `agents/tools/sandbox.py`, `agents/tools/builtin.py`, `agents/tools/memory_tools.py` | A cut helper that says whether it cut; the Phase 1 tools declare `returns` and `script_description` and set `cut` |
 | Python agents | `agents/security.py` | The fence rule for `run_code`'s result |
-| Python agents | `agents/memory/` | The pending-result record a timed-out script leaves for the next turn in its session |
-| Python agents | `agents/persona_runtime/__init__.py`, `agents/persona_types.py` (Phase 3) | Landing after the turn's handler returns, under the agent's lock; a failed landing fails the turn, with a cause of its own |
-| Python agents | `agents/tools/staged_writes.py` (new, Phase 3) | Staging, fingerprints, the landing folder, workspace lock, journal, landing, recovery by the next lock holder |
-| Python agents | `agents/tools/builtin.py`, `agents/tools/bounded_io.py` (Phase 3) | `file_read` and `file_write` through the staging area; every write takes the workspace lock |
-| Python agents | `agents/validate.py` | The same rules `make validate` checks, and agents sharing a workspace with a staged agent name its `landing_dir` (Phase 3) |
+| Python agents | `agents/memory/`, `agents/persona_runtime/memory_context.py` | The pending-result record a timed-out script leaves, and showing it to the next turn in its session |
+| Python agents | `agents/validate.py` | The same rules `make validate` checks |
 | Python agents | `agents/pyproject.toml`, the CI constraints | The interpreter dependency, pinned |
-| Schemas | `schemas/agent.schema.json` | The `code_mode` block; `workspace_writes`, `landing_dir` and `landing_lock_seconds` (Phase 3) |
+| Schemas | `schemas/agent.schema.json` | The `code_mode` block |
 | Docs | `docs/guides/persona-agents.md` | How to turn it on |
 | Tests | `tests/unit/python/test_code_mode_*.py` | [Test Strategy](#test-strategy) |
 
@@ -766,7 +673,9 @@ code:
   otherwise, with the closing tag present when the cap cuts the report; the
   error that names the writes before it; when the turn times out, the audit
   line, and a pending-result record that the next turn in the same session
-  is shown and a turn in another session is not.
+  is shown and a turn in another session, or in the `legacy` session, is
+  not; neither `recall_notes` nor the prompt's notes section returns it,
+  and `store_note` refuses its topic.
 - A mutation table over the checks, with additive mutations as well as
   removed ones: a check moved after the run, a refusal that returns
   success, an extra tool added to the Phase 1 set, the checkpoint skipped, a hold
@@ -779,18 +688,6 @@ records and the audit records are checked.
 
 **Live.** One manual test, a persona agent with code mode on, a real
 provider and a multi-file task, run before the experiment's practice runs.
-
-**Phase 3.** A turn that fails after two writes leaves both files unchanged;
-one that ends cleanly lands both; a turn whose target, or a file it only
-read, another agent changed lands none of its writes and posts nothing; two
-agent processes landing on one workspace never interleave; the agent's next
-turn does not start before a landing ends; a landing that cannot get the
-lock in time drops its writes; a named pipe as a target is refused; a
-workspace on another disk lands; an agent whose permissions reach its
-`landing_dir` does not start; an agent with no `landing_dir` writes as
-today; a journal left by a crash is recovered by the next lock holder, which
-restores a file it landed, removes a file it created, leaves a file changed
-since alone, and skips a journal path that fails the path check.
 
 ## Open Questions
 
@@ -818,8 +715,9 @@ since alone, and skips a journal path that fails the path check.
    will be public by then, though the agents never read the repository. The
    pre-registration must say what reuse is sound, and whether the comparison
    is the society, the one agent, or both.
-7. **One RFC or two?** Staged writes stand alone. They could become an RFC of
-   their own at acceptance, so that each boards on its own evidence.
+7. **Staged writes.** Settled: they are [RFC 0055](0055-staged-writes.md),
+   moved out when this RFC reached its size limit, so each boards on its own
+   evidence.
 8. **The default limits.** The defaults in [§E](#e-configuration) are
    guesses. Phase 0 measures them, and the experiment's pre-registration
    fixes them before any scored run.
@@ -849,7 +747,8 @@ all three conditions:
    reward an arm for stopping early. The limits are fixed in the
    pre-registration.
 
-Phase 3 boards the same way, on its own comparison.
+[RFC 0055](0055-staged-writes.md)'s staged writes board the same way, on
+their own comparison.
 
 **Next steps, in order.**
 
@@ -879,5 +778,7 @@ Phase 3 boards the same way, on its own comparison.
   — why the shell is not the way to compose calls.
 - [Persona agents guide](../guides/persona-agents.md) — tools, permissions
   and memory as they work today.
+- [RFC 0055 — Staged Writes](0055-staged-writes.md) — a turn's file writes
+  land all or nothing; it began as this RFC's Phase 3.
 - [Sequencing Amendment 2026-10-21](../v0.4.x-sequencing-2026-10-21.md#rulings)
   — ruling (u), the route by which this RFC can board.
