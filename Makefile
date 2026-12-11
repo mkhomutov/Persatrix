@@ -10,14 +10,44 @@ PROTO_PY_OUT  := agents/generated
 # The Python the targets run, and the one `make build-agents` installs into:
 # that recipe runs `$(PYTHON) -m pip`, so this one variable picks the
 # interpreter and its installer. There is no separate pip variable
-# (ISSUE-0228). Three things to know when you set it:
+# (ISSUE-0228). With no PYTHON= on the command line it is:
+# - the main checkout's .venv/bin/python, when that file exists, because the
+#   system python3 lacks the dev dependencies. git's common directory names
+#   the main checkout from a linked worktree too, which has no .venv of its
+#   own, so every worktree runs the same environment.
+# - otherwise python3: in CI, which has no .venv; under an activated virtual
+#   environment, whose python3 comes first on the path; and when the main
+#   checkout's path has a space in it, which the recipes do not quote.
+# - on Windows, python. A virtual environment there has python.exe and no
+#   python3.exe, so `python3` names one outside it.
+# A PYTHON exported in the environment does not count: other tools read that
+# name too. Two things to know when you set it:
 # - Give a full path (PYTHON="$PWD/.venv/bin/python"). `lint-python` changes
 #   into agents/ before it runs it, and a relative path names nothing there.
 # - It picks the interpreter only. `imports-check` runs `lint-imports` from
 #   the path, so `make lint` needs the virtual environment activated.
-# - On Windows the default is `python`. A virtual environment there has
-#   python.exe and no python3.exe, so `python3` names one outside it.
-PYTHON        := $(if $(filter Windows_NT,$(OS)),python,python3)
+# tests/unit/python/test_makefile_default_python.py pins each case.
+ifeq ($(OS),Windows_NT)
+PYTHON        := python
+else
+# The main checkout's .git, which git names the same from every worktree.
+MAIN_GIT_DIR  := $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+# One word ending in /.git, or nothing: a path with a space, a bare
+# repository, or a git too old for --path-format (it echoes the flag back).
+MAIN_CHECKOUT := $(if $(filter 1,$(words $(MAIN_GIT_DIR))),$(patsubst %/.git,%,$(filter %/.git,$(MAIN_GIT_DIR))))
+VENV_PYTHON   := $(if $(MAIN_CHECKOUT),$(wildcard $(MAIN_CHECKOUT)/.venv/bin/python))
+PYTHON        := $(if $(VIRTUAL_ENV),python3,$(or $(VENV_PYTHON),python3))
+endif
+# `make build-agents` installs agents/ in editable mode. From a linked
+# worktree, with the default above or with that .venv activated, it would
+# point the main checkout's .venv, which every checkout shares, at this
+# worktree's code, and leave it pointing at a folder that is gone once the
+# worktree is removed. The two install targets refuse that; a PYTHON= on the
+# command line is taken as meant, and any other activated environment is the
+# user's own. SHARED_VENV is the main checkout's .venv when PYTHON runs it.
+SHARED_VENV = $(if $(VIRTUAL_ENV),$(filter $(MAIN_CHECKOUT)/.venv,$(VIRTUAL_ENV)),$(if $(VENV_PYTHON),$(MAIN_CHECKOUT)/.venv))
+SHARED_VENV_GUARD = $(if $(and $(filter file,$(origin PYTHON)),$(SHARED_VENV),$(filter-out $(CURDIR),$(MAIN_CHECKOUT))),$(error $(SHARED_VENV_REFUSAL)))
+SHARED_VENV_REFUSAL = $@ would install this worktree's agents/ into $(SHARED_VENV), the main checkout's environment, which every worktree shares. Run it in the main checkout, or pass PYTHON= to name the interpreter
 CARGO         := cargo
 NPM           := npm
 WEB_DIR       := web
@@ -168,6 +198,7 @@ build-cli: ## Build Rust CLI binary
 	@echo "✓ CLI built → $(GO_BIN)/persatrix$(EXE)"
 
 build-agents: ## Install Python agent dependencies at the versions CI pins (.github/python-constraints.txt)
+	$(SHARED_VENV_GUARD)
 	@echo "→ Installing Python agent dependencies..."
 	@# Run from the repository root, not from agents/, so a PYTHON given
 	@# as a relative path still names the same file in this recipe.
@@ -175,6 +206,7 @@ build-agents: ## Install Python agent dependencies at the versions CI pins (.git
 	@echo "✓ Agent dependencies installed"
 
 build-agents-providers: ## Add the optional provider SDKs (Gemini, watsonx) at the versions CI pins (.github/python-constraints-providers.txt)
+	$(SHARED_VENV_GUARD)
 	@echo "→ Installing the agents with the optional provider SDKs..."
 	$(PYTHON) -m pip install -c $(PYTHON_CONSTRAINTS_PROVIDERS) -e "./agents[dev,providers]"
 	@echo "✓ Provider SDKs installed"

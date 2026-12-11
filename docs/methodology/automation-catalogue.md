@@ -11,8 +11,9 @@ Conventions: every target carries a `##` help line and is printed by
 cross-platform (Windows, macOS, Linux); `scripts/checks/` shares a small
 framework (`walking.py` file walker, `patterns.py` scanner and reporter,
 `analysis.py` allow-comment helper, UTF-8 stream helpers). `PYTHON` defaults
-to `python3`; pass `PYTHON=.venv/bin/python` when the repo venv holds the
-dependencies.
+to the main checkout's `.venv/bin/python`, from a linked worktree too, and to
+`python3` where there is none (`python` on Windows); pass `PYTHON=` with a
+full path to choose another.
 
 ---
 

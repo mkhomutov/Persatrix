@@ -88,9 +88,9 @@ make all
 make test
 ```
 
-Create the virtual environment once, and activate it in every new shell before you run `make`. The Python targets run the `python3` on your path (`python` on Windows, where a virtual environment has no `python3`), and tools such as `ruff` and `pytest` are found the same way. With no virtual environment active, `make build-agents` installs into your system Python.
+Create the virtual environment once, and activate it in every new shell before you run `make`. The Python targets run the `python3` on your path (`python` on Windows, where a virtual environment has no `python3`), and tools such as `ruff` and `pytest` are found the same way. With none active, on Linux and macOS they run the main checkout's `.venv/bin/python` when it exists, from a linked git worktree too, which has no `.venv` of its own. Without that file they run the system `python3`, and `make build-agents` installs into it. From a linked worktree, `make build-agents` refuses to install into the main checkout's `.venv`, which every worktree shares, unless you name the interpreter.
 
-To install without activating, name the interpreter by its full path: `make build-agents PYTHON="$PWD/.venv/bin/python"`. Use the full path because some targets change folder before they run it. `PYTHON` picks the interpreter only: a target that runs a tool by name, such as `make lint` with `lint-imports`, still needs the environment activated.
+To choose the interpreter yourself, name it by its full path: `make build-agents PYTHON="$PWD/.venv/bin/python"`. Use the full path because some targets change folder before they run it. `PYTHON` picks the interpreter only: a target that runs a tool by name, such as `make lint` with `lint-imports`, still needs the environment activated.
 
 ### Component-Specific Commands
 
@@ -100,7 +100,7 @@ make build-orchestrator    # → bin/persatrix-server
 make test-go               # go test ./... -v -race -cover (every Go package)
 
 # Python agents
-make build-agents          # python3 -m pip install -e "./agents[dev]" at CI's pins (.github/python-constraints.txt)
+make build-agents          # pip install -e "./agents[dev]" into the targets' Python, at CI's pins (.github/python-constraints.txt)
 make python-constraints    # after changing agents/pyproject.toml: re-resolve those pins
 make build-agents-providers  # add the optional Gemini and watsonx SDKs at CI's pins, then:
 make lint-providers test-providers  # check both adapters against the real SDKs
