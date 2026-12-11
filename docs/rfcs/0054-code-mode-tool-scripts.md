@@ -5,7 +5,7 @@
 # renders for human readers).
 id: RFC-0054
 title: "Code Mode: Agents Act Through Short Scripts"
-summary: "Let a persona do several tool calls in one step by writing a short script, run in a restricted interpreter, whose every call passes the same checks as a direct tool call. Off by default; works with every provider that takes tools. A later phase makes a turn's file writes land only when the turn ends cleanly. Unslotted: it boards only by ruling (u), through an experiment that reuses EXP-002's projects."
+summary: "Let a persona agent make several tool calls in one step by writing a short script, run in a restricted interpreter, whose every call passes the same checks and decision seat as a direct tool call. Off by default; works with every provider that takes tools; Phase 1 scripts may call only file_read, file_write and recall_notes. A later phase lands a turn's file writes only when the turn ends cleanly, all or nothing. Unslotted: it boards only by ruling (u), through an experiment that reuses EXP-002's projects."
 type: feature
 status: proposed
 author: Maksim Khomutov
@@ -22,8 +22,8 @@ depends_on:
 **Status**: 📋 Proposed
 **Author**: Maksim Khomutov
 **Date**: 2026-12-11
-**Target**: unslotted. Nothing here boards v0.4.0 or changes [EXP-002](../experiments/EXP-002-preregistration.md). It boards only by [ruling (u)](../v0.4.x-sequencing-2026-10-21.md#rulings), through a later experiment ([Decision / Next Steps](#decision--next-steps))
-**Depends on**: RFC 0009 (Agent Identity, Security & Sandboxing — the permission check, argument check and resource limits every call in a script passes), RFC 0028 (Agent Decision Policy Engine — the hold on a tool call that needs approval, which a script must not get around)
+**Target**: unslotted (boards only by [ruling (u)](../v0.4.x-sequencing-2026-10-21.md#rulings), after EXP-002's result)
+**Depends on**: RFC 0009 (Agent Identity, Security & Sandboxing — the permission check, argument check and resource limits every call in a script passes), RFC 0028 (Agent Decision Policy Engine — the pre-tool seat that records each call and holds one that needs approval; Phase 1 needs its PR 10)
 **Relates to**: RFC 0041 (typed turn events, which a script's calls emit like direct ones), RFC 0044 (golden traces, unchanged while code mode is off), RFC 0015 (pattern extraction, a later home for scripts that worked), and RFC 0010 with the MCP bridge, unslotted by [ruling (m)](../v0.4.x-sequencing.md#rulings)
 
 ---
@@ -55,21 +55,23 @@ depends_on:
 
 ## Summary
 
-Today a persona acts one tool call at a time. Each round of calls costs a
-model call, and every result lands in the model's message window, whether
-the model needs all of it or only one line. This RFC adds **code mode**: one
-new tool, `run_code`, that lets the model write a short script calling its
-tools as functions. The script runs in a restricted interpreter that can do
-nothing on its own: it has no files, network, processes, environment or
-clock. Every call it makes goes through the same checks a direct call does
-(the agent's tool list, its permissions, the task's tool list, the argument
-check), and is logged the same way. Only what the script prints comes back
-to the model.
+Today a [persona agent](../ai-glossary.md#persona-agent) acts one tool call
+at a time. Each round of calls costs a model call, and every result lands in
+the model's message window, whether the model needs all of it or only one
+line. This RFC adds **code mode**: one new tool, `run_code`, that lets the
+model write a short script calling its tools as functions. In the script each
+[tool](../ai-glossary.md#tool) appears as a Python function, and it is still
+a tool, held to every check a tool call meets. The script runs in a
+restricted interpreter that can do nothing on its own: it has no files,
+network, processes, environment or clock. Every call it makes passes the same
+checks a direct call does (the agent's tool list, its permissions, the task's
+tool list, the argument check), goes through the same decision seat, and is
+logged the same way. Only what the script prints comes back to the model.
 
 An example. The planner has to check that no task in the plan goes to the
-site manager in the weeks she is away. Today that takes a call to read the
-plan, a call to read the leave calendar, and the model reading both in full.
-With code mode it is one script:
+site manager in the weeks the site manager is away. Today that takes a call
+to read the plan, a call to read the leave calendar, and the model reading
+both in full. With code mode it is one script:
 
 ```python
 plan = file_read(path="/workspace/shop/plan.md")
@@ -84,8 +86,10 @@ The model sees two lines and a count, not two files.
 
 Code mode is **off by default** and is built in Persatrix itself, so it works
 with every provider that takes tool definitions: Anthropic, OpenAI, Gemini,
-watsonx.ai and Ollama. A later phase, **staged writes**, makes a turn's file
-writes land only when the turn ends cleanly.
+watsonx.ai and Ollama. In Phase 1 a script may call only three tools:
+`file_read`, `file_write` and `recall_notes`. A later phase, **staged
+writes**, lands a turn's file writes only when the turn ends cleanly, all of
+them or none.
 
 The RFC is **unslotted**. It changes nothing in v0.4.0 and nothing in
 EXP-002. It boards only by ruling (u): a goal audit proposes it, an amendment
@@ -99,18 +103,18 @@ cheapest such experiment reuses EXP-002's projects and checker.
 society of AI agents that works on hard tasks for as long as they take
 ([Amendment 2026-10-18](../v0.3.x-sequencing.md#amendment-2026-10-18--a-society-that-pursues-long-goals-exp-001-measures-v040-opens)).
 EXP-002 tests that on eight-week projects whose work is kept in files: a
-plan, a budget, a register of decisions. A persona there spends most of a
-turn reading and rewriting files.
+plan, a budget, a register of decisions. A persona agent there spends most of
+a turn reading and rewriting files.
 
-**A turn's limits bite on exactly that work.** As shipped, a persona's turn
-may make 10 model calls (`max_llm_calls`), each reply holds at most 4 096
-tokens, and the whole turn has 300 seconds (the persona's `event_timeout`). Each round of
-tool calls is one of those model calls. A chain of calls that depend on each
-other (read the plan, then the files it names, then check them, then write
-the result) costs one model call per link. EXP-002's pre-registration already
-had to move one setting off what ships for this reason: a speaker keeps the
-floor for 120 seconds, not the default 45, "which most turns that use tools
-would overrun".
+**A turn's limits bite on exactly that work.** As shipped, a persona agent's
+turn may make 10 model calls (`max_llm_calls`), each reply holds at most
+4 096 tokens, and the whole turn has 300 seconds (`event_timeout`). Each
+round of tool calls is one of those model calls. A chain of calls that depend
+on each other (read the plan, then the files it names, then check them, then
+write the result) costs one model call per link. EXP-002's pre-registration
+already had to move one setting off what ships for this reason: a speaker
+keeps the floor for 120 seconds, not the default 45, "which most turns that
+use tools would overrun".
 
 **Results fill the window.** Every tool result goes into the model's message
 window, which holds 32 000 tokens in EXP-001 and EXP-002. A file read to find
@@ -122,10 +126,11 @@ turns tool servers into a TypeScript API run in an isolated sandbox.
 Anthropic reported large token savings from presenting tool servers as code,
 and its API offers programmatic tool calling, where Claude's script calls the
 caller's own tools from a hosted container. Several agent harnesses have
-added an optional code mode. The CodeAct paper (2024) found that actions written as
-code raised task success over JSON tool calls. None of this was measured on a
-society of agents working for weeks, which is the claim Persatrix exists to
-test. So this RFC proposes the feature and the experiment together.
+added an optional code mode. The CodeAct paper (2024) found that actions
+written as code raised task success over JSON tool calls. None of this was
+measured on a society of agents working for weeks, which is the claim
+Persatrix exists to test. So this RFC proposes the feature and the experiment
+together.
 
 **Why not the shell or a CLI.** A model writing shell commands gets some of
 the same benefit, but in Persatrix the shell is where the deny-by-default
@@ -139,37 +144,41 @@ and each tool keeps its own checks.
 **Why not provider-hosted code execution.** Anthropic's programmatic tool
 calling runs the script in Anthropic's container and works only with Claude.
 Persatrix runs five providers plus an offline mock. A feature built in
-Persatrix works the same on all of them. A provider-hosted path stays possible
-later ([§H](#h-later-directions-not-phases)).
+Persatrix works the same on all of them. A provider-hosted path stays
+possible later ([§H](#h-later-directions-not-phases)).
 
 ## Goals
 
-1. A persona can make several tool calls in one step by writing a short
-   script, and only what the script prints reaches its message window.
+1. A persona agent can make several tool calls in one step by writing a
+   short script, and only what the script prints reaches its message window.
 2. Every call inside a script passes exactly the checks a direct call
-   passes, refused the same way and with the same words, and is recorded the
-   same way (span, metrics, audit lines).
-3. Code mode adds no effect a direct call cannot have. The interpreter itself
-   reaches nothing; it only calls tools.
+   passes, refused the same way and with the same words, goes through the
+   same decision seat, and is recorded the same way (span, metrics, audit
+   lines, decision record).
+3. Code mode adds no kind of effect a direct call cannot have, and bounds how
+   much scripts can do: calls per script and per turn, the bytes written per
+   turn, and the size of each value a script passes to a tool.
 4. Off by default, per agent, with an explicit list of the tools a script
    may call. Turning it off leaves every prompt, golden trace and experiment
    build as it was.
 5. Works with every provider that takes tool definitions, with no provider
    feature required.
 6. Measurable: the experiment that boards it can isolate it with one switch.
-7. Phase 3: a turn's file writes land only when the turn ends cleanly.
+7. Phase 3: a turn's file writes land only when the turn ends cleanly, all
+   of them or none.
 
 ## Non-Goals
 
 - **Running code as a tool for its own sake.** No general-purpose Python:
   no imports beyond what the interpreter builds in, no files, no network,
-  no packages. A persona that needs to compute something heavy is out of
-  scope.
-- **The shell inside a script.** `shell_exec` can never be called from code
-  ([§E](#e-configuration)).
+  no packages. A persona agent that needs to compute something heavy is out
+  of scope.
+- **The shell, the network or memory writes inside a script.** `shell_exec`
+  can never be called from code; `http_request` and the tools that write
+  memory cannot in Phase 1 ([§E](#e-configuration)).
 - **Task agents and workflow steps.** The workflow engine is frozen
   ([ruling (x)](../v0.4.x-sequencing-2026-10-21.md#rulings)). Code mode is for
-  personas.
+  persona agents.
 - **The MCP bridge.** It stays unslotted. [§H](#h-later-directions-not-phases)
   says how its tools would join code mode when it comes back.
 - **Exposing Persatrix to other agents** (an MCP server, or
@@ -184,9 +193,11 @@ later ([§H](#h-later-directions-not-phases)).
 
 An agent with code mode on is offered one more tool, `run_code`, with one
 parameter, `code`, a string. Its description is built at the start of each
-turn from the tools the script may call: each one's name, parameters with
-types, defaults, and its own one-line description, written as a Python
-signature. For example:
+turn from the tools a script may call in that turn: the agent's `callable`
+list, less any tool the agent is not offered and any tool the task's
+`allowed_tools` leaves out. So a script is never told about a tool the turn
+hides. Each tool is written as a Python signature with its real return type
+and its own one-line description. For example:
 
 ```text
 run_code(code): Run a short Python script. In it you can call:
@@ -194,19 +205,22 @@ run_code(code): Run a short Python script. In it you can call:
       Read a file the agent may read.
   file_write(path: str, content: str) -> str
       Write a file the agent may write. Replaces the whole file.
-  recall_notes(query: str = "", limit: int = 10) -> str
+  recall_notes(query: str = "", limit: int = 10) -> list[dict]
       Search your notes; an empty query gives the most recent.
+      Each note has id, topic, content, tags and access_count.
 Call these with keyword arguments. A failed call raises ToolError.
 What the script prints, and the value of its last line, come back to you.
-Limits: 40 calls, 20 seconds.
+Limits: 40 calls and 20 seconds a script; 80 calls a turn.
 ```
 
-The signatures come from what the `@tool` decorator already reads: the
-`ToolDefinition.parameters` schema it builds from type hints (names, types,
-which are required) and, for default values, which that schema leaves out,
-the tool's own Python signature. No tool needs new metadata. Parameters are
-strings, integers, numbers and booleans today, all of which a script passes
-as Python values.
+Names, types and which parameters are required come from the
+`ToolDefinition.parameters` schema the `@tool` decorator already builds.
+Default values, which that schema leaves out, come from the tool's own Python
+signature. Return types cannot be read off a tool before it runs, so each
+Phase 1 tool declares one, with a new optional `returns` argument to `@tool`:
+a string, a string, and a list of dictionaries. Parameters are strings,
+integers, numbers and booleans today, all of which a script passes as Python
+values.
 
 The direct tools stay on offer beside `run_code`. A single read is still one
 plain call; a chain becomes a script. Whether to hide the direct form of the
@@ -215,38 +229,79 @@ tools a script can call is [Open Question 5](#open-questions).
 ### B. How a call inside a script runs
 
 A function call in the script pauses the interpreter and hands the name and
-the keyword arguments back to the agent. The agent then runs the call the way
-the tool round runs a direct one
-([`agents/persona_runtime/tool_round.py`](../../agents/persona_runtime/tool_round.py)):
+the keyword arguments back to the agent. The agent runs the call the way the
+tool round runs a direct one
+([`agents/persona_runtime/tool_round.py`](../../agents/persona_runtime/tool_round.py)),
+in this order:
 
-1. **The code-mode check.** The tool must be on the agent's
-   `code_mode.callable` list. If not, the call is refused: "`<name>` cannot
-   be called from code".
+1. **The script's limits.** Every call the script attempts counts against
+   the calls allowed per script and per turn before anything else runs, so a
+   script that loops on calls that are refused stops at its limit; it cannot
+   fill the audit log with refusals until its deadline.
 2. **The same admission.** A `ToolCall` is built with the name, the
    arguments and an id derived from the `run_code` call's id, and passed to
    `admit_call` ([`agents/tools/tool_list.py`](../../agents/tools/tool_list.py))
    with the same tool map, permissions and task tool list the turn uses. So
    the call is refused for a tool the agent is not offered, one the task's
    `allowed_tools` does not name, one whose declared permission the agent's
-   config does not grant, or arguments that fail the argument check. The
-   refusal text is the one the model would get for a direct call.
-3. **The same run.** An admitted call runs through the tool's `@tool`
-   wrapper, which records its span and metrics and holds its output to the
-   agent's `tool_output_bytes` cap. The tool's own checks (the path check in
+   config does not grant, or arguments that fail the argument check, with
+   the text the model would get for a direct call. `run_code` is never on
+   the map a script's calls are admitted against, so a script cannot start
+   another script.
+3. **The code-mode check.** An admitted call must also be to a tool on the
+   agent's `callable` list and in the Phase 1 set ([§E](#e-configuration)).
+   Otherwise it is refused: "`<name>` cannot be called from code". A write
+   must also fit the bytes left for the turn, and every argument must fit
+   `max_argument_bytes`.
+4. **The decision seat.** The call goes through RFC 0028's pre-tool seat,
+   which will sit in the tool round between admission and the run
+   (`tool_list.py` says so; it is RFC 0028's PR 10, not yet built). The seat
+   records the call as it records a direct one, with two more facts: the
+   `run_code` call it came from, and how many writes the script has made so
+   far, so a policy can judge a script's calls together and not only one at
+   a time. A call the seat holds is not run. The seat opens the approval as
+   it does for a direct call, and the script ends with a `ToolError` that
+   names the approval and says not to retry: the rejection a held direct
+   call gets under RFC 0028's PR 14. When the approval releases the call,
+   its result reaches the persona agent's next turn, as for a direct call.
+   Phase 1 does not start until the seat exists.
+5. **The same run.** The call runs through the tool's `@tool` wrapper, which
+   records its span and metrics. The tool's own checks (the path check in
    `file_read`, for example) run inside it as they always do.
-4. **Back to the script.** A call that succeeded returns the tool's output
-   as text, the same text the model would have been shown. A refused or
-   failed call raises `ToolError` in the script, carrying the same error
-   text. The script can catch it or let it end the script.
+6. **Back to the script.** A call that succeeded returns the tool's own
+   data as a Python value: a string, a list or a dictionary, as the tool
+   built it. It is not turned into the text the model would see, and it is
+   not wrapped as untrusted text. Cuts still apply: the agent's
+   `tool_output_bytes` cap, which the `@tool` wrapper applies to every call's
+   data, and a tool's own limit, such as `file_read`'s 100 KB. When either
+   cuts, the result says so. `ToolResult` gains a `cut` field, which the
+   wrapper sets when the cap cuts and a tool sets from a cut helper that
+   returns the text and whether it cut it. The script's result names each
+   cut call ([§C](#c-what-comes-back-to-the-model)), so a count made over a
+   cut file is not mistaken for a count over the whole file. A refused or
+   failed call raises `ToolError` with the text the model would get. The
+   script can catch it or let it end the script.
 
-`run_code` itself is never on the tool map a script sees, so a script cannot
-start another script.
+**Where the script runs.** The interpreter's own steps never run on the
+agent's event loop: a long step there would freeze the agent's gRPC server
+and every other turn, and the turn's timeout, which can stop work only where
+it waits, could not stop it. The steps run in a worker thread, or in a child
+process if Phase 0 chooses one, under the interpreter's own deadline. Each
+tool call is handed back to the event loop and run there as an ordinary
+awaited call, inside a copy of the turn's context, so the tool reads the
+turn's own session, request scope and acting classification. The script's
+deadline is the smaller of `max_seconds` and the time left in the turn.
+
+**Writes.** A call counts as a write when its tool declares the
+`filesystem:write` or `memory:write` permission. In Phase 1 that is
+`file_write` alone. The path a write names is the call's `path` argument.
 
 ### C. What comes back to the model
 
 The `run_code` result is the script's printed output, then the value of its
-last line if it has one, followed by a one-line footer: how many calls the
-script made and how many of them were writes. For example:
+last line if it has one, followed by a one-line footer: the calls the script
+made, the writes among them, any call whose output its tool cut, and the
+time it took. For example:
 
 ```text
 1 clashes
@@ -254,7 +309,7 @@ script made and how many of them were writes. For example:
 [run_code: 2 calls, 0 writes, 0.1 s]
 ```
 
-Three rules shape it:
+Four rules shape it:
 
 - **A cap.** The result is held to the agent's `tool_output_bytes` cap like
   any tool's, and to a code-mode cap of its own when that is lower
@@ -264,14 +319,22 @@ Three rules shape it:
   `http_request`, `recall_channel_messages` and `shell_exec` reaches the model
   inside an `<external_data>` envelope (`maybe_wrap_tool_content` in
   [`agents/security.py`](../../agents/security.py)), because it is other
-  people's text. A script can copy that text into what it prints. So if any
-  call in the script went to a tool the fence covers, the whole result is
-  fenced.
+  people's text. A script can copy that text into what it prints, into an
+  error message, or into a path it writes. So if any call in the script went
+  to a tool the fence covers, the whole result is fenced: the output, the
+  footer and the error report alike.
 - **An honest error.** A script that fails returns the error, its line, and
-  the calls made before it, including writes: "Error on line 7: KeyError
-  'week'. Before it: 3 calls, 1 write (`/workspace/shop/plan.md`)." Until
-  staged writes exist, a write is not undone when a later line fails, and the
-  model has to know which writes landed.
+  every call made before it, with the path of each write: "Error on line 7:
+  KeyError 'week'. Before it: 3 calls, 1 write (`/workspace/shop/plan.md`)."
+  Until staged writes exist, a write is not undone when a later line fails,
+  and the model has to know which writes landed.
+- **A record when the turn ends first.** If the turn's timeout stops the
+  script, no result reaches the model, and the turn's failure record holds
+  only its cause and a fixed sentence, never text from outside. So the calls
+  the script made, with the path of each write, go to two places: one
+  warning line on the `agents.tools.audit` logger for the operator, and a
+  note in the agent's working memory that its next turn reads. The note is
+  fenced like a result, since a path can carry text the script read.
 
 ### D. The interpreter
 
@@ -281,10 +344,11 @@ The script runs in an interpreter that meets these requirements:
    environment variables, clock or imports beyond its built-in subset. The
    only way out is a call to a function the agent hands it.
 2. It pauses at each such call and resumes with the result, so the agent's
-   own async tool code runs the call.
+   own async tool code runs the call on the event loop
+   ([§B](#b-how-a-call-inside-a-script-runs)).
 3. It enforces limits: wall time, a step or instruction budget, memory, and
-   recursion depth. It can be stopped from outside within the turn's own
-   time limit.
+   recursion depth. It can be stopped from outside, from another thread or
+   process, before the turn's own time runs out.
 4. It runs on the platforms the agents run on (Linux and macOS; Windows is
    [Open Question 2](#open-questions)), under Python 3.11 and later, with a
    licence that fits the project's.
@@ -296,7 +360,7 @@ Candidates, to be measured in Phase 0:
 | Candidate | What it is | For | Against |
 |---|---|---|---|
 | **Monty** (Pydantic) | A Python-subset interpreter written in Rust, built for model-written code; pauses at external function calls | In-process, starts in microseconds, nothing reachable by default | Young; its README called it experimental when this RFC was written; only a subset of Python |
-| CPython in a child process | Full Python under RFC 0009's `ResourceLimiter`, calling back to the agent over a pipe | Full language | Must strip every import and builtin that reaches out; isolation depends on the OS; slow to start |
+| CPython in a child process | Full Python in a separate process, calling back to the agent over a pipe | Full language | Must strip every import and builtin that reaches out; isolation depends on the OS ([Security 1](#security-considerations)); slow to start |
 | WebAssembly (Pyodide in a WASM runtime) | CPython compiled to WASM | Strong isolation | Heavy dependency; slow start; async callbacks are awkward |
 | A plan, not a script | A JSON list of calls where an argument can name an earlier result | Nothing to sandbox | No conditions or loops, so most of the gain is lost |
 
@@ -306,8 +370,7 @@ on measurements, not on this table ([Open Question 1](#open-questions)).
 
 ### E. Configuration
 
-Code mode is a block on an agent's entry in `config/agents.yaml`, validated
-by `schemas/agent.schema.json` and `make validate`:
+Code mode is a block on an agent's entry in `config/agents.yaml`:
 
 ```yaml
 - id: planner
@@ -320,48 +383,66 @@ by `schemas/agent.schema.json` and `make validate`:
   code_mode:
     enabled: true
     callable: [file_read, file_write, recall_notes]
-    max_calls: 40          # calls one script may make
-    max_seconds: 20        # wall time of one script
-    max_output_bytes: 16000
+    max_calls: 40               # calls one script may make
+    max_seconds: 20             # wall time of one script
+    max_output_bytes: 16000     # what one script's result may hand the model
+    max_calls_per_turn: 80      # calls all of a turn's scripts may make
+    max_write_bytes_per_turn: 262144
+    max_argument_bytes: 65536   # the largest value a script passes to a tool
 ```
 
-The rules:
+The rules, each enforced **when the agent runs**, not only by
+`make validate`, since nothing checks an agent's schema when it starts:
 
 - **Off unless `enabled: true`.** Without the block, nothing changes: the
   agent is offered exactly the tools it was offered before.
+- **The Phase 1 set.** A script may call only `file_read`, `file_write` and
+  `recall_notes`, and only those of them the agent's `callable` lists. The
+  set is fixed in the code-mode module, not in config. It leaves out
+  `shell_exec` always, since a loop over shell commands would multiply the
+  exposure ISSUE-0196 describes; `http_request`, since a script could read
+  private files and post them out with no model call in between; the tools
+  that write memory (`store_note`, `update_note`, `delete_note`), since
+  `store_note` with a `contact:<id>` topic feeds a person's record, which
+  follows them into every conversation; and `recall_channel_messages`, the
+  most untrusted text a persona agent reads. Widening the set is
+  [Open Question 3](#open-questions).
 - **Deny by default.** `callable` must be listed; an empty or missing list
-  makes code mode useless, not open. Each name must be a tool the agent is
-  offered, or `make validate` fails.
-- **Never the shell.** `shell_exec` cannot be listed. A loop over shell
-  commands would multiply the exposure ISSUE-0196 describes.
-- **Not `http_request` in Phase 1.** A script that reads private files and
-  posts them out in one step, with no model call in between, is the
-  exfiltration case this RFC will not open first
-  ([Open Question 3](#open-questions)).
-- **Limits that fit the turn.** `max_seconds` must be below the agent's
-  `event_timeout`. Defaults: 40 calls, 20 seconds, 16 000 bytes.
+  makes code mode useless, not open.
+- **A block that does not check turns code mode off.** When the agent
+  starts, it checks its block: unknown keys, a name outside the Phase 1 set,
+  a limit that is not a positive number, `max_seconds` not below the agent's
+  `event_timeout`. Any of these leaves code mode off and writes one warning
+  log line that names the reason. `make validate` checks the same rules
+  earlier, against `schemas/agent.schema.json`.
+- **What the turn offers.** Whether a listed tool is offered is decided each
+  turn, as [§A](#a-what-the-model-is-offered) says, since the note tools are
+  bound to the agent and need no entry on its `tools` list.
+- **Volume.** A model's direct `file_write` carries at most what one reply
+  holds, 4 096 tokens as shipped. A script can build a value of any size, so each
+  argument is held to `max_argument_bytes` (default 64 KB, about four
+  replies), each turn's writes to `max_write_bytes_per_turn` (default
+  256 KB), and each turn's script calls to `max_calls_per_turn` (default 80),
+  however many `run_code` calls the turn makes.
 
 ### F. How it fits the rest of the runtime
 
 - **Budget.** A script costs no model call. The wallet lease
   ([RFC 0023](0023-llm-call-leasing.md)) covers model calls, so it is
   unchanged; a script's CPU is held by the interpreter's limits.
-- **Decision records and the hold.** A call inside a script reaches
-  `admit_call` like a direct one, so the decision engine's record of a tool
-  call ([RFC 0028](0028-agent-decision-policy-engine.md), action class
-  `tool_call`) applies to it. When RFC 0028 Phase 2a holds a call for
-  approval, a persona's held call returns at once and is released into a
-  later turn. A script cannot wait for that, so a tool that a policy may
-  hold cannot be called from code: the call is refused with "call
-  `<name>` directly so it can be approved" ([Open Question 4](#open-questions)).
+- **Decision records and the hold.** Through the pre-tool seat, as
+  [§B](#b-how-a-call-inside-a-script-runs) step 3 says. A tool call is the
+  `tool_call` action class of [RFC 0028](0028-agent-decision-policy-engine.md)
+  whether a script or the model made it. When RFC 0028 Phase 2a holds a
+  persona agent's call for approval, the call returns at once and is released
+  into a later turn. A script cannot wait for that, so a held call ends the
+  script ([Open Question 4](#open-questions)).
 - **Turn events.** When [RFC 0041](0041-typed-event-taxonomy-lifecycle-callbacks.md)'s
   typed events land, a script's calls emit the same tool-call and tool-result
   events as direct ones, each naming the `run_code` call it came from.
 - **Golden traces and the offline demo.** Off by default, so no golden
   changes. The offline mock provider never asks for tools, so the offline
   demo is untouched either way.
-- **Memory tools.** The note tools are bound to each agent and need no entry
-  on its `tools` list. They can be on `callable` like any other tool.
 
 ### G. Staged writes (Phase 3)
 
@@ -374,22 +455,51 @@ can write many files and fail on its last line.
 
 **The change.** With `workspace_writes: staged` on an agent (default
 `direct`, today's behaviour), `file_write` writes to a staging copy for the
-turn, and `file_read` in the same turn sees the staged copy. When the turn
-ends cleanly, the staged files are moved into place, each one whole (written
-aside, then renamed). When the turn fails (a limit, an error, the timeout),
-they are dropped, and the turn's failure record says how many writes were
-dropped and which files they were for.
+turn, and `file_read` in the same turn sees the staged copy. The staging area
+lives in the agent's own data folder, outside every path any agent's file
+permissions allow, so no tool can read or write it. A target that exists
+and is not a regular file (a named pipe, a device) is refused when the write
+is staged. When the turn fails (a limit, an error, the timeout), the staged
+files are dropped, and the note in the agent's working memory
+([§C](#c-what-comes-back-to-the-model)) says which.
 
-**Two cases it must handle.**
+**When landing happens.** After the turn's handler has returned cleanly:
+outside the turn's timeout, which cannot interrupt it, and still under the
+agent's own lock, so the agent's next turn cannot start until the landing
+has finished or given up.
 
-- **Someone else changed the file.** If another agent wrote the same file
-  after this turn first read or staged it, landing the staged copy would
-  silently undo their work. The staging area keeps a fingerprint of each file
-  as first seen; a file whose fingerprint changed is not landed, and the
-  agent's next turn is told which.
-- **A crash mid-landing.** Renaming several files is not one step. A short
-  journal, written before the first rename and removed after the last, lets
-  the agent finish or roll back the set at its next start.
+**Landing, all or nothing.**
+
+1. Take the workspace lock: a lock file the operating system holds for one
+   process at a time. Every `file_write` takes it too, in `direct` mode as
+   well, so a landing and another agent's write cannot interleave. Today's
+   write locks are held per path inside one process, which does not cover
+   two agent processes sharing a workspace. Waiting for the lock is bounded
+   (`landing_lock_seconds`, default 10). A landing that gives up drops its
+   writes and reports it; a direct write that gives up fails as a tool
+   error.
+2. Compare the fingerprint of every file the turn read or is about to write
+   with the one taken when the turn first touched it. If any differs, another
+   writer changed it since, and the turn's work may rest on what it no longer
+   says: nothing lands, the lock is released, and the agent's next turn is
+   told which file changed and that none of its writes landed.
+3. Write a journal that lists every target and keeps a copy of each file
+   as it was before.
+4. For each staged file, check its final path again with the path check,
+   copy it to a temporary name in the target's own folder, and rename it
+   into place. Copying first means a workspace on another disk works; the
+   rename within one folder is what makes each file land whole.
+5. Remove the journal and release the lock.
+
+**A crash halfway** leaves the journal. The operating system releases the
+lock when the process dies, so other agents may write before the crashed
+agent restarts. Whichever agent next takes the workspace lock therefore
+recovers the journal first. It rolls back only the files whose current
+fingerprint still matches the version the crashed landing wrote, and leaves
+alone any file another writer has changed since. An experiment whose harness
+requires a restart to leave the workspace exactly as it was, as EXP-002's
+does, must stop its agents cleanly between sessions and treat a journal it
+finds as a fault of the run.
 
 Staged writes have their own switch and their own comparison in the
 experiment, so the two effects can be told apart. They do not need code mode
@@ -407,9 +517,9 @@ None of these is proposed for building here. Each would need its own route.
   and looked up on demand, instead of every schema sitting in every prompt.
 - **A library the society grows.** A script that worked could be kept as a
   reusable pattern, the kind [RFC 0015](0015-process-automation-pattern-extraction.md)'s
-  pattern extraction collects, and offered back to the society as a named function, reviewed by the
-  member who checks the team's work. Agents working for weeks would then build
-  their own tools.
+  pattern extraction collects, and offered back to the society as a named
+  function, reviewed by the member who checks the team's work. Agents
+  working for weeks would then build their own tools.
 - **Provider-hosted code execution.** For Claude, Anthropic's programmatic
   tool calling could run the script in its container while the calls still
   run here, through the same checks. That is an optimisation for one
@@ -423,62 +533,80 @@ None of these is proposed for building here. Each would need its own route.
    it. Phase 0 includes a review of the chosen interpreter and a suite of
    known Python sandbox escapes (introspection through dunder attributes,
    frames, imports, format strings). If the in-process interpreter does not
-   pass, the script runs in a child process under RFC 0009's
-   `ResourceLimiter`, with an empty environment. A shell command gets the
-   environment `tool_process_env` builds, which drops every `SECURITY_*`
-   variable but keeps the provider keys (ISSUE-0196); a script needs no
-   variables at all.
-2. **No new path to any effect.** Every effect a script has is a tool call
-   that passed `admit_call` and ran through the tool's own checks. The
-   `callable` list can only narrow what the agent's tools already allow.
+   pass, a child process is not enough by itself. Under the same user on
+   Linux, it can still read the agent's starting environment, provider keys
+   included, in `/proc/<agent pid>/environ`, and RFC 0009's
+   `ResourceLimiter` limits CPU only. So the child must run as another user
+   or in its own namespace, with an empty environment and a memory limit as
+   well as a CPU limit. If the host cannot give that, Phase 0 fails closed:
+   code mode is not built.
+2. **No new kind of effect.** Every effect a script has is a tool call that
+   passed `admit_call`, the code-mode check and the decision seat, and ran
+   through the tool's own checks. The `callable` list and the Phase 1 set
+   can only narrow what the agent's tools already allow.
 3. **More calls per model decision.** A script makes up to `max_calls` calls
    without the model seeing each result. Text a script reads cannot change
    which code runs, since the script is fixed once written. But it can choose
-   arguments, if the script uses what it read as a path or content. The
-   `callable` list, the per-call path checks and the call cap bound what
-   that can do.
-4. **Exfiltration in one step.** Reading private data and sending it out
-   with no model call in between is why `http_request` is not callable in
-   Phase 1 and `shell_exec` never is.
+   arguments, if the script uses what it read as a path or as content. The
+   Phase 1 set, the per-call path checks and the limits bound what that can
+   do. A script can still copy what the agent may read into what it may
+   write, as a chain of direct calls can, without a model call in between.
+4. **Leaving the agent in one step.** Reading data and sending it somewhere
+   others will see it, with no model call in between, is why the Phase 1
+   set leaves out `http_request`, `shell_exec`, the memory-writing tools and
+   channel recall. `file_write` stays, inside the agent's write paths: a
+   shared workspace is where its work is meant to go.
 5. **Untrusted text in the result.** Fenced as [§C](#c-what-comes-back-to-the-model)
-   says, whenever a call in the script went to a fenced tool.
-6. **Resource use.** Calls, wall time, memory, steps and output are each
-   capped, and the turn's `event_timeout` still bounds the whole turn.
+   says, whenever a call in the script went to a fenced tool: output, footer
+   and error report alike.
+6. **Resource use.** Calls, writes, bytes written and argument size are
+   capped per script and per turn; wall time, memory and steps per script;
+   and the turn's `event_timeout` still bounds the whole turn, since the
+   interpreter never runs on the event loop.
 7. **The audit trail.** Each call inside a script leaves the same span,
-   metrics and audit lines as a direct call. Each script adds one record on
-   the `agents.tools.audit` logger: its outcome, call count, write count,
-   duration and a hash of its text. The text itself is logged under the same
-   rule as tool arguments (`tool_payload_capture_mode`), not always. Like
-   today's tool audit lines, these reach the orchestrator's log stream, not
-   its checksummed audit chain.
+   metrics, audit lines and decision record as a direct call. Each script
+   adds one record on the `agents.tools.audit` logger: its outcome, call
+   count, write count, duration and a hash of its text. The text itself is
+   logged under the same rule as tool arguments
+   (`tool_payload_capture_mode`), not always. Like today's tool audit lines,
+   these reach the orchestrator's log stream, not its checksummed audit
+   chain.
 8. **Secrets.** The interpreter has no environment. ISSUE-0196's gap is not
    widened, since the shell is not callable.
-9. **Staged writes.** The staging area lives where no tool can read or write
-   it directly. Each staged file's final path is checked again by the path
-   check at landing time, so a link swapped in between cannot redirect a
-   write.
+9. **Staged writes.** The staging area is outside every path an agent's
+   permissions allow. Each staged file's final path is checked again at
+   landing, under the workspace lock. That narrows the gap between the check
+   and the rename; it does not close it against a process outside the
+   agents' tools that swaps a link inside the workspace at that moment.
 
 ## Phased Implementation Plan
 
-### Phase 0: Interpreter spike and PR plan
+### Phase 0: Interpreter spike
 
-A spike on a branch that is not merged measures the candidates in
-[§D](#d-the-interpreter) against its five requirements and runs the escape
-suite. The result, with the chosen interpreter, goes into this RFC's PR plan
-once it is accepted. No product code merges in Phase 0.
+A spike on a branch that is never merged measures the candidates in
+[§D](#d-the-interpreter) against its five requirements, runs the escape
+suite, and measures the default limits on EXP-002-sized files. It may run
+before the RFC boards, since nothing merges; its measurements feed the
+experiment's pre-registration ([Decision / Next Steps](#decision--next-steps))
+and, once the RFC is accepted, its PR plan.
 
-### Phase 1: `run_code` for personas, off by default
+### Phase 1: `run_code` for persona agents, off by default
 
-In order, each test-first:
+Starts only after RFC 0028's PR 10 has built the pre-tool seat. In order,
+each test-first:
 
-1. The `code_mode` block in the agent schema, and its validation rules.
-2. The `CodeRunner` interface and the chosen interpreter behind it, with
-   limits.
-3. The `run_code` tool: the description built from `callable`, the
-   code-mode check, the calls through `admit_call`, `ToolError`.
-4. The result: cap, fence, footer, the error with the calls before it, and
-   the per-script audit record.
-5. The persona guide and the glossary.
+1. The `code_mode` block in the agent schema, its start-up check, and the
+   Phase 1 set.
+2. The `CodeRunner` interface and the chosen interpreter behind it, run off
+   the event loop, with limits.
+3. The `run_code` tool: the description built per turn, with the declared
+   return types; the calls through the limits, admission, the code-mode
+   check, the decision seat and the run; the turn's context; `ToolError`;
+   and the `cut` field on `ToolResult`.
+4. The result: cap, fence, footer, the error with the calls before it, the
+   call log in the audit line and the working-memory note when the turn
+   times out, and the per-script audit record.
+5. The persona agents guide.
 
 ### Phase 2: The measurement
 
@@ -496,16 +624,20 @@ own comparison in an experiment.
 
 | Layer | File | Change |
 |---|---|---|
-| Python agents | `agents/tools/code_mode.py` (new) | `run_code`: description, code-mode check, calls through `admit_call`, result |
-| Python agents | `agents/tools/code_runner.py` (new) | `CodeRunner` interface and the interpreter adapter |
-| Python agents | `agents/persona_runtime/tool_round.py` | Offer `run_code` when code mode is on; run it |
+| Python agents | `agents/tools/code_mode.py` (new) | `run_code`: the per-turn description, the Phase 1 set, the code-mode check and limits, the calls, the result |
+| Python agents | `agents/tools/code_runner.py` (new) | `CodeRunner` interface; the interpreter adapter, off the event loop |
+| Python agents | `agents/persona_runtime/tool_round.py` | Offer `run_code` when code mode is on; run a script's calls through the same admission and pre-tool seat as direct calls |
+| Python agents | `agents/tools/registry.py` | `ToolResult.cut`, set when the output cap cuts; the optional `returns` argument to `@tool` |
+| Python agents | `agents/tools/sandbox.py`, `agents/tools/builtin.py`, `agents/tools/memory_tools.py` | A cut helper that says whether it cut; the Phase 1 tools declare `returns` and set `cut` |
 | Python agents | `agents/security.py` | The fence rule for `run_code`'s result |
-| Python agents | `agents/tools/staged_writes.py` (new, Phase 3) | Staging, fingerprints, journal, landing |
-| Python agents | `agents/tools/builtin.py` (Phase 3) | `file_read` and `file_write` through the staging area when staged |
-| Python agents | `agents/validate.py` | `callable` is offered; no `shell_exec`; `max_seconds` below `event_timeout` |
+| Python agents | `agents/memory/working.py` | The note a timed-out script leaves for the next turn |
+| Python agents | `agents/persona_runtime/__init__.py` (Phase 3) | Landing after the turn's handler returns, under the agent's lock |
+| Python agents | `agents/tools/staged_writes.py` (new, Phase 3) | Staging, fingerprints, workspace lock, journal, landing, recovery by the next lock holder |
+| Python agents | `agents/tools/builtin.py`, `agents/tools/bounded_io.py` (Phase 3) | `file_read` and `file_write` through the staging area; every write takes the workspace lock |
+| Python agents | `agents/validate.py` | The same rules `make validate` checks |
 | Python agents | `agents/pyproject.toml`, the CI constraints | The interpreter dependency, pinned |
 | Schemas | `schemas/agent.schema.json` | The `code_mode` block; `workspace_writes` (Phase 3) |
-| Docs | `docs/guides/persona-agents.md`, `docs/ai-glossary.md` | How to turn it on; the glossary entries |
+| Docs | `docs/guides/persona-agents.md` | How to turn it on |
 | Tests | `tests/unit/python/test_code_mode_*.py` | [Test Strategy](#test-strategy) |
 
 No Go, Rust or proto change.
@@ -518,34 +650,67 @@ code:
 - Off by default: an agent without the block is offered exactly today's
   tools. A positive control turns it on and sees `run_code`, so the
   assertion can fail.
-- Parity with direct calls: one table of cases (a tool not offered, one the
-  task's list does not name, a permission not granted, arguments that fail
-  the check, a path the tool refuses) is run once as direct calls and once
-  from a script. Each case must be refused in both, with the same text.
-- The code-mode check: a tool not on `callable`, `shell_exec` in any form,
-  and `run_code` inside a script are refused.
+- Parity with direct calls, driven through the persona agent's turn loop
+  (`_on_event_inner`) with a scripted model, not by calling the code-mode
+  module directly, so a turn loop that dropped the task's tool list would
+  fail it. One table of cases (a tool not offered, one the task's
+  `allowed_tools` does not name, a permission not granted, arguments that
+  fail the check, a path the tool refuses) is run once as direct calls and
+  once from a script, in a turn started by a `TASK_ASSIGNED` event that
+  carries an `allowed_tools` list, with the note tools included. Each case
+  must be refused in both, with the same text.
+- The description: a tool the task's list leaves out, or the agent is not
+  offered, is not in `run_code`'s description.
+- The code-mode check: a tool outside `callable`, every tool outside the
+  Phase 1 set (`shell_exec`, `http_request`, the memory-writing tools,
+  `recall_channel_messages`), and `run_code` inside a script are refused.
+  A block that lists one of them leaves code mode off and logs why.
+- The decision seat: a script's call is recorded with its parent and the
+  running write count; a held call opens the approval, raises a `ToolError`
+  that says not to retry, and no later call in that script runs.
+- The turn's context: a turn with a session other than the default and an
+  acting level above public, with notes planted outside that session and
+  above that level. `recall_notes` from a script returns exactly what a
+  direct call in the same turn returns, and a control that runs the call
+  without the turn's context returns something else, so the test can
+  fail.
+- The event loop: a script that spins for its whole deadline does not stop
+  another coroutine on the loop from running, and the turn's timeout ends
+  the turn on time.
+- Values: a script gets `recall_notes`' list as a list; a `file_read` of a
+  file over 100 KB, and a call cut by the `tool_output_bytes` cap, are each
+  named as cut in the footer.
 - The interpreter reaches nothing: opening a file, a socket, an environment
   variable, an import, and each escape in the Phase 0 suite fail, each with a
   positive control showing the test would notice success.
-- Limits: calls, wall time, memory and output, each at its edge and one past
-  it.
-- The result: the fence when any fenced tool was called and not otherwise,
-  the footer, and the error that names the writes before it.
+- Limits: calls per script and per turn, writes and bytes per turn, argument
+  size, wall time, memory and output, each at its edge and one past it.
+  Refused calls count: a script that loops on a refused call stops at its
+  call limit.
+- The result: the fence over output, footer and error when any fenced tool
+  was called, and not otherwise; the error that names the writes before it;
+  when the turn times out, the audit line and the fenced working-memory note
+  with the calls made.
 - A mutation table over the checks, with additive mutations as well as
-  removed ones: a check moved after the call, a refusal that returns
-  success, an extra tool added to the script's map.
+  removed ones: a check moved after the run, a refusal that returns
+  success, an extra tool added to the Phase 1 set, the seat skipped.
 
 **Integration.** A scripted `LLMClient`, mocked at the boundary, drives one
-persona turn in which the model writes a script that reads three files and
-writes one. The files, the spans, the metrics and the audit records are
-checked.
+persona agent's turn in which the model writes a script that reads three
+files and writes one. The files, the spans, the metrics, the decision
+records and the audit records are checked.
 
-**Live.** One manual test, a persona with code mode on, a real provider and a
-multi-file task, run before the experiment's practice runs.
+**Live.** One manual test, a persona agent with code mode on, a real
+provider and a multi-file task, run before the experiment's practice runs.
 
 **Phase 3.** A turn that fails after two writes leaves both files unchanged;
-one that ends cleanly lands both; a file another agent changed is not
-landed; a journal left by a crash is finished at the next start.
+one that ends cleanly lands both; a turn whose target, or a file it only
+read, another agent changed lands none of its writes; two agent processes
+landing on one workspace never interleave; the agent's next turn does not
+start before a landing ends; a landing that cannot get the lock in time
+drops its writes; a named pipe as a target is refused; a workspace on
+another disk lands; a journal left by a crash is recovered by the next lock
+holder, which leaves a file changed since alone.
 
 ## Open Questions
 
@@ -555,9 +720,13 @@ landed; a journal left by a crash is finished at the next start.
 2. **Windows.** Agents run in Linux containers in production, and RFC 0009
    already gives Windows only a wall-time limit. Does code mode run there, or
    refuse to turn on?
-3. **`http_request` from code.** Never, or later behind a rule that a script
-   which read a fenced tool's output cannot also call it?
-4. **Held tools.** Refusing them inside scripts is simple. The alternative,
+3. **Widening the Phase 1 set.** Which tools join it later, and under what
+   rule? One candidate: a script that called a source (a fenced tool, or a
+   tool that reads memory) may not then call a sink that reaches someone
+   else (the network, a memory write that crosses conversations, a channel).
+   `http_request`, the memory-writing tools and channel recall would each
+   join only under such a rule.
+4. **Held calls.** Ending the script on a hold is simple. The alternative,
    pausing the script and resuming it after approval, would need the
    interpreter's state kept across turns. Is the simple rule enough?
 5. **Hide the direct form?** When code mode is on, should the tools on
@@ -571,8 +740,9 @@ landed; a journal left by a crash is finished at the next start.
    is the society, the one agent, or both.
 7. **One RFC or two?** Staged writes stand alone. They could become an RFC of
    their own at acceptance, so that each boards on its own evidence.
-8. **The default limits.** 40 calls, 20 seconds and 16 000 bytes are guesses.
-   Phase 0 and the practice runs should set them.
+8. **The default limits.** The defaults in [§E](#e-configuration) are
+   guesses. Phase 0 measures them, and the experiment's pre-registration
+   fixes them before any scored run.
 
 ## Decision / Next Steps
 
@@ -584,24 +754,33 @@ off by default after.
 all three conditions:
 
 1. A [goal audit](../methodology/process-glossary.md#goal-audit) proposes
-   Phase 1, in a version plan or in an amendment.
+   Phase 1, in a version plan or in the amendment itself.
 2. That amendment says how it serves the goal: longer stretches of tool work
    per turn, for agents that work on one goal for weeks.
 3. A merged pre-registration names the comparison that isolates it and the
-   outcome that counts against it. The sketch: EXP-002's society against the
-   same society with code mode on, nothing else changed; the outcome against
-   is no gain in milestones reached per dollar, or more failed hidden checks.
-   Calls per turn and turns that end at a limit are measured beside it.
+   outcome that counts against it. The sketch: two arms run fresh, on one
+   commit and one model, with EXP-002's projects, messages, team and
+   checker: the society as it ships, and the same society with code mode on,
+   nothing else changed. EXP-002's own arm S is not reused, since it ran on
+   an older commit. The outcome against is no gain in milestones reached per
+   dollar, or more failed hidden checks. Calls per turn and turns that end
+   at a limit are measured beside it. The limits are fixed in the
+   pre-registration.
 
 Phase 3 boards the same way, on its own comparison.
 
 **Next steps, in order.**
 
 1. Review of this RFC.
-2. After EXP-002's result, the next strategy review takes up whether to
-   propose code mode through a goal audit.
-3. If it does: the experiment's pre-registration, then the amendment.
-4. Once boarded and accepted: the Phase 0 spike and the PR plan.
+2. The Phase 0 spike, on a branch that is never merged, to measure the
+   interpreter and the limits. It may run at any time.
+3. After EXP-002's result, the next strategy review considers code mode. It
+   can recommend a goal audit; the audit itself sits in a version plan or in
+   an amendment.
+4. If the audit proposes it: the experiment's pre-registration, with the
+   limits fixed, then the amendment that boards Phase 1.
+5. Once boarded, accepted, and RFC 0028's PR 10 merged: the PR plan and
+   Phase 1.
 
 ## Related Documentation
 
@@ -610,9 +789,10 @@ Phase 3 boards the same way, on its own comparison.
   starts from.
 - [RFC 0009 — Security & Sandboxing](0009-security-sandboxing.md) — the
   permission check, argument check and resource limits a script's calls
-  and a child-process interpreter reuse.
+  reuse.
 - [RFC 0028 — Agent Decision Policy Engine](0028-agent-decision-policy-engine.md)
-  — the hold on tool calls that need approval.
+  and its [PR plan](0028-pr-plan.md) — the pre-tool seat and the hold on
+  tool calls that need approval.
 - [ISSUE-0196](../issues/ISSUE-0196-shipped-shell-allowlist-voids-the-file-and-network-rules.md)
   — why the shell is not the way to compose calls.
 - [Persona agents guide](../guides/persona-agents.md) — tools, permissions

@@ -153,13 +153,14 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 - **Disallowed:** "code execution" (the script runs nothing on its own; it
   only calls tools), "sandbox" (when meaning the feature)
 - **Definition:** 📋 **Proposed**
-  ([RFC 0054](rfcs/0054-code-mode-tool-scripts.md), unslotted) — a persona
-  setting that offers one more **Tool**, `run_code`, which takes a short
-  Python script calling the agent's tools as functions. The script runs in a
-  restricted interpreter that reaches no file, network, process or
-  environment on its own. Each call in it passes the checks a direct tool
-  call passes, and only what the script prints reaches the model. Not built:
-  no agent is offered `run_code` today.
+  ([RFC 0054](rfcs/0054-code-mode-tool-scripts.md), unslotted) — a setting on
+  a **Persona Agent** that offers one more **Tool**, `run_code`, which takes a
+  short Python script. In the script each tool the agent may call from code
+  appears as a Python function; it is still a **Tool**, and each call passes
+  the checks and the decision seat a direct tool call passes. The script runs
+  in a restricted interpreter that reaches no file, network, process or
+  environment on its own, and only what it prints reaches the model. Not
+  built: no agent is offered `run_code` today.
 - **Example:** "With code mode on, the planner checked the plan against the
   leave calendar in one script and saw two lines, not two files."
 
@@ -167,10 +168,12 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 - **Aliases:** —
 - **Disallowed:** "transaction" (each file lands whole; a journal, not a
   database transaction, holds the set together)
-- **Definition:** 📋 **Proposed** (RFC 0054 Phase 3, unslotted) — a
-  per-agent setting under which a turn's `file_write` calls go to a staging
-  copy and land only when the turn ends cleanly; a failed turn's writes are
-  dropped. Today a turn that passes a limit keeps the files it wrote.
+- **Definition:** 📋 **Proposed**
+  ([RFC 0054](rfcs/0054-code-mode-tool-scripts.md#g-staged-writes-phase-3)
+  Phase 3, unslotted) — a per-agent setting under which a turn's
+  `file_write` calls go to a staging copy and land only when the turn ends
+  cleanly, all of them or none; a failed turn's writes are dropped. Today a
+  turn that passes a limit keeps the files it wrote.
 - **Example:** "With staged writes on, the turn that timed out left the
   budget and the register as they were."
 
