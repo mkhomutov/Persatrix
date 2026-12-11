@@ -64,7 +64,7 @@ Language-specific rules live in the instruction files under `.github/instruction
 
 Key patterns: `@tool(name=...)` auto-generates a tool's parameter schema; three-tier memory (Episodic/Relationship/Working); optimization profiles in `config/optimization.yaml`.
 
-What is checked before a tool runs: the `permissions=[...]` a tool declares with `@tool`, against the agent's config, and a task's `allowed_tools` list when it names any tool. Anything finer than a permission's name (which path, which command, which domain) is checked only in the tool's own body, as the built-in file, shell and HTTP tools do. Sub-agents are not in use, and nothing narrows what one may do ([ISSUE-0285](../docs/issues/ISSUE-0285-sub-agent-permission-rule-and-delegation-timeout-are-not-built.md)). The details, with the seven names a tool may declare, are in [the Python rules](instructions/python-agents.instructions.md).
+What is checked before a tool runs (`admit_call` in `agents/tools/tool_list.py`): that the agent runs that tool at all, that a task's `allowed_tools` list allows it when the list names any tool, that the agent's config grants every permission the tool declares with `@tool(permissions=[...])`, and that the arguments fit the tool's signature and any limit it declares with `@tool(narrow=...)`. Anything else, such as which path, command or domain a call may reach, is for the tool's own body to check, as the built-in file, shell and HTTP tools do. Sub-agents are not in use, and no rule limits what one may do ([ISSUE-0285](../docs/issues/ISSUE-0285-sub-agent-permission-rule-and-delegation-timeout-are-not-built.md)). The details, with the seven names a tool may declare, are in [the Python rules](instructions/python-agents.instructions.md).
 
 ## TDD
 
@@ -82,7 +82,7 @@ Per-language details are in `.github/instructions/`. Key rules:
 
 ## Where to read how things work
 
-[FILEMAP.md](../FILEMAP.md) lists every tracked file. `templates/personas.yaml` holds the persona archetypes that the blueprints name with `extends:`; nothing applies them yet ([ISSUE-0267](../docs/issues/ISSUE-0267-extends-template-references-are-documented-and-not-built.md)).
+[FILEMAP.md](../FILEMAP.md) lists every tracked file. Deferred and cross-cutting findings are issues in `docs/issues/`; `make issues` lists them. `templates/personas.yaml` holds the persona archetypes that the blueprints name with `extends:`; nothing applies them yet ([ISSUE-0267](../docs/issues/ISSUE-0267-extends-template-references-are-documented-and-not-built.md)).
 
 How things work today: the guides in `docs/guides/`, [observability.md](../docs/observability.md) and [ROADMAP.md](../ROADMAP.md). The two specs, [ai-agents-orchestration-spec.md](../docs/ai-agents-orchestration-spec.md) and [persatrix-extension-spec.md](../docs/persatrix-extension-spec.md), are the April 2026 design, written before most of the code. Read them for intent, never as a description of what is built, and never to judge what protects a deployment.
 

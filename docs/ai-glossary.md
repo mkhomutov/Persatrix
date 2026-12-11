@@ -661,7 +661,7 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 ### Claude Code
 - **Aliases:** —
 - **Disallowed:** "Claude" (when meaning the assistant), "Anthropic CLI"
-- **Definition:** Anthropic's CLI assistant. Configured via the repo-root `CLAUDE.md`, which imports `.github/copilot-instructions.md`, and a short `CLAUDE.md` in each code folder, which imports that folder's language rules from `.github/instructions/`.
+- **Definition:** Anthropic's CLI assistant. Configured via the repo-root `CLAUDE.md`, which imports `.github/copilot-instructions.md`, and a short `CLAUDE.md` in `agents/`, `tests/`, `evaluators/`, `internal/`, `cmd/` and `cli/`, which imports that folder's Python, Go or Rust rules from `.github/instructions/`.
 - **Example:** "Claude Code follows the response-style rules in CLAUDE.md."
 
 ### Copilot

@@ -38,10 +38,11 @@ Detailed test invocations: `go test ./internal/planner -v -run TestName`,
 `make proto-check` is the CI gate for Python stubs in sync + no orphans
 (ISSUE-0023).
 
-CI's Python job runs what `make lint-python`, `make test-python`,
-`make test-agents` and `make test-integration` run, plus `make proto-check`,
-the golden-trace replay (`make eval-replay TIER=stable`) and a latency gate.
-`make test-python` does not reach `agents/tests/`; `make test-agents` does.
+Among the steps of CI's Python job are what `make lint-python`,
+`make test-python`, `make test-agents`, `make test-integration` and
+`make proto-check` run; the job runs more besides, listed in
+`.github/workflows/ci.yml`. `make test-python` does not reach `agents/tests/`;
+`make test-agents` does.
 
 ## Key paths
 
