@@ -2,8 +2,11 @@
 """Install the pre-commit hook where git actually reads hooks from.
 
 Creates (or overwrites with ``--force``) a hook script that delegates to
-``python scripts/pre_commit.py``.  The generated hook works on Windows
-(Git for Windows), macOS, and Linux.
+``python scripts/pre_commit.py``, run with ``$PYTHON``; without it, and
+with no virtual environment activated, with the main checkout's
+``.venv/bin/python``; otherwise with the first ``python3``, then ``python``,
+on the ``PATH``. The generated hook works on Windows (Git for Windows),
+macOS, and Linux.
 
 The destination is resolved per invocation rather than assumed to be
 ``.git/hooks/``: every linked worktree shares the main checkout's hooks
@@ -145,6 +148,31 @@ if [ ! -f scripts/pre_commit.py ]; then
     exit 0
 fi
 
+# Which Python runs the checks: $PYTHON when set (make, by contrast, ignores
+# an exported PYTHON); else, with no virtual environment activated, the main
+# checkout's .venv, which every worktree shares and which has the dev
+# dependencies the checks need; else the first python3, then python, on the
+# PATH.
+if [ -z "${PYTHON:-}" ] && [ -z "${VIRTUAL_ENV:-}" ]; then
+    # The main checkout's .git, which git names the same from every worktree.
+    # A git too old for --path-format echoes the flag back, so the path it
+    # makes does not exist and the hook falls through to python3.
+    MAIN_GIT_DIR="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+    case "$MAIN_GIT_DIR" in
+        */.git)
+            VENV_PYTHON="${MAIN_GIT_DIR%/.git}/.venv/bin/python"
+            if [ -e "$VENV_PYTHON" ]; then
+                PYTHON="$VENV_PYTHON"
+            elif [ -L "$VENV_PYTHON" ]; then
+                # Stop rather than run a python3 that lacks the dev dependencies.
+                echo "pre-commit: $VENV_PYTHON is a broken link." >&2
+                echo "Rebuild the main checkout's .venv, or name another interpreter:" >&2
+                echo "    PYTHON=/path/to/python git commit" >&2
+                exit 1
+            fi
+            ;;
+    esac
+fi
 if [ -z "${PYTHON:-}" ]; then
     if command -v python3 >/dev/null 2>&1; then
         PYTHON=python3

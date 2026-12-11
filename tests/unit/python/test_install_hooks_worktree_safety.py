@@ -44,6 +44,8 @@ REPO_ROOT = install_hooks.REPO_ROOT
 requires_git = pytest.mark.skipif(shutil.which("git") is None, reason="git not on PATH")
 requires_bash = pytest.mark.skipif(shutil.which("bash") is None, reason="bash not on PATH")
 
+_GIT_REPO_LOCATION_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE")
+
 # A stub stand-in for scripts/pre_commit.py. It records the two facts the
 # original bug got wrong: the directory the hook cd-ed into, and which tree's
 # copy of the script actually executed.
@@ -60,13 +62,18 @@ Path(marker).write_text(
 
 
 def _git(*args: str, cwd: Path) -> str:
-    """Run git in ``cwd`` and return stripped stdout, raising on failure."""
+    """Run git in ``cwd`` and return stripped stdout, raising on failure.
+
+    Without git's repository variables: a GIT_DIR inherited from a hook would
+    point these calls at the caller's repository instead of ``cwd``.
+    """
     return subprocess.run(
         ["git", *args],
         cwd=cwd,
         capture_output=True,
         text=True,
         check=True,
+        env={k: v for k, v in os.environ.items() if k not in _GIT_REPO_LOCATION_VARS},
     ).stdout.strip()
 
 
