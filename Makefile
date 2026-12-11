@@ -29,23 +29,25 @@ PROTO_PY_OUT  := agents/generated
 # tests/unit/python/test_makefile_default_python.py pins each case.
 ifeq ($(OS),Windows_NT)
 PYTHON        := python
-else ifneq ($(VIRTUAL_ENV),)
-PYTHON        := python3
 else
-GIT_COMMON_DIR := $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+# The main checkout's .git, which git names the same from every worktree.
+MAIN_GIT_DIR  := $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 # One word ending in /.git, or nothing: a path with a space, a bare
 # repository, or a git too old for --path-format (it echoes the flag back).
-MAIN_CHECKOUT := $(if $(filter 1,$(words $(GIT_COMMON_DIR))),$(patsubst %/.git,%,$(filter %/.git,$(GIT_COMMON_DIR))))
+MAIN_CHECKOUT := $(if $(filter 1,$(words $(MAIN_GIT_DIR))),$(patsubst %/.git,%,$(filter %/.git,$(MAIN_GIT_DIR))))
 VENV_PYTHON   := $(if $(MAIN_CHECKOUT),$(wildcard $(MAIN_CHECKOUT)/.venv/bin/python))
-PYTHON        := $(or $(VENV_PYTHON),python3)
+PYTHON        := $(if $(VIRTUAL_ENV),python3,$(or $(VENV_PYTHON),python3))
 endif
 # `make build-agents` installs agents/ in editable mode. From a linked
-# worktree the default above would point the main checkout's .venv, which
-# every checkout shares, at this worktree's code, and leave it pointing at a
-# folder that is gone once the worktree is removed. The two install targets
-# refuse that; a PYTHON= on the command line is taken as meant.
-SHARED_VENV_GUARD = $(if $(and $(filter file,$(origin PYTHON)),$(VENV_PYTHON),$(filter-out $(CURDIR)/.venv/bin/python,$(VENV_PYTHON))),$(error $(SHARED_VENV_REFUSAL)))
-SHARED_VENV_REFUSAL = $@ would install this worktree's agents/ into $(VENV_PYTHON), the main checkout's environment, which every worktree shares. Run it in the main checkout, or pass PYTHON= to name the interpreter
+# worktree, with the default above or with that .venv activated, it would
+# point the main checkout's .venv, which every checkout shares, at this
+# worktree's code, and leave it pointing at a folder that is gone once the
+# worktree is removed. The two install targets refuse that; a PYTHON= on the
+# command line is taken as meant, and any other activated environment is the
+# user's own. SHARED_VENV is the main checkout's .venv when PYTHON runs it.
+SHARED_VENV = $(if $(VIRTUAL_ENV),$(filter $(MAIN_CHECKOUT)/.venv,$(VIRTUAL_ENV)),$(if $(VENV_PYTHON),$(MAIN_CHECKOUT)/.venv))
+SHARED_VENV_GUARD = $(if $(and $(filter file,$(origin PYTHON)),$(SHARED_VENV),$(filter-out $(CURDIR),$(MAIN_CHECKOUT))),$(error $(SHARED_VENV_REFUSAL)))
+SHARED_VENV_REFUSAL = $@ would install this worktree's agents/ into $(SHARED_VENV), the main checkout's environment, which every worktree shares. Run it in the main checkout, or pass PYTHON= to name the interpreter
 CARGO         := cargo
 NPM           := npm
 WEB_DIR       := web

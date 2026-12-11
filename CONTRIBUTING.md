@@ -100,7 +100,7 @@ make build-orchestrator    # → bin/persatrix-server
 make test-go               # go test ./... -v -race -cover (every Go package)
 
 # Python agents
-make build-agents          # python3 -m pip install -e "./agents[dev]" at CI's pins (.github/python-constraints.txt)
+make build-agents          # pip install -e "./agents[dev]" into the targets' Python, at CI's pins (.github/python-constraints.txt)
 make python-constraints    # after changing agents/pyproject.toml: re-resolve those pins
 make build-agents-providers  # add the optional Gemini and watsonx SDKs at CI's pins, then:
 make lint-providers test-providers  # check both adapters against the real SDKs

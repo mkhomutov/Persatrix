@@ -10,8 +10,9 @@ with a space in it, which the recipes do not quote.
 
 `make build-agents` installs `agents/` in editable mode. From a linked
 worktree the default would point the main checkout's environment, which every
-checkout shares, at the worktree's code, so the two install targets refuse
-unless `PYTHON=` is given.
+checkout shares, at the worktree's code, and so would that environment
+activated. The two install targets refuse both unless `PYTHON=` is given;
+any other activated environment is the user's own and installs as before.
 
 Each test copies the Makefile into a throwaway repository and reads make's
 dry run (`make -n`), so nothing is installed and this checkout's own `.venv`
@@ -207,12 +208,44 @@ def test_install_in_the_main_checkout_goes_into_its_venv(checkouts: Checkouts, t
     _installs_with(_make(checkouts.main, target), checkouts.venv_python)
 
 
-@pytest.mark.parametrize("target", INSTALL_TARGETS)
-def test_install_in_a_worktree_refuses_the_shared_venv(checkouts: Checkouts, target: str) -> None:
-    proc = _make(checkouts.worktree, target)
+def _refuses(proc: subprocess.CompletedProcess[str], checkouts: Checkouts) -> None:
+    """The dry run stopped before any install, naming the shared environment."""
     assert proc.returncode != 0, proc.stdout
     assert _install_lines(proc) == [], proc.stdout
-    assert str(checkouts.venv_python) in proc.stderr and "PYTHON=" in proc.stderr, proc.stderr
+    assert str(checkouts.main / ".venv") in proc.stderr, proc.stderr
+    assert "PYTHON=" in proc.stderr, proc.stderr
+
+
+@pytest.mark.parametrize("target", INSTALL_TARGETS)
+def test_install_in_a_worktree_refuses_the_shared_venv(checkouts: Checkouts, target: str) -> None:
+    _refuses(_make(checkouts.worktree, target), checkouts)
+
+
+@pytest.mark.parametrize("target", INSTALL_TARGETS)
+def test_install_in_a_worktree_refuses_the_shared_venv_activated(
+    checkouts: Checkouts, target: str
+) -> None:
+    """`python3` is then the shared environment's own, so the install would reach it."""
+    shared = str(checkouts.main / ".venv")
+    _refuses(_make(checkouts.worktree, target, VIRTUAL_ENV=shared), checkouts)
+
+
+@pytest.mark.parametrize("target", INSTALL_TARGETS)
+def test_install_in_a_worktree_under_another_environment_proceeds(
+    checkouts: Checkouts, target: str
+) -> None:
+    """A scratch environment activated in a worktree is the user's own."""
+    proc = _make(checkouts.worktree, target, VIRTUAL_ENV="/elsewhere/venv")
+    _installs_with(proc, "python3")
+
+
+@pytest.mark.parametrize("target", INSTALL_TARGETS)
+def test_install_in_the_main_checkout_with_its_venv_activated_proceeds(
+    checkouts: Checkouts, target: str
+) -> None:
+    """CONTRIBUTING's Quick Start: activate `.venv`, then `make build-agents`."""
+    shared = str(checkouts.main / ".venv")
+    _installs_with(_make(checkouts.main, target, VIRTUAL_ENV=shared), "python3")
 
 
 @pytest.mark.parametrize("target", INSTALL_TARGETS)
