@@ -2,9 +2,10 @@
 """Install the pre-commit hook where git actually reads hooks from.
 
 Creates (or overwrites with ``--force``) a hook script that delegates to
-``python scripts/pre_commit.py``, run with ``$PYTHON``, else an activated
-environment's ``python3``, else the main checkout's ``.venv/bin/python``,
-else ``python3``. The generated hook works on Windows (Git for Windows),
+``python scripts/pre_commit.py``, run with ``$PYTHON``; without it, and
+with no virtual environment activated, with the main checkout's
+``.venv/bin/python``; otherwise with the first ``python3``, then ``python``,
+on the ``PATH``. The generated hook works on Windows (Git for Windows),
 macOS, and Linux.
 
 The destination is resolved per invocation rather than assumed to be
@@ -147,10 +148,11 @@ if [ ! -f scripts/pre_commit.py ]; then
     exit 0
 fi
 
-# Which Python runs the checks, in the order make picks its own: $PYTHON when
-# set; an activated virtual environment's python3; the main checkout's .venv,
-# which every worktree shares and which has the dev dependencies the checks
-# need; then python3, then python.
+# Which Python runs the checks: $PYTHON when set (make, by contrast, ignores
+# an exported PYTHON); else, with no virtual environment activated, the main
+# checkout's .venv, which every worktree shares and which has the dev
+# dependencies the checks need; else the first python3, then python, on the
+# PATH.
 if [ -z "${PYTHON:-}" ] && [ -z "${VIRTUAL_ENV:-}" ]; then
     # The main checkout's .git, which git names the same from every worktree.
     # A git too old for --path-format echoes the flag back, so the path it
@@ -159,10 +161,14 @@ if [ -z "${PYTHON:-}" ] && [ -z "${VIRTUAL_ENV:-}" ]; then
     case "$MAIN_GIT_DIR" in
         */.git)
             VENV_PYTHON="${MAIN_GIT_DIR%/.git}/.venv/bin/python"
-            # A broken link is taken too, so the commit stops naming it rather
-            # than running a python3 that lacks the dev dependencies.
-            if [ -e "$VENV_PYTHON" ] || [ -L "$VENV_PYTHON" ]; then
+            if [ -e "$VENV_PYTHON" ]; then
                 PYTHON="$VENV_PYTHON"
+            elif [ -L "$VENV_PYTHON" ]; then
+                # Stop rather than run a python3 that lacks the dev dependencies.
+                echo "pre-commit: $VENV_PYTHON is a broken link." >&2
+                echo "Rebuild the main checkout's .venv, or name another interpreter:" >&2
+                echo "    PYTHON=/path/to/python git commit" >&2
+                exit 1
             fi
             ;;
     esac

@@ -60,8 +60,12 @@ def _write_executable(path: Path, text: str) -> None:
     path.chmod(0o755)
 
 
-def _env(repo: Repo, **extra: str) -> dict[str, str]:
-    """The caller's environment with nothing that would choose for the hook."""
+def _clean_env() -> dict[str, str]:
+    """The caller's environment without git's variables or a chosen Python.
+
+    A GIT_DIR left in it would point every git call here at the caller's
+    repository: git sets it for a hook run from a linked worktree.
+    """
     env = {
         k: v
         for k, v in os.environ.items()
@@ -69,6 +73,12 @@ def _env(repo: Repo, **extra: str) -> dict[str, str]:
     }
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     env["GIT_CONFIG_NOSYSTEM"] = "1"
+    return env
+
+
+def _env(repo: Repo, **extra: str) -> dict[str, str]:
+    """A clean environment with the stand-ins first on the PATH."""
+    env = _clean_env()
     env["PATH"] = f"{repo.bin}{os.pathsep}{env.get('PATH', '')}"
     env["HOOK_MARKER"] = str(repo.marker)
     env.update(extra)
@@ -81,7 +91,7 @@ def _git(cwd: Path, *args: str) -> None:
         cwd=cwd,
         check=True,
         capture_output=True,
-        env={**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"},
+        env=_clean_env(),
     )
 
 
@@ -170,15 +180,27 @@ def test_a_path_with_a_space_still_finds_the_venv(tmp_path: Path) -> None:
     assert _committed(repo, repo.worktree) == [str(repo.venv_python)]
 
 
-def test_a_broken_venv_link_fails_and_names_it(repo: Repo) -> None:
-    """A dangling ``.venv/bin/python`` stops the commit with its path, rather
-    than falling back to a ``python3`` without the dev dependencies."""
+def test_a_broken_venv_link_fails_and_says_what_to_do(repo: Repo) -> None:
+    """A dangling ``.venv/bin/python`` stops the commit with its path and the
+    way on, rather than falling back to a ``python3`` without the dev
+    dependencies."""
     repo.venv_python.unlink()
     repo.venv_python.symlink_to(repo.main / ".venv" / "gone" / "python3")
     proc = _commit(repo.worktree, _env(repo))
     assert proc.returncode != 0, "the commit went through with a broken .venv"
-    assert str(repo.venv_python) in proc.stderr, proc.stderr
+    assert f"{repo.venv_python} is a broken link" in proc.stderr, proc.stderr
+    assert "PYTHON=" in proc.stderr, proc.stderr
     assert _started(repo) == []
+
+
+def test_a_hook_outside_the_git_dir_still_finds_the_venv(repo: Repo, tmp_path: Path) -> None:
+    """With ``core.hooksPath`` the hook's own path says nothing about the
+    checkout; git names the main checkout either way."""
+    elsewhere = tmp_path / "shared-hooks"
+    elsewhere.mkdir()
+    (repo.main / ".git" / "hooks" / "pre-commit").rename(elsewhere / "pre-commit")
+    _git(repo.main, "config", "core.hooksPath", str(elsewhere))
+    assert _committed(repo, repo.worktree) == [str(repo.venv_python)]
 
 
 def test_a_git_without_path_format_falls_back_to_python3(repo: Repo) -> None:

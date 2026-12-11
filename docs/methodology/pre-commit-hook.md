@@ -9,9 +9,10 @@
 
 `python scripts/install_hooks.py [--force]` writes a hook into whatever
 directory `git rev-parse --git-path hooks` names (so linked worktrees and
-`core.hooksPath` both work). The hook runs `scripts/pre_commit.py`, with the
-Python that `PYTHON` names, else an activated environment's `python3`, else
-the main checkout's `.venv/bin/python`, else `python3`. That script is
+`core.hooksPath` both work). The hook runs `scripts/pre_commit.py` with the
+Python that `PYTHON` names; without it, and with no virtual environment
+activated, with the main checkout's `.venv/bin/python`; otherwise with the
+first `python3`, then `python`, on the `PATH`. That script is
 **version-controlled** and warns when the installed hook has drifted from the
 installer. Fourteen steps, target under 10 s:
 
