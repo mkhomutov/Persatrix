@@ -203,9 +203,10 @@ possible later ([§G](#g-later-directions-not-phases)).
 An agent with code mode on is offered one more tool, `run_code`, with one
 parameter, `code`, a string. Its description is built at the start of each
 turn from the tools a script may call in that turn: the agent's `callable`
-list, less any tool the agent is not offered and any tool the task's
+list, less any tool the agent is not offered, any tool whose declared
+permission the agent's config does not grant, and any tool the task's
 `allowed_tools` leaves out. So a script is never told about a tool the turn
-hides. Each tool is written as a Python signature with its real return type
+hides or refuses. Each tool is written as a Python signature with its real return type
 and a short description written for code mode. A tool's own description will
 not do: it speaks of what the model is shown, and `file_read`'s, for one,
 says its text arrives inside an `<external_data>` envelope, which a script
@@ -282,10 +283,10 @@ in this order:
 
    **The same rule stops a script.** From Phase 1's first PR, a script's
    call is not run exactly when the tool round would not run the same call
-   made directly: one rule, shared by both paths, decides. RFC 0028's
-   records do not block calls before its holds (its E-2), so a `defer` the
-   pipeline already returns, for a constraint or policy error, stops
-   neither. When the rule says not to run, the script stops at once. The
+   made directly: one rule, shared by both paths, decides. This RFC does
+   not decide which checkpoint outcomes stop a call; RFC 0028 does, and
+   whatever an outcome does to a direct call, it does to a script's call.
+   When the rule says not to run, the script stops at once. The
    stop is not a `ToolError`: the script cannot catch it, retry the call or
    go on to another. PR 14 adds holds, for a tool call in a required-HITL
    class (PR 9 keeps tool calls off an agent's own approval list), and they
@@ -313,14 +314,15 @@ in this order:
    The script's result names each cut call, so a count made over a cut file
    is not mistaken for a count over the whole file. A refused or failed call
    raises `ToolError` with the text the model would get. The script can
-   catch it or let it end the script. A hold (step 4) is the one outcome a
-   script cannot catch.
+   catch it or let it end the script. A stop by the shared rule (step 4) is
+   the one outcome a script cannot catch.
 
 **Where the script runs.** The interpreter's own steps never run on the
 agent's event loop: a long step there would freeze the agent's gRPC server
 and every other turn, and the turn's timeout, which can stop work only where
-it waits, could not stop it. The steps run in a worker thread, or in a child
-process if Phase 0 chooses one, under the interpreter's own deadline. Each
+it waits, could not stop it. The steps run in a worker thread that does not
+hold Python's global interpreter lock while it steps, or in a child process
+if Phase 0 chooses one, under the interpreter's own deadline. Each
 tool call is handed back to the event loop and run there as an ordinary
 awaited call, inside a copy of the turn's context, so the tool reads the
 turn's own session, request scope and acting classification. The script's
@@ -378,13 +380,16 @@ Four rules shape it:
   the model has to know which writes landed. With them
   ([RFC 0055](0055-staged-writes.md)), a failed script's own staged writes
   are dropped at once, and the report says so.
-- **A record when the turn ends first.** If the turn's timeout stops the
-  script, no result reaches the model, and the turn's failure record holds
-  only its cause and a fixed sentence, never text from outside. So what the
-  script did goes to two places. The operator gets one warning line on the
+- **A record when the turn ends first.** If anything cancels the turn while
+  a script runs (its timeout, a timeout around it, or shutdown), no result
+  reaches the model, and a failure record holds only its cause and a fixed
+  sentence, never text from outside. So `run_code`'s own handling of the
+  cancellation, still inside the turn's session and acting level, sends
+  what the script did to two places. The operator gets one warning line on the
   `agents.tools.audit` logger, with the counts of calls and writes, never
   the paths or a hash of them, since a guessable path is found from its
-  hash, and audit lines never carry argument values. The persona agent gets a **pending-result record**: a
+  hash, and audit lines never carry argument values. The persona agent
+  gets a **pending-result record**: a
   note under a reserved topic that `store_note` refuses, that no note
   recall returns (neither the note tools nor the prompt's notes section),
   and that is kept out of the notes cap and its pruning, so it never pushes
@@ -392,12 +397,13 @@ Four rules shape it:
   most one per acting level, holding everything its next turn at that level
   must be told, from this RFC or [RFC 0055](0055-staged-writes.md), so what
   a turn did at a higher level never reaches a lower one. It is stamped
-  with the turn's session and acting level. The next turn in the same session, matched exactly and
-  never through the shared `legacy` session, is shown it under the
-  acting-level rule `recall_notes` applies, fenced like a result, with the
-  paths of the writes, and it is removed once shown. A tick binds no
-  session, so a tick's record goes to the agent's next tick. It is not a section of
-  working memory, which would reach the agent's next turn in any room and
+  with the turn's session and the level the turn reads at. The next turn
+  in the same session, matched exactly and never through the shared
+  `legacy` session, is shown it under the acting-level rule `recall_notes`
+  applies, fenced like a result, with the paths of the writes, and it is
+  removed once shown. A tick binds no session and reads at the `public`
+  level, so a tick's record is stamped `public` and goes to the agent's
+  next tick. It is not a section of working memory, which would reach the agent's next turn in any room and
   could be summarised, losing its fence.
 
 ### D. The interpreter
@@ -413,7 +419,9 @@ The script runs in an interpreter that meets these requirements:
    ([§B](#b-how-a-call-inside-a-script-runs)).
 3. It enforces limits: wall time, a step or instruction budget, memory, and
    recursion depth. It can be stopped from outside, from another thread or
-   process, before the turn's own time runs out.
+   process, before the turn's own time runs out. In a worker thread it
+   releases Python's global interpreter lock while it steps, or it runs in
+   a child process, so it never stalls the event loop.
 4. It runs on the platforms the agents run on (Linux and macOS; Windows is
    [Open Question 2](#open-questions)), under Python 3.11 and later, with a
    licence that fits the project's.
@@ -445,6 +453,7 @@ Code mode is a block on an agent's entry in `config/agents.yaml`:
     filesystem:
       read: ["/workspace/**"]
       write: ["/workspace/**"]
+    memory: {read: true}        # recall_notes declares memory:read
   code_mode:
     enabled: true
     callable: [file_read, file_write, recall_notes]
@@ -459,11 +468,12 @@ Code mode is a block on an agent's entry in `config/agents.yaml`:
 The rules, each enforced **when the agent runs**, not only by
 `make validate`, since nothing checks an agent's schema when it starts:
 
-- **Off unless `enabled: true`.** Without the block, nothing changes: the
-  agent is offered exactly the tools it was offered before. `run_code` is
+- **Off unless `enabled: true`.** Without the block, the agent is offered
+  exactly the tools it was offered before. `run_code` is
   built for each agent whose block turns it on and is never put in the
   shared tool registry, so naming it on an agent's `tools` list offers
-  nothing; the start-up check refuses that name there.
+  nothing; the start-up check refuses that name there, so an agent that
+  names it on `tools` today stops starting, which no shipped agent does.
 - **The Phase 1 set.** A script may call only `file_read`, `file_write` and
   `recall_notes`, and only those of them the agent's `callable` lists. The
   set is fixed in the code-mode module, not in config. It leaves out
@@ -577,9 +587,12 @@ None of these is proposed for building here. Each would need its own route.
    and the turn's `event_timeout` still bounds the whole turn, since the
    interpreter never runs on the event loop.
 7. **The audit trail.** Each call inside a script leaves the same span,
-   metrics, audit lines and decision records as a direct call. Each script
+   metrics, audit lines and decision records as a direct call, except the
+   line for a result cut to the output cap, since a script's calls run with
+   the cap off. Each script
    adds one record on the `agents.tools.audit` logger: its outcome, call
-   count, write count, duration and a hash of its text. The text itself
+   count, write count, duration and its length in bytes; not a hash, which
+   would give away a short script's guessable paths. The text itself
    never goes into an audit line, as tool argument values never do. It is
    recorded only on the script's span, under the rule for tool payloads on
    spans (`tool_payload_capture_mode`). Like today's tool audit lines, the
@@ -631,7 +644,7 @@ says, Phase 1 is removed again.
 
 | Layer | File | Change |
 |---|---|---|
-| Python agents | `agents/tools/code_mode.py` (new) | `run_code`, built per agent and kept out of the shared tool registry: the per-turn description, the Phase 1 set, the code-mode check and limits, the JSON-only hand-back, the calls, the result |
+| Python agents | `agents/tools/code_mode.py` (new) | `run_code`, built per agent and kept out of the shared tool registry: the per-turn description, the Phase 1 set, the code-mode check and limits, the JSON-only hand-back, the calls, the result; on any cancellation, the audit line and the pending-result record, written inside the turn's scope |
 | Python agents | `agents/tools/code_runner.py` (new) | `CodeRunner` interface; the interpreter adapter, off the event loop |
 | Python agents | `agents/persona_runtime/tool_round.py` | Offer `run_code` when code mode is on; run a script's calls through the same admission and pre-tool checkpoint as direct calls; fence `run_code`'s content after the cap |
 | Python agents | `agents/decision/` | The pre-tool and post-outcome records of a script's call, with its parent `run_code` call and the write count; the one rule, shared with the tool round, that says whether a call runs |
@@ -641,7 +654,7 @@ says, Phase 1 is removed again.
 | Python agents | `agents/security.py` | The fence rule for `run_code`'s result |
 | Python agents | `agents/memory/`, `agents/tools/memory_tools.py` | The pending-result record, kept out of the notes cap and pruning; `store_note` refuses its topic, and no note recall returns it |
 | Python agents | `agents/persona_runtime/memory_context.py`, `agents/persona_runtime/notes_section.py` | The record shown to the next turn in its session, and kept out of the prompt's notes section |
-| Python agents | `agents/persona_runtime/__init__.py` | The script's deadline from the time left in the turn; the record when the turn times out |
+| Python agents | `agents/persona_runtime/__init__.py` | The script's deadline from the time left in the turn |
 | Python agents | `agents/validate.py` | The same rules `make validate` checks |
 | Python agents | `agents/pyproject.toml`, the CI constraints | The interpreter dependency, pinned |
 | Schemas | `schemas/agent.schema.json` | The `code_mode` block |
@@ -656,9 +669,9 @@ No Go, Rust or proto change.
 code:
 
 - Off by default: an agent without the block is offered exactly today's
-  tools, even with `run_code` named on its `tools` list, which the start-up
-  check refuses. A positive control turns it on and sees `run_code`, so the
-  assertion can fail.
+  tools, and one that names `run_code` on its `tools` list does not start.
+  A positive control turns it on and sees `run_code`, so the assertion can
+  fail.
 - Parity with direct calls, driven through the persona agent's turn loop
   (`_on_event_inner`) with a scripted model, not by calling the code-mode
   module directly, so a turn loop that dropped the task's tool list would
@@ -677,8 +690,9 @@ code:
   that names it.
 - The decision checkpoint: a script's call gets its pre-tool record, with
   its parent and the running write count, and its post-outcome record. From
-  the first PR, a stand-in rule that says not to run stops the script, and
-  a `defer` that does not stop a direct call does not stop the script. The
+  the first PR, a stand-in rule decides for both paths: an outcome it
+  stops stops a direct call and the script, and one it lets run runs in
+  both. The
   script that proves the stop wraps the call in `try/except`, then retries
   it, then calls another tool: none of those later calls runs, so the test
   fails if the stop can be caught. Once PR 14 has merged, the same test
@@ -710,11 +724,15 @@ code:
 - The result, driven through `_on_event_inner`: the fence over output,
   footer and error report when any fenced tool was called, and not
   otherwise, with the closing tag present when the cap cuts the report; the
-  error that names the writes before it; when the turn times out, the audit
-  line, and a pending-result record that the next turn in the same session
-  is shown and a turn in another session, or in the `legacy` session, is
-  not; neither `recall_notes` nor the prompt's notes section returns it,
-  and `store_note` refuses its topic.
+  error that names the writes before it.
+- The record when the turn ends first, driven through `on_event` and
+  `on_tick`: for the turn's own timeout, a dispatcher's timeout around the
+  turn and shutdown, the audit line and a pending-result record that the
+  next turn in the same session and at the same level is shown, and a turn
+  in another session, in the `legacy` session or at a lower acting level is
+  not; a tick's record reaches the next tick; neither `recall_notes` nor
+  the prompt's notes section returns it, and `store_note` refuses its
+  topic.
 - A mutation table over the checks, with additive mutations as well as
   removed ones: a check moved after the run, a refusal that returns
   success, an extra tool added to the Phase 1 set, the checkpoint skipped, a hold

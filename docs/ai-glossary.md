@@ -198,9 +198,11 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 - **Definition:** 📋 **Proposed**
   ([RFC 0054](rfcs/0054-code-mode-tool-scripts.md#c-what-comes-back-to-the-model),
   unslotted) — what a **Persona Agent**'s next turn in the same session
-  must be told about work its last turn could not report: a script the
-  turn's timeout stopped, or writes that were dropped or did not land under
-  **Staged Writes**. One per session, kept under a reserved note topic that
+  must be told about work its last turn could not report: a script that a
+  cancellation of the turn stopped, or writes that landed, were dropped or
+  did not land under **Staged Writes**. One per session and acting level,
+  so a lower-level turn never sees a higher one's work, kept under a
+  reserved note topic that
   `store_note` refuses and no recall returns, shown to that next turn as
   untrusted text and removed once shown. Not built.
 - **Example:** "The pending-result record told the next turn that the
