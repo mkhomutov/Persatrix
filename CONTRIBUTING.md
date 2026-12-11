@@ -55,6 +55,10 @@ version control, pulling a change to `scripts/install_hooks.py` does not
 update it — re-run with `--force`. The pre-commit run warns when the
 installed hook has drifted.
 
+The hook runs the checks with the Python that `PYTHON` names; else, as
+`make` does, with an activated virtual environment's `python3`, the main
+checkout's `.venv/bin/python` (from a linked worktree too), or `python3`.
+
 ---
 
 ## Development Setup

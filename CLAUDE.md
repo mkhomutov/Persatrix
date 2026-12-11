@@ -24,11 +24,11 @@ with guessed defaults, and don't pipe them through `tail`/buffering filters
 when you need to detect completion: output stays empty until the run ends, so
 a killed run looks identical to a live one.
 
-`make` runs the main checkout's `.venv` Python by default, from a linked
-worktree too. Outside make, call that interpreter by its full path: the system
-`python3` lacks the dev dependencies. That `.venv` imports `persatrix_agents`
-from the main checkout, so from a worktree `make run-agent` and `lint-imports`
-see main's code, not the worktree's.
+`make` and the pre-commit hook run the main checkout's `.venv` Python by
+default, from a linked worktree too. Outside them, call that interpreter by
+its full path: the system `python3` lacks the dev dependencies. That `.venv`
+imports `persatrix_agents` from the main checkout, so from a worktree
+`make run-agent` and `lint-imports` see main's code, not the worktree's.
 Proto regeneration must use the CI-pinned toolchain (protoc
 34.1, protoc-gen-go 1.36.11, protoc-gen-go-grpc 1.6.1) — newer local tools
 produce stubs that fail the staleness gate.

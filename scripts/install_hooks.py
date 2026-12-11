@@ -2,8 +2,10 @@
 """Install the pre-commit hook where git actually reads hooks from.
 
 Creates (or overwrites with ``--force``) a hook script that delegates to
-``python scripts/pre_commit.py``.  The generated hook works on Windows
-(Git for Windows), macOS, and Linux.
+``python scripts/pre_commit.py``, run with ``$PYTHON``, else an activated
+environment's ``python3``, else the main checkout's ``.venv/bin/python``,
+else ``python3``. The generated hook works on Windows (Git for Windows),
+macOS, and Linux.
 
 The destination is resolved per invocation rather than assumed to be
 ``.git/hooks/``: every linked worktree shares the main checkout's hooks
@@ -145,6 +147,26 @@ if [ ! -f scripts/pre_commit.py ]; then
     exit 0
 fi
 
+# Which Python runs the checks, in the order make picks its own: $PYTHON when
+# set; an activated virtual environment's python3; the main checkout's .venv,
+# which every worktree shares and which has the dev dependencies the checks
+# need; then python3, then python.
+if [ -z "${PYTHON:-}" ] && [ -z "${VIRTUAL_ENV:-}" ]; then
+    # The main checkout's .git, which git names the same from every worktree.
+    # A git too old for --path-format echoes the flag back, so the path it
+    # makes does not exist and the hook falls through to python3.
+    MAIN_GIT_DIR="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+    case "$MAIN_GIT_DIR" in
+        */.git)
+            VENV_PYTHON="${MAIN_GIT_DIR%/.git}/.venv/bin/python"
+            # A broken link is taken too, so the commit stops naming it rather
+            # than running a python3 that lacks the dev dependencies.
+            if [ -e "$VENV_PYTHON" ] || [ -L "$VENV_PYTHON" ]; then
+                PYTHON="$VENV_PYTHON"
+            fi
+            ;;
+    esac
+fi
 if [ -z "${PYTHON:-}" ]; then
     if command -v python3 >/dev/null 2>&1; then
         PYTHON=python3

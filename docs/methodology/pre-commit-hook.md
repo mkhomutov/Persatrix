@@ -1,6 +1,6 @@
 # The Pre-commit Hook
 
-> **Last updated**: 2026-11-01
+> **Last updated**: 2026-12-11
 > The local copy of the checks, run on every commit. Split out of the
 > [automation catalogue](automation-catalogue.md), which lists everything
 > else that runs without a human typing the steps.
@@ -9,7 +9,9 @@
 
 `python scripts/install_hooks.py [--force]` writes a hook into whatever
 directory `git rev-parse --git-path hooks` names (so linked worktrees and
-`core.hooksPath` both work). The hook runs `scripts/pre_commit.py`, which is
+`core.hooksPath` both work). The hook runs `scripts/pre_commit.py`, with the
+Python that `PYTHON` names, else an activated environment's `python3`, else
+the main checkout's `.venv/bin/python`, else `python3`. That script is
 **version-controlled** and warns when the installed hook has drifted from the
 installer. Fourteen steps, target under 10 s:
 
