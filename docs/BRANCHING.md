@@ -50,14 +50,16 @@ proto-staleness gates exist to catch the split anyway.
 
 ## Commit convention
 
-[Conventional Commits](https://www.conventionalcommits.org/). The PR title is
-the squash commit's subject, so the title is what `commitlint.yml` checks.
+[Conventional Commits](https://www.conventionalcommits.org/). The squash
+commit's subject is the PR title, except for a PR with one commit, which
+GitHub squashes under that commit's subject. So `commitlint.yml` checks the
+title and, for a one-commit PR, that commit's subject too.
 
 ```
 <type>(<scope>): <description>
 ```
 
-Types the PR-title check accepts: `feat`, `fix`, `perf`, `refactor`, `docs`,
+Types the title check accepts, in both: `feat`, `fix`, `perf`, `refactor`, `docs`,
 `ci`, `test`, `chore`, `style`, `build`, `revert`, `infra`. Scope is
 optional; common scopes are package or area names (`channels`, `memory`,
 `server`, `cli`, `proto`, `release`, `methodology`, `checks`), and a version

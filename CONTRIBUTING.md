@@ -29,7 +29,7 @@ make validate # config validation
 ### CI Workflows
 
 - **[`ci.yml`](.github/workflows/ci.yml)** — Runs on every PR and push to `main`. Twelve jobs: Go build + gofmt + pinned golangci-lint (`make lint-go`) + unit and integration tests + sanitizer sync; web console build + test; Docker build-context hygiene; proto staleness; Python lint + types + three test trees + the `stable` golden-trace replay + import direction; the Python unit tree again on Python 3.12, which the agent image runs; the bored-persona cost gate; Rust build + rustfmt + clippy + test; config validation + index freshness; docs hygiene (links, markup, markers, FILEMAP); file sizes; third-party licences. Each job's comment names the incident it guards. Which jobs branch protection requires is in the [enforcement matrix](docs/methodology/enforcement-matrix.md).
-- **[`commitlint.yml`](.github/workflows/commitlint.yml)** — Enforces Conventional Commit format on PR titles (for automated changelog generation).
+- **[`commitlint.yml`](.github/workflows/commitlint.yml)** — Enforces Conventional Commit format on PR titles, and on the commit subject of a one-commit PR, which GitHub squashes under that subject (for automated changelog generation).
 - **[`scheduled-audit.yml`](.github/workflows/scheduled-audit.yml)** — Weekly check of published security advisories against the Rust crates, the Go modules, CI's Python pins and the web console's npm packages. A finding opens a `Scheduled Dependency Audit Failure` issue that names the audit and the command to re-run it.
 - **[`scheduled-image-smoke.yml`](.github/workflows/scheduled-image-smoke.yml)** — Weekly: builds the product images from `main`, checks that every package in the agent image is at the version CI pins (`make image-pins-check`), and runs the offline demo with a verdict (`make smoke-offline`; no key, no spend). A failure opens a `Scheduled Image Smoke Failure` issue that names the check and its command. No job in `ci.yml` builds a product image.
 - **[`perf-baseline-capture.yml`](.github/workflows/perf-baseline-capture.yml)** — Maintainer-dispatched capture of the recall-latency baseline that arms the perf gate.
@@ -40,22 +40,24 @@ Which CI jobs branch protection requires is versioned in [`docs/methodology/bran
 
 ### Pre-commit Hook
 
-Install the git pre-commit hook to run fast checks automatically:
+Install the git hooks to run fast checks automatically: `pre-commit` runs
+the checks below, and `commit-msg` refuses a commit message that names a
+file inside `docs/pr-reviews/`, which CI would refuse later.
 
 ```bash
-python scripts/install_hooks.py            # prints where the hook was installed
+python scripts/install_hooks.py            # prints where the hooks were installed
 python scripts/pre_commit.py               # run manually (same checks the hook runs)
 ```
 
-The hook goes wherever git reads hooks from, which is not always
+The hooks go wherever git reads hooks from, which is not always
 `.git/hooks/`: linked worktrees share the main checkout's hooks directory,
 and `core.hooksPath` overrides it entirely. Run the installer from any
-worktree and it resolves the right one. Because the hook lives outside
+worktree and it resolves the right one. Because the hooks live outside
 version control, pulling a change to `scripts/install_hooks.py` does not
-update it — re-run with `--force`. The pre-commit run warns when the
-installed hook has drifted.
+update them — re-run with `--force`, which overwrites both. The pre-commit
+run warns when an installed hook has drifted or is missing.
 
-The hook runs the checks with the Python that `PYTHON` names. Without it,
+The hooks run their checks with the Python that `PYTHON` names. Without it,
 and with no virtual environment activated, it runs the main checkout's
 `.venv/bin/python`, from a linked worktree too; otherwise, or where there is
 no `.venv`, the first `python3`, then `python`, on the `PATH`.

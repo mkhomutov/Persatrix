@@ -1,4 +1,4 @@
-<!-- Title = Conventional Commit subject (it becomes the squash commit): type(scope): description -->
+<!-- Title = Conventional Commit subject (it becomes the squash commit's title; a PR with one commit lands under that commit's subject instead, which is checked the same way): type(scope): description -->
 
 ## What
 

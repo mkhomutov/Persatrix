@@ -198,13 +198,14 @@ def _regenerate(label: str, command: list[str], output: str | None) -> tuple[boo
 
 
 def _stale_hook_warning() -> str | None:
-    """Return a warning if the installed hook is not what we would install.
+    """Return a warning if the installed hooks are not what we would install.
 
-    The hook lives in ``.git/`` and is not version-controlled, so pulling a
-    fix to ``scripts/install_hooks.py`` does not update it — someone has to
+    The hooks live in ``.git/`` and are not version-controlled, so pulling a
+    fix to ``scripts/install_hooks.py`` does not update them — someone has to
     re-run the installer, and nothing used to notice if they did not. That is
     how a hook known to corrupt ``FILEMAP.md`` from a linked worktree went on
-    running in checkouts that already had the fix on disk.
+    running in checkouts that already had the fix on disk. A hook the
+    installer has added since, such as ``commit-msg``, is missing until then.
 
     This file *is* version-controlled and runs on every commit, so it is the
     one place that can see the drift. Advisory only: a stale hook still works
@@ -212,24 +213,34 @@ def _stale_hook_warning() -> str | None:
     the drift.
     """
     try:
-        from scripts.install_hooks import HOOK_CONTENT, installed_hook_path
+        from scripts.install_hooks import HOOKS, installed_hook_paths
     except ImportError:
         return None
 
-    hook = installed_hook_path()
-    if hook is None:
+    paths = installed_hook_paths()
+    if paths is None:
         return None
     try:
-        installed = hook.read_text(encoding="utf-8")
+        paths["pre-commit"].read_text(encoding="utf-8")
     except OSError:
-        # No hook, or unreadable. Someone running this script directly is not
-        # who this warning is for.
+        # No pre-commit hook, or unreadable. Someone running this script
+        # directly, without the hooks, is not who this warning is for.
         return None
-    if installed == HOOK_CONTENT:
+    drifted: list[str] = []
+    for name, path in paths.items():
+        try:
+            installed = path.read_text(encoding="utf-8")
+        except OSError:
+            drifted.append(f"{name} is missing ({path})")
+            continue
+        if installed != HOOKS[name]:
+            drifted.append(f"{name} differs ({path})")
+    if not drifted:
         return None
     return (
-        f"Installed pre-commit hook differs from scripts/install_hooks.py ({hook}).\n"
-        "  Re-run:  python scripts/install_hooks.py --force"
+        "Installed git hooks differ from scripts/install_hooks.py: "
+        + "; ".join(drifted)
+        + ".\n  Re-run:  python scripts/install_hooks.py --force"
     )
 
 

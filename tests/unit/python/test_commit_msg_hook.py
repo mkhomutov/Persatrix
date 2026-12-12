@@ -1,0 +1,335 @@
+"""The commit-msg hook refuses a commit message that names a local-only file.
+
+The paraphrase rule (docs/methodology/review-process.md#the-paraphrase-rule)
+holds commit messages too, because a squash merge here keeps them on ``main``.
+CI checks them in the ``Validate PR Title`` job, but by then a fix needs a
+reword and a force push. So ``scripts/install_hooks.py`` also installs a
+``commit-msg`` hook that runs ``scripts/checks/local_only_refs.py`` on the
+message before git records it. Each case commits in a throwaway repository,
+from its main checkout and from a linked worktree, through the hooks the real
+installer wrote.
+
+Example paths are written with ``{D}`` for the folder's name, as in
+``test_local_only_refs.py``, so this file names no local-only file itself.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+import scripts.install_hooks as install_hooks
+
+pytestmark = [
+    pytest.mark.skipif(shutil.which("git") is None, reason="git not on PATH"),
+    pytest.mark.skipif(shutil.which("bash") is None, reason="bash not on PATH"),
+]
+
+REPO_ROOT = install_hooks.REPO_ROOT
+D = "pr-reviews"
+NAMED = "fix: x\n\nRefs: docs/{D}/pr-0.md\n".replace("{D}", D)
+REFERENCE = f"docs/{D}/pr-0.md"
+
+
+def _fill(text: str) -> str:
+    return text.replace("{D}", D)
+
+
+def _env(**extra: str) -> dict[str, str]:
+    """The caller's environment without git's variables or its config.
+
+    A GIT_DIR left in it would point every git call here at the caller's
+    repository (git sets it for a hook run from a linked worktree), and a
+    global ``core.hooksPath`` would send the hooks somewhere else. The hooks
+    run this test's Python.
+    """
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in {"PYTHON", "VIRTUAL_ENV"} and not k.startswith("GIT_")
+    }
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["PYTHON"] = sys.executable
+    env.update(extra)
+    return env
+
+
+def _git(cwd: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True, env=_env()
+    ).stdout.strip()
+
+
+def _install(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(cwd / "scripts" / "install_hooks.py"), *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        env=_env(),
+    )
+
+
+@dataclass
+class Repo:
+    main: Path
+    worktree: Path
+
+    @property
+    def hooks(self) -> Path:
+        return self.main / ".git" / "hooks"
+
+
+def _build(root: Path) -> Repo:
+    """A main checkout holding a copy of ``scripts/``, and a linked worktree."""
+    root = root.resolve()
+    main = root / "main"
+    main.mkdir()
+    _git(main, "init", "-q")
+    _git(main, "config", "user.email", "test@example.invalid")
+    _git(main, "config", "user.name", "Test")
+    shutil.copytree(
+        REPO_ROOT / "scripts", main / "scripts", ignore=shutil.ignore_patterns("__pycache__")
+    )
+    # A tracked file that names a report, which a later commit paraphrases.
+    (main / "notes.md").write_text(_fill("See docs/{D}/pr-0.md\n"), encoding="utf-8")
+    _git(main, "add", "-A")
+    _git(main, "commit", "-qm", "init", "--no-verify")
+    worktree = root / "wt"
+    _git(main, "worktree", "add", "-q", "--detach", str(worktree))
+    return Repo(main=main, worktree=worktree)
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Repo:
+    """Hooks installed by the real installer, run from the linked worktree.
+
+    The pre-commit hook's checks are not under test here, so a no-op stands
+    in for that hook after the install.
+    """
+    repo = _build(tmp_path)
+    proc = _install(repo.worktree, "--force")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    (repo.hooks / "pre-commit").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    return repo
+
+
+def _commit(cwd: Path, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+    """Stage one new file in ``cwd`` and commit it through the hooks."""
+    change = cwd / f"change-{len(list(cwd.glob('change-*')))}.txt"
+    change.write_text("change\n", encoding="utf-8")
+    _git(cwd, "add", change.name)
+    return subprocess.run(
+        ["git", "commit", *args], cwd=cwd, capture_output=True, text=True, env=_env(**env)
+    )
+
+
+# --- the installer -----------------------------------------------------------
+
+
+def test_the_installer_writes_both_hooks_where_git_reads_them(tmp_path: Path) -> None:
+    """From a linked worktree, whose ``.git`` is a file, into the shared hooks
+    folder of the main checkout."""
+    repo = _build(tmp_path)
+    proc = _install(repo.worktree, "--force")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    hooks = {
+        name: (repo.hooks / name).read_text(encoding="utf-8")
+        for name in ("pre-commit", "commit-msg")
+    }
+    assert hooks == {
+        "pre-commit": install_hooks.HOOK_CONTENT,
+        "commit-msg": install_hooks.COMMIT_MSG_HOOK_CONTENT,
+    }
+    if os.name != "nt":
+        assert os.access(repo.hooks / "commit-msg", os.X_OK)
+    assert str(repo.hooks / "commit-msg") in proc.stdout
+
+
+def test_without_force_an_existing_hook_is_kept_and_nothing_is_written(tmp_path: Path) -> None:
+    """A hook someone wrote for themselves is not overwritten without asking."""
+    repo = _build(tmp_path)
+    repo.hooks.mkdir(parents=True, exist_ok=True)
+    own = "#!/bin/sh\n# someone's own hook\n"
+    (repo.hooks / "commit-msg").write_text(own, encoding="utf-8")
+    (repo.hooks / "pre-commit").unlink(missing_ok=True)
+
+    proc = _install(repo.worktree)
+    assert proc.returncode == 1
+    assert str(repo.hooks / "commit-msg") in proc.stdout
+    assert "--force" in proc.stdout
+    assert (repo.hooks / "commit-msg").read_text(encoding="utf-8") == own
+    assert not (repo.hooks / "pre-commit").exists()
+
+
+def test_the_hook_script_is_valid_bash() -> None:
+    proc = subprocess.run(
+        ["bash", "-n"], input=install_hooks.COMMIT_MSG_HOOK_CONTENT, capture_output=True, text=True
+    )
+    assert proc.returncode == 0, proc.stderr
+
+
+# --- the hook ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("where", ["main", "worktree"])
+def test_a_message_naming_a_local_only_file_is_refused(repo: Repo, where: str) -> None:
+    cwd = getattr(repo, where)
+    before = _git(cwd, "rev-parse", "HEAD")
+    proc = _commit(cwd, "-m", NAMED)
+    assert proc.returncode != 0, "the commit went through"
+    assert f"commit message:3: {REFERENCE}" in proc.stdout + proc.stderr
+    assert _git(cwd, "rev-parse", "HEAD") == before
+
+
+@pytest.mark.parametrize("where", ["main", "worktree"])
+def test_a_message_that_names_only_the_folder_is_committed(repo: Repo, where: str) -> None:
+    cwd = getattr(repo, where)
+    message = _fill("docs: findings paraphrased; reports stay in docs/{D}/")
+    proc = _commit(cwd, "-m", message)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert _git(cwd, "log", "-1", "--format=%s") == message
+
+
+def test_the_diff_that_git_commit_v_adds_is_not_read(repo: Repo, tmp_path: Path) -> None:
+    """``git commit -v`` puts the staged diff under a scissors line in the
+    message file, and git cuts it off before it records the message. A diff
+    that removes a reference must not stop the commit that removes it."""
+    seen = tmp_path / "seen.txt"
+    editor = tmp_path / "editor.sh"
+    # Write the subject above git's template, and keep a copy of what the
+    # hook will read.
+    editor.write_text(
+        '#!/bin/sh\n{ printf "fix: paraphrase the finding\\n"; cat "$1"; } > "$1.new"\n'
+        'mv "$1.new" "$1"\ncp "$1" "$SEEN"\n',
+        encoding="utf-8",
+    )
+    editor.chmod(0o755)
+    (repo.worktree / "notes.md").write_text("Paraphrased.\n", encoding="utf-8")
+    _git(repo.worktree, "add", "notes.md")
+
+    proc = subprocess.run(
+        ["git", "commit", "-v"],
+        cwd=repo.worktree,
+        capture_output=True,
+        text=True,
+        env=_env(GIT_EDITOR=str(editor), SEEN=str(seen)),
+    )
+    # The reference was in the file, below the scissors line.
+    message, scissors, diff = seen.read_text(encoding="utf-8").partition(" >8 ")
+    assert scissors, "git commit -v wrote no scissors line"
+    assert REFERENCE in diff and REFERENCE not in message
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert _git(repo.worktree, "log", "-1", "--format=%s") == "fix: paraphrase the finding"
+
+
+def test_a_reference_above_the_diff_of_git_commit_v_is_still_refused(
+    repo: Repo, tmp_path: Path
+) -> None:
+    editor = tmp_path / "editor.sh"
+    editor.write_text(
+        '#!/bin/sh\n{ printf "fix: x\\n\\nRefs: %s\\n" "$REF"; cat "$1"; } > "$1.new"\n'
+        'mv "$1.new" "$1"\n',
+        encoding="utf-8",
+    )
+    editor.chmod(0o755)
+    proc = _commit(repo.worktree, "-v", GIT_EDITOR=str(editor), REF=REFERENCE)
+    assert proc.returncode != 0, "the commit went through"
+    assert f"commit message:3: {REFERENCE}" in proc.stdout + proc.stderr
+
+
+def test_the_message_file_is_read_from_where_git_named_it(repo: Repo, tmp_path: Path) -> None:
+    """Git may name the message file by a path relative to the folder it ran
+    the hook in. The hook opens it before it moves to the top of the working
+    tree, so the path holds even when that move goes elsewhere: here
+    ``git rev-parse --show-toplevel`` fails and the hook falls back to the
+    checkout above its own folder. The hook is run directly: under a commit,
+    git puts its own directory first on the PATH, ahead of the stand-in."""
+    real_git = shutil.which("git")
+    assert real_git is not None
+    shim = tmp_path / "bin" / "git"
+    shim.parent.mkdir()
+    shim.write_text(
+        '#!/bin/sh\nif [ "$1 $2" = "rev-parse --show-toplevel" ]; then exit 128; fi\n'
+        'exec "$REAL_GIT" "$@"\n',
+        encoding="utf-8",
+    )
+    shim.chmod(0o755)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "MSG").write_text(NAMED, encoding="utf-8")
+    env = _env(REAL_GIT=real_git, PATH=f"{shim.parent}{os.pathsep}{os.environ.get('PATH', '')}")
+
+    proc = subprocess.run(
+        ["bash", str(repo.hooks / "commit-msg"), "MSG"],
+        cwd=elsewhere,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert f"commit message:3: {REFERENCE}" in proc.stdout, proc.stdout + proc.stderr
+
+
+def test_a_branch_without_the_check_skips_it(repo: Repo) -> None:
+    """Every worktree shares the one hook, and a branch older than the check
+    has no copy of it to run."""
+    (repo.worktree / "scripts" / "checks" / "local_only_refs.py").unlink()
+    proc = _commit(repo.worktree, "-m", NAMED)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "skipping checks" in proc.stderr
+
+
+# --- the drift warning ---------------------------------------------------------
+
+
+def _stale_hook_warning_in(repo: Path) -> str | None:
+    """``pre_commit._stale_hook_warning()``, asked from inside ``repo``: the
+    hooks it compares are the ones that checkout's installer resolves."""
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; sys.path.insert(0, '.'); "
+            "from scripts.pre_commit import _stale_hook_warning; "
+            "w = _stale_hook_warning(); "
+            "print(w if w is not None else '', end='')",
+        ],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        env=_env(),
+    )
+    assert proc.returncode == 0, proc.stderr
+    return proc.stdout or None
+
+
+@pytest.mark.parametrize("change", ["missing", "older"])
+def test_a_commit_msg_hook_missing_or_older_is_reported(tmp_path: Path, change: str) -> None:
+    """A checkout that installed only the pre-commit hook, before this hook
+    existed, is told to re-run the installer."""
+    repo = _build(tmp_path)
+    assert _install(repo.main, "--force").returncode == 0
+    hook = repo.hooks / "commit-msg"
+    if change == "missing":
+        hook.unlink()
+    else:
+        hook.write_text("#!/usr/bin/env bash\n# an older generation\n", encoding="utf-8")
+
+    warning = _stale_hook_warning_in(repo.worktree)
+    assert warning is not None, "the drift was not reported"
+    assert str(hook) in warning
+    assert "install_hooks.py --force" in warning
+
+
+def test_no_warning_when_both_hooks_are_current(tmp_path: Path) -> None:
+    repo = _build(tmp_path)
+    assert _install(repo.main, "--force").returncode == 0
+    assert _stale_hook_warning_in(repo.worktree) is None
