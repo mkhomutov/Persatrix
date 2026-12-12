@@ -313,6 +313,50 @@ def test_a_comment_line_is_not_read_when_an_editor_ran(repo: Repo, tmp_path: Pat
     assert REFERENCE not in _git(repo.worktree, "log", "-1", "--format=%B")
 
 
+def test_under_auto_a_reference_on_an_ordinary_line_is_refused(repo: Repo, tmp_path: Path) -> None:
+    """Under ``auto`` the hook drops the lines git may comment with, and reads
+    the rest: a reference on a plain line or a bullet is refused."""
+    _git(repo.main, "config", "core.commentChar", "auto")
+    editor = _editor(
+        tmp_path / "editor.sh",
+        '{ printf "fix: x\\n\\n- see %s\\nRefs: %s\\n" "$REF" "$REF"; cat "$1"; } > "$1.new"\n'
+        'mv "$1.new" "$1"\n',
+    )
+    proc = _commit(repo.worktree, GIT_EDITOR=editor, REF=REFERENCE)
+    assert proc.returncode != 0, "the commit went through"
+    for line in (3, 4):
+        assert f"commit message:{line}: {REFERENCE}" in proc.stdout + proc.stderr
+
+
+@pytest.mark.parametrize("picked", list(CANDIDATES))
+def test_under_auto_git_comment_lines_are_not_read_whichever_character_git_picks(
+    repo: Repo, tmp_path: Path, picked: str
+) -> None:
+    """Under ``auto`` git comments with the first candidate that no line of
+    the message starts with, so lines starting with the ones before it make
+    git pick each in turn. A file staged inside the folder puts its path on
+    one of git's comment lines, which git drops, and so must the hook."""
+    _git(repo.main, "config", "core.commentChar", "auto")
+    before = CANDIDATES[: CANDIDATES.index(picked)]
+    body = "".join(f"{c} line\n" for c in before) + "See the PR."
+    staged = Path("docs", D, "pr-9.md")
+    (repo.worktree / staged).parent.mkdir(parents=True, exist_ok=True)
+    (repo.worktree / staged).write_text("x\n", encoding="utf-8")
+    _git(repo.worktree, "add", "-f", str(staged))
+    seen = tmp_path / "seen.txt"
+    proc = subprocess.run(
+        ["git", "commit", "-e", "-m", f"fix: x\n\n{body}"],
+        cwd=repo.worktree,
+        capture_output=True,
+        text=True,
+        env=_env(GIT_EDITOR=_editor(tmp_path / "editor.sh", 'cp "$1" "$SEEN"\n'), SEEN=str(seen)),
+    )
+    # The control: git commented with that character, on a line naming the file.
+    lines = seen.read_text(encoding="utf-8").splitlines()
+    assert any(line.startswith(picked) and staged.as_posix() in line for line in lines)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
 # Each case: the setting, the body of the commit to reword, and the comment
 # character git then uses. The body's last line starts with no candidate: git
 # 2.54 and later leave out a message's trailing comment-like lines when they
@@ -609,21 +653,31 @@ def _stale_hook_warning_in(repo: Path) -> str | None:
     return proc.stdout or None
 
 
-@pytest.mark.parametrize("change", ["missing", "older"])
+# Each case: what is done to the installed commit-msg hook, and how the
+# warning names it.
+DRIFTS = {"missing": "is missing", "older": "differs", "unreadable": "cannot be read"}
+
+
+@pytest.mark.parametrize("change", list(DRIFTS))
 def test_a_commit_msg_hook_missing_or_older_is_reported(tmp_path: Path, change: str) -> None:
     """A checkout that installed only the pre-commit hook, before this hook
-    existed, is told to re-run the installer."""
+    existed, is told to re-run the installer, in words that say what is
+    wrong with the hook it has."""
+    if change == "unreadable" and os.geteuid() == 0:
+        pytest.skip("root reads a file whatever its mode")
     repo = _build(tmp_path)
     assert _install(repo.main, "--force").returncode == 0
     hook = repo.hooks / "commit-msg"
     if change == "missing":
         hook.unlink()
-    else:
+    elif change == "older":
         hook.write_text("#!/usr/bin/env bash\n# an older generation\n", encoding="utf-8")
+    else:
+        hook.chmod(0)
 
     warning = _stale_hook_warning_in(repo.worktree)
     assert warning is not None, "the drift was not reported"
-    assert str(hook) in warning
+    assert f"commit-msg {DRIFTS[change]} ({hook})" in warning
     assert "install_hooks.py --force" in warning
     # --force replaces a commit-msg hook of the contributor's own, so say so.
     assert "replaces both hooks" in warning

@@ -41,8 +41,9 @@ Which CI jobs branch protection requires is versioned in [`docs/methodology/bran
 ### Pre-commit Hook
 
 Install the git hooks to run fast checks automatically: `pre-commit` runs
-the checks below, and `commit-msg` refuses a commit message that names a
-file inside `docs/pr-reviews/`, which CI would refuse later.
+the checks in `scripts/pre_commit.py`, and `commit-msg` refuses a commit
+message that names a file inside `docs/pr-reviews/`, which CI would refuse
+later.
 
 ```bash
 python scripts/install_hooks.py            # prints where the hooks were installed
@@ -58,7 +59,7 @@ update them — re-run with `--force`, which overwrites both. The pre-commit
 run warns when an installed hook has drifted or is missing.
 
 The hooks run their checks with the Python that `PYTHON` names. Without it,
-and with no virtual environment activated, it runs the main checkout's
+and with no virtual environment activated, they run the main checkout's
 `.venv/bin/python`, from a linked worktree too; otherwise, or where there is
 no `.venv`, the first `python3`, then `python`, on the `PATH`.
 

@@ -59,8 +59,9 @@ title and, for a one-commit PR, that commit's subject too.
 <type>(<scope>): <description>
 ```
 
-Types the title check accepts, in both: `feat`, `fix`, `perf`, `refactor`, `docs`,
-`ci`, `test`, `chore`, `style`, `build`, `revert`, `infra`. Scope is
+Types the check accepts, in the title and in a one-commit PR's subject:
+`feat`, `fix`, `perf`, `refactor`, `docs`, `ci`, `test`, `chore`, `style`,
+`build`, `revert`, `infra`. Scope is
 optional; common scopes are package or area names (`channels`, `memory`,
 `server`, `cli`, `proto`, `release`, `methodology`, `checks`), and a version
 tag (`v0315`) is used for a cycle's implementation PRs. Several scopes may be

@@ -14,7 +14,7 @@
 |-------|---------|
 | **Required** | A CI status check branch protection requires. A red check blocks the merge. |
 | **CI-advisory** | Runs in CI on every PR, but branch protection does not require it. A red check is visible and mergeable. One row uses it until the owner applies the set of 2026-11-29: the `Python 3.12 (unit tests)` job, added in 2026-11 ([ISSUE-0219](../issues/ISSUE-0219-agent-image-is-not-what-ci-tests.md)) and unrequired at first, which [ruling (ab)](../v0.4.x-sequencing-2026-11-29.md#rulings) of the sequencing Amendment 2026-11-29 made required. A job left out of the set is named in [`branch-protection.json`](branch-protection.json) under `not_required`; none is. From 2026-09-15 until that job every job was required and no row used the level. |
-| **Pre-commit** | Runs only in the local hook (`scripts/pre_commit.py`). Skipped by any contributor without the hook installed, and by `--no-verify`. |
+| **Pre-commit** | Runs only in the local git hooks that `scripts/install_hooks.py` writes: the pre-commit hook (`scripts/pre_commit.py`) and the `commit-msg` hook. Skipped by any contributor without the hooks installed, and by `--no-verify`. |
 | **Make-only** | A `make` target exists; nothing calls it automatically. |
 | **Convention** | Stated in a document; no check. |
 

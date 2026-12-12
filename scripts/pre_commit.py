@@ -231,7 +231,8 @@ def _stale_hook_warning() -> str | None:
         try:
             installed = path.read_text(encoding="utf-8")
         except OSError:
-            drifted.append(f"{name} is missing ({path})")
+            state = "cannot be read" if path.exists() else "is missing"
+            drifted.append(f"{name} {state} ({path})")
             continue
         if installed != HOOKS[name]:
             drifted.append(f"{name} differs ({path})")

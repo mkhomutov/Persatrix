@@ -211,11 +211,15 @@ _OPEN_MESSAGE = """
 exec 3<"$1" || exit 1
 """
 
-# The pattern matches git's scissors line: the comment string ("#" unless
-# core.commentChar or core.commentString says otherwise), one or more spaces,
-# and 24 dashes either side of ">8". The candidates are the characters git
-# picks a comment character from under "auto" (adjust_comment_line_char in
-# git's builtin/commit.c). Raw, so the backslashes reach the hook.
+# The pattern matches git's scissors line, and any line like it: a prefix with
+# no spaces (git's is the comment string, "#" unless core.commentChar or
+# core.commentString says otherwise), one or more spaces, and 24 dashes either
+# side of ">8". Git cuts only at its own, and only with -v or
+# --cleanup=scissors; the hook cuts at any after an editor, so it may miss a
+# reference below a line typed to look like one, which CI still reads. The
+# candidates are the characters git picks a comment character from under
+# "auto" (adjust_comment_line_char in git's builtin/commit.c). Raw, so the
+# backslashes reach the hook.
 _CHECK_MESSAGE = r"""
 # The paraphrase rule (docs/methodology/review-process.md#the-paraphrase-rule):
 # refuse a message that names a local-only file, as CI would. Read the message
@@ -271,7 +275,7 @@ fi
 
 
 def _hook(name: str, script: str, *blocks: str) -> str:
-    """One hook's text: the header, *blocks* in order, then the run step."""
+    """One hook's text: the header, then *blocks* in order, the run step last."""
     text = "".join(blocks).replace("@HOOK@", name).replace("@SCRIPT@", script)
     return _HEADER + text
 

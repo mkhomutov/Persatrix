@@ -69,9 +69,18 @@ report passes the hook, and the `Validate PR Title` job still fails it. The
 other way round, a `GIT_EDITOR` of `:` that you set yourself, or
 `--cleanup=strip` or `commit.cleanup=strip` with `-m` or `-F`, makes the hook
 read lines git drops, so it may refuse a commit git would record clean: use
-`--no-verify` there. On a branch
-without the script the hook skips, with a note, as the pre-commit hook does.
-`git commit --no-verify` skips both hooks.
+`--no-verify` there.
+
+After an editor, the hook also stops reading at any line shaped like git's
+scissors line, one you typed or quoted included, while git stops only at its
+own: a reference below such a line passes the hook, and CI still fails it.
+`git commit --fixup` and `--squash` write the old subject into the new
+message, after `amend!`, `fixup!` or `squash!`, and git keeps that line until
+the rebase that folds the commits together. So where the old subject names a
+report the hook refuses them: reword with `git rebase -i` instead.
+
+On a branch without the script the hook skips, with a note, as the
+pre-commit hook does. `git commit --no-verify` skips both hooks.
 
 ## Related documentation
 
