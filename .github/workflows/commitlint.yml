@@ -3,6 +3,13 @@ name: PR Title (Conventional Commits)
 # Enforces conventional commit format on PR titles.
 # Since this project uses squash-merge, the PR title becomes the merge commit
 # message — ensuring git-cliff can parse it correctly for changelog generation.
+#
+# The same job checks that the PR's title, body and commit messages name no
+# file inside docs/pr-reviews/ (the paraphrase rule,
+# docs/methodology/review-process.md): the squash commit on main keeps the
+# branch's commit messages as its body, and the PR page is public. Main's
+# history has 27 commits, from April and May 2026, that name a review report.
+# The job keeps its name because branch protection requires it by that name.
 
 on:
   pull_request:
@@ -17,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read  # the checkout, for the local-only check and the commit range
       pull-requests: read
     steps:
       - name: Check PR title
@@ -38,3 +46,32 @@ jobs:
           requireScope: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # This step and the two after it run even when the title check fails, so
+      # one red run lists every problem.
+      - uses: actions/checkout@v7
+        if: ${{ !cancelled() }}
+        with:
+          # The PR's commits run from the merge ref's first parent (main) to
+          # its second (the branch head); both need their history.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        if: ${{ !cancelled() }}
+        with:
+          python-version: "3.11"
+
+      # The title and body reach the shell through env and are never spliced
+      # into the script, so a PR's text cannot run a command. Both checks run
+      # before the step fails.
+      - name: Check the PR's title, body and commit messages name no local-only file
+        if: ${{ !cancelled() }}
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          status=0
+          printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" \
+            | python scripts/checks/local_only_refs.py --stdin "PR title and body" || status=1
+          python scripts/checks/local_only_refs.py --commits HEAD^1..HEAD^2 || status=1
+          exit "$status"

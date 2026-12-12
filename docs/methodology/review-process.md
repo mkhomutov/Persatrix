@@ -1,6 +1,6 @@
 # The Review Process
 
-> **Last updated**: 2026-11-26
+> **Last updated**: 2026-12-11
 > Every PR in this repository is reviewed before merge. This document says how,
 > because until now the only committed trace of a review was its findings.
 
@@ -112,6 +112,9 @@ means any path `.gitignore` excludes, and `docs/pr-reviews/` in particular.
 A finding that needs recording is **paraphrased inline**; the source file is
 never named or linked. The rule keeps every committed reference resolvable
 from a clean checkout and keeps working notes out of the permanent record.
+`scripts/checks/local_only_refs.py` fails a path to a file inside the folder
+in a tracked file, a PR's title or body, or its commit messages; a report's
+file name on its own is still review's to catch.
 
 ## What the reviewer re-runs
 

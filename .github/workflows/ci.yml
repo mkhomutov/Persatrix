@@ -612,7 +612,8 @@ jobs:
   docs-hygiene:
     # The documentation checks the pre-commit hook runs: links + anchors,
     # leaked tool-call markup, status markers, FILEMAP freshness, merged-PR
-    # history, plan status, amendment evidence and methodology conformance.
+    # history, plan status, amendment evidence, methodology conformance and
+    # local-only references.
     # The first six had no CI counterpart, so a checkout without the hook — or
     # a `--no-verify` — could merge a broken link or a stale file map
     # (ISSUE-0133: the #840 worktree corruption would have merged a wrong
@@ -638,6 +639,13 @@ jobs:
 
       - name: Check status markers
         run: python scripts/checks/doc_status_markers.py
+
+      # The paraphrase rule (docs/methodology/review-process.md): no tracked
+      # file names a file inside docs/pr-reviews/, which no clean checkout
+      # has. The PR's own text and commit messages are checked in
+      # commitlint.yml, which also runs when the PR is edited.
+      - name: Check no tracked file names a local-only file
+        run: python scripts/checks/local_only_refs.py
 
       # Compares everything except the generation date in the header, so a
       # correct map committed yesterday does not read as stale today.

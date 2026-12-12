@@ -815,6 +815,9 @@ merged-prs: ## Regenerate docs/merged-prs.md from the squash-merge subjects on m
 amendment-evidence-check: ## Fail if a sequencing amendment since 2026-09-12 has no filled-in External evidence section (CI)
 	$(PYTHON) scripts/checks/amendment_evidence.py
 
+local-only-refs-check: ## Fail if a tracked file names a file inside a local-only folder such as docs/pr-reviews/ (CI)
+	$(PYTHON) scripts/checks/local_only_refs.py
+
 merged-prs-check: ## Fail if docs/merged-prs.md does not match git log, or (exit 3) a shallow clone cannot tell (CI)
 	$(PYTHON) scripts/merged_prs.py --check
 
