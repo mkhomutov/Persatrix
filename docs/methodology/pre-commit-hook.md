@@ -56,10 +56,18 @@ comment lines too. After an editor, git drops comment lines and cuts the
 message at the scissors line that `git commit -v` writes above the staged
 diff, and the hook does the same. So neither that diff nor the commented
 status `git rebase -i` writes, which repeats nearby commits' subjects, stops
-the commit that removes a reference. Where `commit.cleanup` or `--cleanup`
-keeps comment lines after an editor, a comment that names a report passes
-the hook, and the `Validate PR Title` job still fails it. On a branch without
-the script the hook skips, with a note, as the pre-commit hook does.
+the commit that removes a reference. Under `core.commentChar=auto`, git picks
+its comment character from `#;@!$%^&|:`, so the hook drops every line that
+starts with one of them. If the message cannot be read, the hook stops the
+commit rather than pass it unchecked.
+
+The hook cannot tell some settings from the default. Where `commit.cleanup`
+or `--cleanup` keeps comment lines after an editor, a comment that names a
+report passes the hook, and the `Validate PR Title` job still fails it. The
+other way round, a `GIT_EDITOR` of `:` that you set yourself, or
+`--cleanup=strip` with `-m`, makes the hook read lines git drops, so it may
+refuse a commit git would record clean: use `--no-verify` there. On a branch
+without the script the hook skips, with a note, as the pre-commit hook does.
 `git commit --no-verify` skips both hooks.
 
 ## Related documentation

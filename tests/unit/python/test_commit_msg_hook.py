@@ -36,6 +36,9 @@ REPO_ROOT = install_hooks.REPO_ROOT
 D = "pr-reviews"
 NAMED = "fix: x\n\nRefs: docs/{D}/pr-0.md\n".replace("{D}", D)
 REFERENCE = f"docs/{D}/pr-0.md"
+# The characters git picks a comment character from when core.commentChar is
+# "auto" (builtin/commit.c, adjust_comment_line_char).
+CANDIDATES = "#;@!$%^&|:"
 
 
 def _fill(text: str) -> str:
@@ -307,12 +310,25 @@ def test_a_comment_line_is_not_read_when_an_editor_ran(repo: Repo, tmp_path: Pat
     assert REFERENCE not in _git(repo.worktree, "log", "-1", "--format=%B")
 
 
-def test_a_reword_that_removes_a_reference_goes_through_rebase(repo: Repo, tmp_path: Path) -> None:
+@pytest.mark.parametrize("comment", ["#", "auto", "Auto"])
+def test_a_reword_that_removes_a_reference_goes_through_rebase(
+    repo: Repo, tmp_path: Path, comment: str
+) -> None:
     """During ``git rebase -i`` git's commented status in the message file
     repeats the subjects of the todo list, the reworded commit's old subject
     among them. Git drops those lines, so the reword that removes a reference
-    goes through, as does a reword of the commit after it."""
-    named = _commit(repo.worktree, "--no-verify", "-m", f"fix: address the finding in {REFERENCE}")
+    goes through, as does a reword of the commit after it. Under
+    ``core.commentChar=auto`` git comments with a character no line of the
+    message starts with: ";" here, since a line starts with "#". Git reads
+    "auto" in any letter case."""
+    if comment != "#":
+        _git(repo.main, "config", "core.commentChar", comment)
+    named = _commit(
+        repo.worktree,
+        "--no-verify",
+        "-m",
+        f"fix: address the finding in {REFERENCE}\n\n#1182 asked for it.",
+    )
     assert named.returncode == 0, named.stdout + named.stderr
     assert _commit(repo.worktree, "-m", "fix: unrelated").returncode == 0
     seen = tmp_path / "seen"
@@ -336,12 +352,80 @@ def test_a_reword_that_removes_a_reference_goes_through_rebase(repo: Repo, tmp_p
     files = [path.read_text(encoding="utf-8") for path in sorted(seen.iterdir())]
     assert files, "git ran no editor"
     assert all(
-        any(line.startswith("#") and REFERENCE in line for line in text.splitlines())
+        any(line[:1] in CANDIDATES and REFERENCE in line for line in text.splitlines())
         for text in files
     )
+    if comment != "#":
+        assert any(line.startswith(";") for line in files[0].splitlines())
     assert proc.returncode == 0, proc.stdout + proc.stderr
     subjects = _git(repo.worktree, "log", "-2", "--format=%s").splitlines()
     assert subjects == ["fix: unrelated", "fix: address the finding"]
+
+
+def test_a_byte_that_is_not_utf8_does_not_hide_the_message(repo: Repo, tmp_path: Path) -> None:
+    """BSD sed, under a UTF-8 locale, stops on such a byte and prints nothing;
+    the check would then read an empty message and pass it. Git records the
+    message anyway, with a warning."""
+    editor = _editor(
+        tmp_path / "editor.sh",
+        '{ printf "fix: caf\\351\\n\\nRefs: %s\\n" "$REF"; cat "$1"; } > "$1.new"\n'
+        'mv "$1.new" "$1"\n',
+    )
+    proc = _commit(repo.worktree, GIT_EDITOR=editor, REF=REFERENCE, LC_ALL="en_US.UTF-8")
+    assert proc.returncode != 0, "the commit went through"
+    assert f"commit message:3: {REFERENCE}" in proc.stdout + proc.stderr
+
+
+def test_a_scissors_like_line_without_a_comment_string_is_read_past(
+    repo: Repo, tmp_path: Path
+) -> None:
+    """Git cuts only at its comment string, a space and the dashes. An
+    indented line of dashes is part of the message, and so is what follows."""
+    editor = _editor(
+        tmp_path / "editor.sh",
+        f'{{ printf "fix: x\\n\\n    {"-" * 24} >8 {"-" * 24}\\nRefs: %s\\n" "$REF"; '
+        'cat "$1"; } > "$1.new"\nmv "$1.new" "$1"\n',
+    )
+    proc = _commit(repo.worktree, GIT_EDITOR=editor, REF=REFERENCE)
+    assert proc.returncode != 0, "the commit went through"
+    assert f"commit message:4: {REFERENCE}" in proc.stdout + proc.stderr
+
+
+@pytest.mark.parametrize("failing", ["sed", "git"])
+def test_a_message_that_cannot_be_read_stops_the_commit(
+    repo: Repo, tmp_path: Path, failing: str
+) -> None:
+    """A filter that fails would hand the check an empty or partial message,
+    which it passes. Each filter is made to fail in turn: ``sed``, which
+    reads the file first, and ``git stripspace`` after it. The hook is run
+    directly: under a commit, git puts its own directory first on the PATH."""
+    real_git = shutil.which("git")
+    assert real_git is not None
+    shim = tmp_path / "bin" / failing
+    shim.parent.mkdir()
+    shim.write_text(
+        "#!/bin/sh\nexit 1\n"
+        if failing == "sed"
+        else '#!/bin/sh\nif [ "$1" = stripspace ]; then exit 1; fi\nexec "$REAL_GIT" "$@"\n',
+        encoding="utf-8",
+    )
+    shim.chmod(0o755)
+    message = tmp_path / "MSG"
+    message.write_text("fix: x\n", encoding="utf-8")
+    env = _env(
+        REAL_GIT=real_git,
+        GIT_EDITOR="vi",
+        PATH=f"{shim.parent}{os.pathsep}{os.environ.get('PATH', '')}",
+    )
+    proc = subprocess.run(
+        ["bash", str(repo.hooks / "commit-msg"), str(message)],
+        cwd=repo.worktree,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert proc.returncode != 0, proc.stdout + proc.stderr
+    assert "could not be read" in proc.stderr
 
 
 def test_the_message_file_is_read_from_where_git_named_it(repo: Repo, tmp_path: Path) -> None:
