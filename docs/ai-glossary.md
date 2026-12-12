@@ -148,6 +148,66 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 - **Example:** "The resource limits stopped the spinning command at 10 s of
   CPU, long before its 30-second wall time."
 
+### Code Mode
+- **Aliases:** —
+- **Disallowed:** "code execution" (the script runs nothing on its own; it
+  only calls tools), "sandbox" (when meaning the feature)
+- **Definition:** 📋 **Proposed**
+  ([RFC 0054](rfcs/0054-code-mode-tool-scripts.md), unslotted) — a setting on
+  a **Persona Agent** that offers one more **Tool**, `run_code`, which takes a
+  short Python script. In the script each tool the agent may call from code
+  appears as a Python function; it is still a **Tool**, and each call passes
+  the checks and the pre-tool **Decision Checkpoint** a direct tool call
+  passes. The script runs in a restricted interpreter that reaches no file,
+  network, process or environment on its own, and only its result (what it
+  prints, its last line's value and a one-line footer) reaches the model. Not
+  built: no agent is offered `run_code` today.
+- **Example:** "With code mode on, a persona agent checked the plan against the
+  leave calendar in one script and saw two lines, not two files."
+
+### Staged Writes
+- **Aliases:** —
+- **Disallowed:** "transaction" (a set of writes lands whole or not at all,
+  but turns get no isolation from each other)
+- **Definition:** 📋 **Proposed**
+  ([RFC 0055](rfcs/0055-staged-writes.md), unslotted) — a setting on a
+  **Persona Agent** under which a turn's `file_write` calls go to a staging
+  copy and land only when the turn ends cleanly, all of them or none; a
+  failed turn's writes are dropped, and a turn whose writes cannot land
+  posts nothing. It also binds every agent that shares the workspace, whose
+  reads and writes wait for a landing. Today a turn that passes a limit
+  keeps the files it wrote.
+- **Example:** "With staged writes on, the turn that timed out left the
+  budget and the register as they were."
+
+### Landing
+- **Aliases:** "land" (the verb)
+- **Disallowed:** "commit" (when meaning this step, which is not a git
+  commit), "transaction"
+- **Definition:** 📋 **Proposed**
+  ([RFC 0055](rfcs/0055-staged-writes.md), unslotted) — the step in which a
+  turn's **Staged Writes** replace the files in the workspace, all of them
+  together or none. It happens only when the turn ends cleanly; a turn whose
+  writes cannot land fails and posts nothing. Not built.
+- **Example:** "The landing was refused: another agent had changed the
+  budget after the turn read it."
+
+### Pending-Result Record
+- **Aliases:** —
+- **Disallowed:** "pending note" (no note tool shows, changes or prunes it)
+- **Definition:** 📋 **Proposed**
+  ([RFC 0054](rfcs/0054-code-mode-tool-scripts.md#c-what-comes-back-to-the-model),
+  unslotted) — what a **Persona Agent**'s next turn in the same session
+  must be told about work its last turn could not report: a script that a
+  cancellation of the turn stopped, or writes that landed, were dropped or
+  did not land under **Staged Writes**. One per session and acting level,
+  so a lower-level turn never sees a higher one's work, kept under a
+  reserved note topic that
+  `store_note` refuses and no recall returns, shown to that next turn as
+  untrusted text and removed once shown. Not built.
+- **Example:** "The pending-result record told the next turn that the
+  script had written the plan before the timeout stopped it."
+
 ### Skill
 - **Aliases:** —
 - **Disallowed:** "tool" (when meaning a skill); "capability" (when meaning a
