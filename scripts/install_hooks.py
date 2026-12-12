@@ -229,8 +229,8 @@ _CHECK_MESSAGE = r"""
 #
 # Three cases read more than git keeps, and may refuse a commit git would
 # record clean: a GIT_EDITOR of ":" set by you rather than git, and
-# --cleanup=strip or commit.cleanup=strip with -m. Nothing here tells the
-# first from the default. Use --no-verify.
+# --cleanup=strip or commit.cleanup=strip with -m or -F. Nothing here tells
+# them from the default. Use --no-verify.
 #
 # The filters run in the C locale: in a UTF-8 one, BSD sed stops at a byte
 # that is not UTF-8, and the check would see only the lines before it. The

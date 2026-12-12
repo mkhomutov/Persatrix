@@ -390,14 +390,17 @@ def test_a_reword_that_removes_a_reference_goes_through_rebase(
     assert subjects == ["fix: unrelated", "fix: address the finding"]
 
 
-def test_the_later_of_the_two_comment_keys_counts(repo: Repo, tmp_path: Path) -> None:
+@pytest.mark.parametrize("first", ["core.commentChar", "core.commentString"])
+def test_the_later_of_the_two_comment_keys_counts(repo: Repo, tmp_path: Path, first: str) -> None:
     """Git takes its comment character from whichever of core.commentChar
-    and core.commentString it reads last. Here that is "%", so git keeps a
-    line that starts with "#", and the hook must read it."""
+    and core.commentString it reads last, whichever key that is. Here the
+    first says "auto" and the later "%", so git keeps a line that starts with
+    "#", and the hook must read it."""
     if _git_version() < (2, 45):
         pytest.skip("core.commentString needs git 2.45")
-    _git(repo.main, "config", "core.commentChar", "auto")
-    _git(repo.main, "config", "core.commentString", "%")
+    later = "core.commentString" if first == "core.commentChar" else "core.commentChar"
+    _git(repo.main, "config", first, "auto")
+    _git(repo.main, "config", later, "%")
     editor = _editor(
         tmp_path / "editor.sh",
         '{ printf "fix: x\\n\\n#see %s\\n" "$REF"; cat "$1"; } > "$1.new"\nmv "$1.new" "$1"\n',
@@ -405,6 +408,10 @@ def test_the_later_of_the_two_comment_keys_counts(repo: Repo, tmp_path: Path) ->
     proc = _commit(repo.worktree, GIT_EDITOR=editor, REF=REFERENCE)
     assert proc.returncode != 0, "the commit went through"
     assert f"commit message:3: {REFERENCE}" in proc.stdout + proc.stderr
+    # The control: past the hook, git records the line.
+    kept = _commit(repo.worktree, "--no-verify", GIT_EDITOR=editor, REF=REFERENCE)
+    assert kept.returncode == 0, kept.stdout + kept.stderr
+    assert f"#see {REFERENCE}" in _git(repo.worktree, "log", "-1", "--format=%B")
 
 
 # A stand-in for BSD sed under a UTF-8 locale, which stops at the first line

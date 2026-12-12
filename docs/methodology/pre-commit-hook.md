@@ -67,8 +67,8 @@ The hook cannot tell some settings from the default. Where `commit.cleanup`
 or `--cleanup` keeps comment lines after an editor, a comment that names a
 report passes the hook, and the `Validate PR Title` job still fails it. The
 other way round, a `GIT_EDITOR` of `:` that you set yourself, or
-`--cleanup=strip` or `commit.cleanup=strip` with `-m`, makes the hook read
-lines git drops, so it may refuse a commit git would record clean: use
+`--cleanup=strip` or `commit.cleanup=strip` with `-m` or `-F`, makes the hook
+read lines git drops, so it may refuse a commit git would record clean: use
 `--no-verify` there. On a branch
 without the script the hook skips, with a note, as the pre-commit hook does.
 `git commit --no-verify` skips both hooks.
