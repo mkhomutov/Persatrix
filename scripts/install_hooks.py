@@ -214,9 +214,8 @@ exec 3<"$1" || exit 1
 # The pattern matches git's scissors line: the comment string ("#" unless
 # core.commentChar or core.commentString says otherwise), one or more spaces,
 # and 24 dashes either side of ">8". The candidates are the characters git
-# picks a comment character from under core.commentChar=auto
-# (adjust_comment_line_char in git's builtin/commit.c). Raw, so the
-# backslashes reach the hook.
+# picks a comment character from under "auto" (adjust_comment_line_char in
+# git's builtin/commit.c). Raw, so the backslashes reach the hook.
 _CHECK_MESSAGE = r"""
 # The paraphrase rule (docs/methodology/review-process.md#the-paraphrase-rule):
 # refuse a message that names a local-only file, as CI would. Read the message
@@ -228,38 +227,46 @@ _CHECK_MESSAGE = r"""
 # `git rebase -i` writes, which repeats the subjects of nearby commits, would
 # stop the very commit that removes the reference.
 #
-# Two cases read more than git keeps, and may refuse a commit git would record
-# clean: a GIT_EDITOR of ":" set by you rather than git, and --cleanup=strip
-# with -m. Nothing here tells them apart from the default. Use --no-verify.
+# Three cases read more than git keeps, and may refuse a commit git would
+# record clean: a GIT_EDITOR of ":" set by you rather than git, and
+# --cleanup=strip or commit.cleanup=strip with -m. Nothing here tells the
+# first from the default. Use --no-verify.
 #
 # The filters run in the C locale: in a UTF-8 one, BSD sed stops at a byte
-# that is not UTF-8 and prints nothing, and the check would pass an empty
-# message. The check reads its input as UTF-8 whatever the locale.
+# that is not UTF-8, and the check would see only the lines before it. The
+# check reads its input as UTF-8 whatever the locale.
 export LC_ALL=C
 SCISSORS='^[^[:space:]]\{1,\}  *-\{24\} >8 -\{24\}$'
+# Whether git picks its comment character itself: core.commentChar or
+# core.commentString is "auto", in any letter case. Git goes by whichever of
+# the two it reads last, so only the last line of the listing counts.
 comment_auto() {
-    for key in core.commentChar core.commentString; do
-        case "$(git config --get "$key")" in [Aa][Uu][Tt][Oo]) return 0 ;; esac
-    done
+    last="$(git config --get-regexp '^core\.comment(char|string)$' | tail -n 1)"
+    case "${last#* }" in [Aa][Uu][Tt][Oo]) return 0 ;; esac
     return 1
 }
 set -o pipefail
 if [ "${GIT_EDITOR-}" = ":" ]; then
     cat <&3
 elif comment_auto; then
-    # Git chose a comment character no line of this message starts with,
-    # from these: drop every line that starts with any of them.
+    # Which of these git chose depends on the message and on git's version:
+    # drop every line that starts with any of them. A line of your own that
+    # starts with one goes unchecked here; CI still checks it.
     sed -n -e "/$SCISSORS/q" -e '/^[#;@!$%^&|:]/d' -e p <&3
 else
     sed -n -e "/$SCISSORS/q" -e p <&3 | git stripspace --strip-comments
 fi | "$PYTHON" scripts/checks/local_only_refs.py --stdin "commit message"
+# The check's own failure comes first: when it cannot start, the step that
+# feeds it fails too, for want of a reader, and the message is not to blame.
 status=("${PIPESTATUS[@]}")
+if [ "${status[1]}" != 0 ]; then
+    exit "${status[1]}"
+fi
 if [ "${status[0]}" != 0 ]; then
     echo "commit-msg: the message could not be read and was not checked." >&2
     echo "The commit is stopped. Bypass with: git commit --no-verify" >&2
     exit 1
 fi
-exit "${status[1]}"
 """
 
 

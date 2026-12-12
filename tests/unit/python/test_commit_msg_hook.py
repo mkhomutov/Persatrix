@@ -227,7 +227,7 @@ def test_a_message_that_names_only_the_folder_is_committed(repo: Repo, where: st
     assert _git(cwd, "log", "-1", "--format=%s") == message
 
 
-@pytest.mark.parametrize("comment", ["#", "% "], ids=["default", "comment-string"])
+@pytest.mark.parametrize("comment", ["#", "% ", "auto"], ids=["default", "comment-string", "auto"])
 def test_the_diff_that_git_commit_v_adds_is_not_read(
     repo: Repo, tmp_path: Path, comment: str
 ) -> None:
@@ -235,8 +235,11 @@ def test_the_diff_that_git_commit_v_adds_is_not_read(
     message file, and git cuts it off before it records the message. A diff
     that removes a reference must not stop the commit that removes it. The
     scissors line starts with the comment string and a space, so a comment
-    string that ends in a space puts two before the dashes."""
-    if comment != "#":
+    string that ends in a space puts two before the dashes. Under
+    ``core.commentChar=auto`` the hook cuts there too."""
+    if comment == "auto":
+        _git(repo.main, "config", "core.commentChar", comment)
+    elif comment != "#":
         if _git_version() < (2, 45):
             pytest.skip("core.commentString needs git 2.45")
         _git(repo.main, "config", "core.commentString", comment)
@@ -310,24 +313,48 @@ def test_a_comment_line_is_not_read_when_an_editor_ran(repo: Repo, tmp_path: Pat
     assert REFERENCE not in _git(repo.worktree, "log", "-1", "--format=%B")
 
 
-@pytest.mark.parametrize("comment", ["#", "auto", "Auto"])
+# Each case: the setting, the body of the commit to reword, and the comment
+# character git then uses. The body's last line starts with no candidate: git
+# 2.54 and later leave out a message's trailing comment-like lines when they
+# choose.
+REWORDS = {
+    "default": (None, "#1182 asked for it.\nSee the PR.", "#"),
+    "auto": (("core.commentChar", "auto"), "#1182 asked for it.\nSee the PR.", ";"),
+    "Auto": (("core.commentChar", "Auto"), "#1182 asked for it.\nSee the PR.", ";"),
+    "auto-at": (
+        ("core.commentChar", "auto"),
+        "#1182 asked for it.\n;So did the review.\nSee the PR.",
+        "@",
+    ),
+    "commentString-auto": (
+        ("core.commentString", "auto"),
+        "#1182 asked for it.\nSee the PR.",
+        ";",
+    ),
+}
+
+
+@pytest.mark.parametrize("case", list(REWORDS))
 def test_a_reword_that_removes_a_reference_goes_through_rebase(
-    repo: Repo, tmp_path: Path, comment: str
+    repo: Repo, tmp_path: Path, case: str
 ) -> None:
     """During ``git rebase -i`` git's commented status in the message file
     repeats the subjects of the todo list, the reworded commit's old subject
     among them. Git drops those lines, so the reword that removes a reference
-    goes through, as does a reword of the commit after it. Under
-    ``core.commentChar=auto`` git comments with a character no line of the
-    message starts with: ";" here, since a line starts with "#". Git reads
-    "auto" in any letter case."""
-    if comment != "#":
-        _git(repo.main, "config", "core.commentChar", comment)
+    goes through, as does a reword of the commit after it. Under ``auto``,
+    which git reads in any letter case and under either key, git picks its
+    comment character from a fixed set, by what the message's lines start
+    with."""
+    setting, body, picked = REWORDS[case]
+    if setting is not None:
+        if setting[0] == "core.commentString" and _git_version() < (2, 45):
+            pytest.skip("core.commentString needs git 2.45")
+        _git(repo.main, "config", *setting)
     named = _commit(
         repo.worktree,
         "--no-verify",
         "-m",
-        f"fix: address the finding in {REFERENCE}\n\n#1182 asked for it.",
+        f"fix: address the finding in {REFERENCE}\n\n{body}",
     )
     assert named.returncode == 0, named.stdout + named.stderr
     assert _commit(repo.worktree, "-m", "fix: unrelated").returncode == 0
@@ -355,23 +382,82 @@ def test_a_reword_that_removes_a_reference_goes_through_rebase(
         any(line[:1] in CANDIDATES and REFERENCE in line for line in text.splitlines())
         for text in files
     )
-    if comment != "#":
-        assert any(line.startswith(";") for line in files[0].splitlines())
+    assert any(line.startswith(picked) and REFERENCE in line for line in files[0].splitlines()), (
+        f"git did not comment with {picked!r}"
+    )
     assert proc.returncode == 0, proc.stdout + proc.stderr
     subjects = _git(repo.worktree, "log", "-2", "--format=%s").splitlines()
     assert subjects == ["fix: unrelated", "fix: address the finding"]
 
 
-def test_a_byte_that_is_not_utf8_does_not_hide_the_message(repo: Repo, tmp_path: Path) -> None:
-    """BSD sed, under a UTF-8 locale, stops on such a byte and prints nothing;
-    the check would then read an empty message and pass it. Git records the
-    message anyway, with a warning."""
+def test_the_later_of_the_two_comment_keys_counts(repo: Repo, tmp_path: Path) -> None:
+    """Git takes its comment character from whichever of core.commentChar
+    and core.commentString it reads last. Here that is "%", so git keeps a
+    line that starts with "#", and the hook must read it."""
+    if _git_version() < (2, 45):
+        pytest.skip("core.commentString needs git 2.45")
+    _git(repo.main, "config", "core.commentChar", "auto")
+    _git(repo.main, "config", "core.commentString", "%")
+    editor = _editor(
+        tmp_path / "editor.sh",
+        '{ printf "fix: x\\n\\n#see %s\\n" "$REF"; cat "$1"; } > "$1.new"\nmv "$1.new" "$1"\n',
+    )
+    proc = _commit(repo.worktree, GIT_EDITOR=editor, REF=REFERENCE)
+    assert proc.returncode != 0, "the commit went through"
+    assert f"commit message:3: {REFERENCE}" in proc.stdout + proc.stderr
+
+
+# A stand-in for BSD sed under a UTF-8 locale, which stops at the first line
+# that is not UTF-8 after printing the lines before it. Elsewhere it runs the
+# real sed. It lets a Linux run, whose GNU sed passes such bytes through, catch
+# a hook that leaves the locale alone.
+BSD_LIKE_SED = """\
+import os, sys
+locale = os.environ.get("LC_ALL") or os.environ.get("LC_CTYPE") or os.environ.get("LANG") or "C"
+if locale in ("C", "POSIX"):
+    os.execv(os.environ["REAL_SED"], ["sed", *sys.argv[1:]])
+for line in sys.stdin.buffer.read().splitlines(keepends=True):
+    try:
+        line.decode("utf-8")
+    except UnicodeDecodeError:
+        print("sed: RE error: illegal byte sequence", file=sys.stderr)
+        sys.exit(1)
+    sys.stdout.buffer.write(line)
+"""
+
+
+@pytest.mark.parametrize("sed", ["real", "bsd-like"])
+def test_a_byte_that_is_not_utf8_does_not_hide_the_message(
+    repo: Repo, tmp_path: Path, sed: str
+) -> None:
+    """BSD sed, under a UTF-8 locale, stops at such a byte, having printed
+    only the lines before it; the check would then pass a message cut short.
+    Git records the whole message, with a warning. The real sed shows this on
+    macOS only; the stand-in shows it everywhere."""
+    path = os.environ.get("PATH", "")
+    if sed == "bsd-like":
+        real_sed = shutil.which("sed")
+        assert real_sed is not None
+        stand_in = tmp_path / "bin" / "sed"
+        stand_in.parent.mkdir()
+        stand_in.write_text(f"#!{sys.executable}\n{BSD_LIKE_SED}", encoding="utf-8")
+        stand_in.chmod(0o755)
+        path = f"{stand_in.parent}{os.pathsep}{path}"
+    else:
+        real_sed = ""
     editor = _editor(
         tmp_path / "editor.sh",
         '{ printf "fix: caf\\351\\n\\nRefs: %s\\n" "$REF"; cat "$1"; } > "$1.new"\n'
         'mv "$1.new" "$1"\n',
     )
-    proc = _commit(repo.worktree, GIT_EDITOR=editor, REF=REFERENCE, LC_ALL="en_US.UTF-8")
+    proc = _commit(
+        repo.worktree,
+        GIT_EDITOR=editor,
+        REF=REFERENCE,
+        LC_ALL="en_US.UTF-8",
+        PATH=path,
+        REAL_SED=real_sed,
+    )
     assert proc.returncode != 0, "the commit went through"
     assert f"commit message:3: {REFERENCE}" in proc.stdout + proc.stderr
 
@@ -426,6 +512,28 @@ def test_a_message_that_cannot_be_read_stops_the_commit(
     )
     assert proc.returncode != 0, proc.stdout + proc.stderr
     assert "could not be read" in proc.stderr
+
+
+@pytest.mark.parametrize("editor", [":", "vi"], ids=["no-editor", "editor"])
+def test_a_check_that_cannot_start_is_not_blamed_on_the_message(
+    repo: Repo, tmp_path: Path, editor: str
+) -> None:
+    """When the check cannot start, the step that feeds it the message fails
+    too, for want of a reader. The hook stops the commit, and does not say
+    the message could not be read. The message is longer than a pipe holds,
+    so the feeding step cannot finish before the check fails to start."""
+    message = tmp_path / "MSG"
+    message.write_text("fix: x\n\n" + "Body text.\n" * 20000, encoding="utf-8")
+    proc = subprocess.run(
+        ["bash", str(repo.hooks / "commit-msg"), str(message)],
+        cwd=repo.worktree,
+        capture_output=True,
+        text=True,
+        env=_env(GIT_EDITOR=editor, PYTHON=str(tmp_path / "no-such-python")),
+    )
+    assert proc.returncode != 0, proc.stdout + proc.stderr
+    assert "no-such-python" in proc.stderr
+    assert "could not be read" not in proc.stderr
 
 
 def test_the_message_file_is_read_from_where_git_named_it(repo: Repo, tmp_path: Path) -> None:
