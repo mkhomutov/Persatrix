@@ -71,8 +71,13 @@ LOCAL_ONLY_DIRS: tuple[str, ...] = ("docs/pr-reviews/",)
 
 _NAMES = "|".join(re.escape(PurePosixPath(d).name) for d in LOCAL_ONLY_DIRS)
 # The folder's name, not the tail of a longer one, then a separator and a file
-# name that starts with a letter or digit.
-_REFERENCE_RE = re.compile(rf"(?<![\w.-])(?:{_NAMES})[/\\]+\w[^\s`'\"()<>\[\]]*", re.IGNORECASE)
+# name that starts with a letter or digit. The separator is slashes or
+# backslashes, not both, and a backslash before a lone letter such as the n in
+# "docs/pr-reviews\n" is a string escape, not a Windows path.
+_REFERENCE_RE = re.compile(
+    rf"(?<![\w.-])(?:{_NAMES})(?:/+|\\+(?![abfnrtv](?!\w)))\w[^\s`'\"()<>\[\]]*",
+    re.IGNORECASE,
+)
 # The path before the folder's name, kept for the report: docs/, ../, a URL.
 _PATH_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-/\\:")
 # Git's own test for a binary file: a NUL byte near the start.

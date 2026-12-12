@@ -40,6 +40,7 @@ NAMED = [
     "Root-relative: [r](/docs/{D}/pr-0.md)",
     "Case: docs/{U}/pr-0.md",
     r"Windows: docs\{D}\pr-0.md",
+    r"A name that starts like an escape: docs\{D}\new-review.md",
     "Placeholder for a name: docs/{D}/pr-NNN-*.md",
 ]
 
@@ -52,6 +53,10 @@ NOT_NAMED = [
     "Anything under docs/{D}/... stays local.",
     'Path("docs") / "{D}" / "review.md"',
     "Another folder: my-{D}/x.md and docs/{D}-old/x.md",
+    # A string escape after the folder's name is not a file name.
+    r'(root / ".gitignore").write_text("docs/{D}/\n")',
+    r"printf 'docs/{D}\n' >> .gitignore",
+    r'"docs/{D}/\t# local",',
 ]
 
 
@@ -239,11 +244,19 @@ def test_a_file_name_that_is_not_utf8_is_still_read(
     assert _fill("x\ufffd.md:1: docs/{D}/pr-0.md") in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("failing", ["ls-files", "cat-file"])
 def test_staged_copies_git_cannot_read_are_a_skip_that_says_so(
-    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], failing: str
 ) -> None:
-    """The hook repeats a skip's last line; it must name the real cause."""
-    monkeypatch.setattr(local_only_refs, "git_bytes", lambda *args, **kwargs: None)
+    """The hook repeats a skip's last line; it must name the real cause. Git can
+    fail listing the index or reading the blobs it lists (each has a 10 s limit)."""
+    real = local_only_refs.git_bytes
+
+    def git_bytes(repo_root: Path, *args: str, **kwargs: Any) -> bytes | None:
+        return None if args[0] == failing else real(repo_root, *args, **kwargs)
+
+    _track(repo, "a.md", "clean\n")
+    monkeypatch.setattr(local_only_refs, "git_bytes", git_bytes)
     assert local_only_refs.main(["--staged"]) == SKIPPED
     assert "git could not read the tracked files" in capsys.readouterr().out
 
