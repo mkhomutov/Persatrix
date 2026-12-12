@@ -27,7 +27,7 @@ A step that exits ``SKIPPED`` (3) could not run in this checkout and changed
 nothing — in a shallow clone, whose log is cut short, docs/merged-prs.md when
 the log stops short of its rows, and the plan-status stale-row check; the
 plan-row writer while a merge conflict is unresolved; and the local-only check
-when git cannot read the staged copies in time. It is reported as skipped
+when git cannot read the staged copies. It is reported as skipped
 rather than failed, its file is not staged, and the reason it printed last is
 repeated after the results.
 

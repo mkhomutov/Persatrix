@@ -78,7 +78,8 @@
     "release-sweep",
     "release-doc",
     "branch-protection-show",
-    "conformance-check"
+    "conformance-check",
+    "local-only-refs-check"
   ],
   "ci_jobs": [
     "Docs hygiene",
