@@ -1,6 +1,6 @@
 # Enforcement Matrix
 
-> **Last updated**: 2026-11-29
+> **Last updated**: 2026-12-12
 > Every rule the project states, with the document that states it, the check
 > that enforces it, and how hard the enforcement is. Read the **Enforcement**
 > column literally: a rule is only as strong as the weakest place it is
@@ -14,7 +14,7 @@
 |-------|---------|
 | **Required** | A CI status check branch protection requires. A red check blocks the merge. |
 | **CI-advisory** | Runs in CI on every PR, but branch protection does not require it. A red check is visible and mergeable. One row uses it until the owner applies the set of 2026-11-29: the `Python 3.12 (unit tests)` job, added in 2026-11 ([ISSUE-0219](../issues/ISSUE-0219-agent-image-is-not-what-ci-tests.md)) and unrequired at first, which [ruling (ab)](../v0.4.x-sequencing-2026-11-29.md#rulings) of the sequencing Amendment 2026-11-29 made required. A job left out of the set is named in [`branch-protection.json`](branch-protection.json) under `not_required`; none is. From 2026-09-15 until that job every job was required and no row used the level. |
-| **Pre-commit** | Runs only in the local hook (`scripts/pre_commit.py`). Skipped by any contributor without the hook installed, and by `--no-verify`. |
+| **Pre-commit** | Runs only in the local git hooks that `scripts/install_hooks.py` writes: the pre-commit hook (`scripts/pre_commit.py`) and the `commit-msg` hook. Skipped by any contributor without the hooks installed, and by `--no-verify`. |
 | **Make-only** | A `make` target exists; nothing calls it automatically. |
 | **Convention** | Stated in a document; no check. |
 
@@ -67,7 +67,7 @@ named where it is not one of the original six.
 | No agent in the shipped `config/agents.yaml` lists a shell command nobody has reviewed: a listed command is trusted with every argument it accepts and runs outside the path rules | [ISSUE-0196](../issues/ISSUE-0196-shipped-shell-allowlist-voids-the-file-and-network-rules.md); the comment in `config/agents.yaml` | `test_builtin_tools_schema_valid_config.py` fails on any listed command that is not in its reviewed set, which is empty | Required (`Python`) — since 2026-11-12; a commented example and an operator's own config are not read |
 | The shipped agents' path rules keep to the comment beside them: the `code-writer` writes only under `src/` and `tests/` and to top-level files named exactly, and no shipped agent with file rules reads or writes a `.env*` file or a `.git` folder's contents | [ISSUE-0216](../issues/ISSUE-0216-path-globs-match-at-any-depth.md); the comment in `config/agents.yaml` | `test_sandbox.py` fails on a `code-writer` write rule that is neither under `/workspace/src/` or `/workspace/tests/` nor a top-level path with no wildcard (`*`, `?`, `[`), and on a shipped agent whose file rules let a sample secrets path through | Required (`Python`) — since 2026-11-12; holds where file names are case-sensitive ([ISSUE-0234](../issues/ISSUE-0234-deny-rules-miss-a-path-spelled-in-another-case.md)); skipped on Windows; an operator's own config is not read |
 | RFC and issue INDEX files fresh; front-matter valid; each RFC's `**Status**` header line agrees with its front-matter | rfcs/README, issues/README | `make rfcs-check issues-check` | Required (`Validate configs`) |
-| PR title is a Conventional Commit | CONTRIBUTING; BRANCHING | `commitlint.yml` | Required (`Validate PR Title`) |
+| PR title is a Conventional Commit, and so is a one-commit PR's commit subject, which GitHub squashes that PR under | CONTRIBUTING; BRANCHING | `commitlint.yml`: the title action, which with `validateSingleCommit` also checks the subject when the PR has exactly one commit that is not a merge commit | Required (`Validate PR Title`) — the one-commit subject since 2026-12-12; Convention for a squash title edited in the merge dialog |
 | Web console unit tests pass; bundle builds; orchestrator compiles with it | web-console guide | `make ui-test`, `make ui`, `go build` | Required (`Web console (build + test)`) |
 | No `{@html}` under `web/src` (session-riding XSS) | RFC 0039 amendment §A3 | `make ui-html-check` | Required (`Web console (build + test)`) |
 | `.dockerignore` excludes nested `node_modules`, and does not hide the pins file the agent image copies | ISSUE-0104; [ISSUE-0219](../issues/ISSUE-0219-agent-image-is-not-what-ci-tests.md) | `make dockerignore-check`: two real `docker build`s of a probe | Required (`Dockerignore context hygiene`) |

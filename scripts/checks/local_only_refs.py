@@ -9,7 +9,8 @@ inside a folder listed in :data:`LOCAL_ONLY_DIRS`, such as
 ``docs/pr-reviews/<report>.md``, written whole or relative (``../pr-reviews/…``).
 CI reads its checkout; the pre-commit hook passes ``--staged`` and reads the
 copies the commit takes, which may differ from the working copy. With
-``--stdin`` it reads a PR's title and body; with ``--commits`` the messages of
+``--stdin`` it reads a PR's title and body, or a commit message (the
+commit-msg hook), as UTF-8; with ``--commits`` the messages of
 a range of commits, which a squash merge here keeps in the commit on ``main``.
 
 **Why an explicit list, not .gitignore.** Most of what .gitignore excludes is
@@ -227,7 +228,11 @@ def main(argv: list[str] | None = None) -> int:
 
     folders = ", ".join(LOCAL_ONLY_DIRS)
     if args.stdin is not None:
-        found = references(sys.stdin.read(), args.stdin)
+        # As UTF-8, which git writes a message in, whatever the locale: on
+        # Windows Python reads a pipe in the ANSI code page, which cannot
+        # decode every UTF-8 byte.
+        text = sys.stdin.buffer.read().decode("utf-8", errors="replace")
+        found = references(text, args.stdin)
         print(f"[SCAN] Checked {args.stdin} for paths inside {folders}")
     elif args.commits is not None:
         scanned = scan_commits(REPO_ROOT, args.commits)

@@ -1,8 +1,13 @@
 name: PR Title (Conventional Commits)
 
-# Enforces conventional commit format on PR titles.
-# Since this project uses squash-merge, the PR title becomes the merge commit
-# message — ensuring git-cliff can parse it correctly for changelog generation.
+# Checks that the title of the commit a squash merge puts on main is a
+# Conventional Commit, so git-cliff can sort it into the changelog. The
+# repository squashes with squash_merge_commit_title set to COMMIT_OR_PR_TITLE:
+# that title is the PR's title, except for a PR with one commit, which lands
+# under that commit's subject. So the title step checks the PR's title and,
+# with validateSingleCommit, the subject of a one-commit PR's commit, with the
+# same types. The action lists the PR's commits through the API and leaves
+# merge commits out of the count, as GitHub does when it picks the title.
 #
 # The same job checks that the PR's title, body and commit messages name no
 # file inside docs/pr-reviews/ (the paraphrase rule,
@@ -25,7 +30,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read  # the checkout, for the local-only check and the commit range
-      pull-requests: read
+      pull-requests: read  # the PR's current title, and the commits validateSingleCommit lists
     steps:
       - name: Check PR title
         uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
@@ -44,6 +49,8 @@ jobs:
             revert
             infra
           requireScope: false
+          # A one-commit PR is squashed under that commit's subject: check it too.
+          validateSingleCommit: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
