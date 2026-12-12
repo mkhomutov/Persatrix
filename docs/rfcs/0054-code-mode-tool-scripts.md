@@ -138,7 +138,7 @@ together.
 the same benefit, but in Persatrix the shell is where the deny-by-default
 model is weakest. The shell check reads only a command's leading words, and a
 command an operator lists still gets the agent's whole environment, provider
-keys included, until RFC 0009 Phase 4
+keys included, a gap RFC 0009 Phase 4 files but does not close
 ([ISSUE-0196](../issues/ISSUE-0196-shipped-shell-allowlist-voids-the-file-and-network-rules.md)).
 Code mode gets the composition without a shell: a script can only call tools,
 and each tool keeps its own checks.
@@ -206,11 +206,11 @@ turn from the tools a script may call in that turn: the agent's `callable`
 list, less any tool the agent is not offered, any tool whose declared
 permission the agent's config does not grant, and any tool the task's
 `allowed_tools` leaves out. So a script is never told about a tool the turn
-hides or refuses. Each tool is written as a Python signature with its real return type
-and a short description written for code mode. A tool's own description will
-not do: it speaks of what the model is shown, and `file_read`'s, for one,
-says its text arrives inside an `<external_data>` envelope, which a script
-never sees. For example:
+hides or refuses. Each tool is written as a Python signature with its real
+return type and a short description written for code mode. A tool's own
+description will not do: it speaks of what the model is shown, and
+`file_read`'s, for one, says its text arrives inside an `<external_data>`
+envelope, which a script never sees. For example:
 
 ```text
 run_code(code): Run a short Python script. In it you can call:
@@ -242,7 +242,8 @@ tools a script can call is [Open Question 5](#open-questions).
 
 ### B. How a call inside a script runs
 
-A function call in the script pauses the interpreter and hands the name and
+A call to any function name, described or not, pauses the interpreter and
+hands the name and
 the keyword arguments back to the agent. The agent runs the call the way the
 tool round runs a direct one
 ([`agents/persona_runtime/tool_round.py`](../../agents/persona_runtime/tool_round.py)),
@@ -308,7 +309,8 @@ in this order:
    script that asked for a list could be handed a string. A script's calls
    run through the wrapper with the cap off; the cap applies to `run_code`'s
    own result instead ([§C](#c-what-comes-back-to-the-model)). A tool's own
-   limit still applies, such as `file_read`'s 100 KB. When a tool cuts its
+   limit still applies, such as `file_read`'s 100 KB or the 100 notes
+   `recall_notes` returns at most. When a tool cuts its
    output, the result says so: `ToolResult` gains a `cut` field, which a
    tool sets from a cut helper that returns the text and whether it cut it.
    The script's result names each cut call, so a count made over a cut file
@@ -390,28 +392,29 @@ Four rules shape it:
   call already spent). A failure record holds only its cause and a fixed
   sentence, never text from outside. So `run_code` writes a
   **pending-result record**, inside the turn's scope, before it returns
-  its result or lets a cancellation through, and the turn deletes it once a
-  model call that carried the result returns. A cancelled script also
+  its result or lets a cancellation through, and removes it once a turn
+  whose model calls carried the result ends with its reply accepted. A
+  cancelled script also
   leaves the operator one warning line on the `agents.tools.audit` logger,
   with the counts of calls and writes, never the paths or a hash of them,
   since a guessable path is found from its hash, and audit lines never
   carry argument values.
 
-  The record is a note under a reserved topic that `store_note` refuses,
-  that no note recall returns (neither the note tools nor the prompt's
-  notes section), and that is kept out of the notes cap and its pruning, so
-  it never pushes out a real note. No new table or migration is needed. It
-  has a key: the turn's session and the level the turn reads at. A tick
-  binds no session and reads at `public`, so its key is a reserved tick key
-  at `public`; any other turn with no session (a workflow step, a message
-  with no session header) uses the agent's own session from start-up, as
-  its notes do. Each key has at most one record, holding everything its
-  next turn must be told, from this RFC or [RFC 0055](0055-staged-writes.md),
-  so what a turn did at a higher level never reaches a lower one. The next
-  turn with the same key, matched exactly and never through the `legacy`
-  fallback note recall adds, is shown it, fenced like a result, with the
-  paths of the writes; it is removed only once a model call that carried it
-  returns. It is not a section of working memory, which would reach the
+  The record is a note under a reserved topic that `store_note` refuses, that
+  no note recall returns (neither the note tools nor the prompt's notes
+  section), and that is kept out of the notes cap and its pruning, so it never
+  pushes out a real note. No new table or migration is needed. It has a key:
+  the turn's session, principal and epoch, as every note has, and the level
+  the turn reads at. A tick binds no session and reads at `public`, so its key
+  holds a reserved tick session at `public`; any other turn with no session (a
+  workflow step, a message with no session header) uses the agent's own
+  session from start-up, as its notes do. Each key has at most one record,
+  holding everything its next turn must be told, from this RFC or [RFC
+  0055](0055-staged-writes.md), so what a turn did at a higher level never
+  reaches a lower one. The next turn with the same key, matched exactly and
+  never through the `legacy` fallback note recall adds, is shown it, fenced
+  like a result, with the paths of the writes, until that turn ends with its
+  reply accepted. It is not a section of working memory, which would reach the
   agent's next turn in any room and could be summarised, losing its fence.
 
 ### D. The interpreter
@@ -421,7 +424,8 @@ The script runs in an interpreter that meets these requirements:
 1. It reaches nothing on its own: no file system, network, processes,
    environment variables, clock or imports beyond its built-in subset, and
    no `eval`, `exec` or `compile`, so a script cannot run text it read as
-   code. The only way out is a call to a function the agent hands it.
+   code. The only way out is a call by function name, handed to the agent
+   whether or not the description named it.
 2. It pauses at each such call and resumes with the result, so the agent's
    own async tool code runs the call on the event loop
    ([§B](#b-how-a-call-inside-a-script-runs)).
@@ -663,9 +667,9 @@ says, Phase 1 is removed again.
 | Python agents | `agents/tools/sandbox.py`, `agents/tools/builtin.py`, `agents/tools/memory_tools.py` | A cut helper that says whether it cut; the Phase 1 tools declare `returns` and `script_description` and set `cut` |
 | Python agents | `agents/security.py` | The fence rule for `run_code`'s result |
 | Python agents | `agents/memory/`, `agents/tools/memory_tools.py` | The pending-result record and its keys, unless RFC 0055 has built them, kept out of the notes cap and pruning; `store_note` refuses its topic, and no note recall returns it |
-| Python agents | `agents/persona_runtime/memory_context.py`, `agents/persona_runtime/notes_section.py` | The record shown to the next turn with the same key, and kept out of the prompt's notes section |
+| Python agents | `agents/persona_runtime/compose_prompt.py`, `agents/persona_runtime/notes_section.py` | The record shown to the next turn with the same key, outside working memory, and kept out of the prompt's notes section |
 | Python agents | `agents/persona_runtime/__init__.py` | The script's deadline from the time left in the turn |
-| Python agents | `agents/persona_runtime/action_loop.py` | The pending-result record deleted once a model call that carried the result returns |
+| Python agents | `agents/persona_runtime/action_loop.py` | The pending-result record removed once a turn that carried it ends with its reply accepted |
 | Python agents | `agents/validate.py` | The same rules `make validate` checks |
 | Python agents | `agents/pyproject.toml`, the CI constraints | The interpreter dependency, pinned |
 | Schemas | `schemas/agent.schema.json` | The `code_mode` block |
@@ -744,10 +748,12 @@ code:
   timeout, a dispatcher's timeout, a cancelled gRPC call and shutdown during
   a script, the audit line and a record; for a timeout and a failure in the
   model call after `run_code` returns, and for the last model call spent, a
-  record; none once a model call has read the result. The next turn with
-  the same key is shown it, and a turn with another session, the `legacy`
-  session or a lower acting level is not; a tick's record reaches the next
-  tick and no workflow step, and an empty-context tick does not remove it;
+  record, kept when a model call read the result and the turn then failed,
+  and removed when the turn ends with its reply accepted. The next turn
+  with the same key is shown it, and a turn with another session, epoch or
+  principal, the `legacy` session or a lower acting level is not; a tick's
+  record reaches the next tick and no workflow step, and an empty-context
+  tick does not remove it;
   neither `recall_notes` nor the prompt's notes section returns it, and
   `store_note` refuses its topic.
 - A mutation table over the checks, with additive mutations as well as

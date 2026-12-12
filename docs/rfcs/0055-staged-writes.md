@@ -5,7 +5,7 @@
 # renders for human readers).
 id: RFC-0055
 title: "Staged Writes: A Turn's File Writes Land All or Nothing"
-summary: "Let a persona agent's file writes in one turn go to a staging copy and land together when the turn ends cleanly, or not at all. A turn whose writes cannot land posts nothing. The RFC states what a landing must guarantee and leaves how to a Phase 0 design spike. Off by default. Unslotted: it boards only by ruling (u), on a comparison of its own."
+summary: "Let a persona agent's file writes in one turn go to a staging copy and land together when the turn ends cleanly, or not at all. A turn whose writes cannot land posts none of its messages. The RFC states what a landing must guarantee and leaves how to a Phase 0 design spike. Off by default. Unslotted: it boards only by ruling (u), on a comparison of its own."
 type: feature
 status: proposed
 author: Maksim Khomutov
@@ -53,9 +53,9 @@ depends_on:
 
 Today a [persona agent](../ai-glossary.md#persona-agent) writes each file the
 moment it calls `file_write`. If the turn then fails, because it passes a
-limit, hits an error or times out, it posts nothing, but the files it already
-wrote stay. In a society that shares a workspace, that leaves a half-finished
-set of writes for the next reader.
+limit, hits an error or times out, it posts none of its messages, but the
+files it already wrote stay. In a society that shares a workspace, that leaves
+a half-finished set of writes for the next reader.
 
 This RFC proposes **staged writes**. With `workspace_writes: staged` on an
 agent, a turn's writes go to a staging copy. When the turn ends cleanly they
@@ -63,9 +63,8 @@ agent, a turn's writes go to a staging copy. When the turn ends cleanly they
 does. When the turn fails before its landing starts, they are dropped. No
 cancellation stops a landing that has started: it finishes, or goes back
 whole to the old files on an error, and a crash is recovered as R6 says. A
-turn whose writes cannot land
-fails too, and posts nothing, so its messages never describe files that did
-not change.
+turn whose writes cannot land fails too, and posts none of the model's own
+messages, so they never describe files that did not change.
 
 Landing a set of files all or nothing, with several agent processes sharing
 a workspace, is harder than it looks, and the hard part is the edge cases:
@@ -100,8 +99,9 @@ separate so that each can be measured, and board, on its own.
    cancellation stops a landing that has started.
 2. A staged agent's landing never silently undoes a write another agent made
    since the turn first read or wrote the file.
-3. A turn whose writes do not land posts nothing, and changes nothing of the
-   agent's own state that a turn which runs out of model calls would not.
+3. A turn whose writes do not land posts none of its messages, and changes
+   nothing of the agent's own state that a turn which runs out of model calls
+   would not.
 4. No single read sees part of a set, and a staged turn whose reads span a
    landing fails rather than act on a mixed view.
 5. Off by default. An agent that shares no workspace with a staged agent
@@ -150,11 +150,14 @@ outside the agents, are not checked against it
 - **A script that does not finish.** When an
   [RFC 0054](0054-code-mode-tool-scripts.md) script ends early inside a turn
   that goes on, by an error, a limit or a stop by RFC 0054's shared rule,
-  the writes that script
-  staged are dropped at once; the turn's other writes are kept.
-- **A failed landing fails the turn.** It posts nothing, as a turn that
-  passes a limit posts nothing, so no teammate reads "budget updated" when
-  the budget did not land. Its failure record has a cause of its own. The
+  the writes that script staged are dropped at once; the turn's other
+  writes are kept, and a file the script rewrote goes back to what the
+  turn staged before it.
+- **A failed landing fails the turn.** It posts none of the model's
+  messages, as a turn that passes a limit posts none, so no teammate reads
+  "budget updated" when the budget did not land; a direct message gets the
+  fixed error reply a failed turn gets today. Its failure record has a
+  cause of its own, with a fixed message. The
   turn changes no more of the agent's own state than a turn that runs out of
   model calls does: its episode is stored with no actions, and no energy is
   drained for the actions it never sent. Today those steps run before the
@@ -170,10 +173,14 @@ outside the agents, are not checked against it
 - **Notes stay.** Notes are not staged, so a note the failed turn wrote
   stays. The next turn is told its writes did not land, which is its chance
   to correct the note.
+- **A timeout before the landing.** The turn's writes are dropped, and the
+  record that says so is written before the cancellation completes, as
+  RFC 0054 §C writes a script's.
 - **What the next turn is told.** The agent's next turn with the same key
   is shown which writes landed and which were dropped, and why, through the
   pending-result record of [RFC 0054 §C](0054-code-mode-tool-scripts.md#c-what-comes-back-to-the-model):
-  one record per key, a turn's session and acting level, holds everything
+  one record per key (a turn's session, principal, epoch and acting level)
+  holds everything
   the next turn with that key must be told, from either RFC; RFC 0054 §C
   gives the keys of a tick and of other turns with no session. Whichever
   RFC is built first builds it. The operator gets an audit line with the
@@ -212,24 +219,29 @@ proves each with a test. R10 is a duty of the experiment that runs it:
   landing that finished stands even when
   the turn is then reported failed, or its caller has stopped waiting; the
   next turn is told its writes landed and its messages may not have gone.
-- **R2 One at a time.** No two landings, and no landing and another write by
-  an agent in the config file, interleave on one workspace, whether they come from different agent
-  processes or from one. Today's write locks are held per path inside one
+- **R2 One at a time.** No two landings, recoveries or settle commands, and
+  none of them and another write by an agent in the config file, interleave
+  on one workspace, whether they come from different agent processes or
+  from one. Today's write locks are held per path inside one
   process, which covers neither.
 - **R3 Readers.** No single read by an agent in the config file that shares
-  the workspace sees part of a set. A staged turn's several reads are held together by the
-  comparison at its end ([§A](#a-what-staged-writes-promise)); a `direct`
-  agent's are not.
+  the workspace sees part of a set. A staged turn's several reads are held
+  together by the comparison at its end ([§A](#a-what-staged-writes-promise));
+  a `direct` agent's are not.
 - **R4 Errors.** An error at any step (a full disk, a permission, a target
   that became a folder) leaves every file of the set as it was, restored
   before the turn fails. Every check and copy that can fail is done before
-  the first file is replaced.
+  the first file is replaced. An error while restoring leaves the set to
+  R6's operator path, with reads and writes of it refused, as after a
+  crash.
 - **R5 Changed files.** A set does not land if any file the turn read or is
   about to write has changed since the turn first touched it. The comparison
   is over the whole file's content, taken from the same open file as the
   turn's read, and knows the file by its identity on disk, so a timestamp, a
   size, a read cut at 100 KB, a second name for the file, or a hard link
-  cannot fool it.
+  cannot fool it. A read that found no file, or a target that is not a
+  regular file, counts as a read of that path's absence, so a file created
+  there since is a change.
 - **R6 Crashes.** A crash at any moment leaves the set recoverable to all old
   or all new. What makes that possible is written durably before the first
   file is replaced. Recovery runs before any read, write or landing that
@@ -240,8 +252,10 @@ proves each with a test. R10 is a duty of the experiment that runs it:
   until the operator settles it with a command that puts the set back all
   old or all new, a read or write of a file in that set is refused with an
   error that says why. Recovery checks each path against the path rules of
-  the agent that wrote the record, which the record keeps with that turn's
-  key. It leaves the outcome beside the recovery record, never in another
+  the agent that wrote the record, as loaded from the config file, never as
+  the record states them; a record that names an agent not in the file
+  waits for the operator. The record keeps the writing turn's key. Recovery
+  leaves the outcome beside the recovery record, never in another
   agent's memory store, and the writing agent's next turn with that key
   turns it into a pending-result record.
 - **R7 Integrity.** No tool any agent in the config file can use reaches
@@ -290,7 +304,9 @@ refuses to start when:
   a path it can write, does not use the same landing folder;
 - any agent in the file has `shell_exec` ([§B](#b-who-it-changes));
 - the approval settings can hold its `file_write`
-  ([§A](#a-what-staged-writes-promise)).
+  ([§A](#a-what-staged-writes-promise)): `hitl.enabled` in
+  `config/security.yaml`, read through RFC 0028 PR 11's reader, since no
+  agent reads that file today.
 
 The agent schema refuses `workspace_writes` on a task agent.
 
@@ -310,8 +326,9 @@ each other.
    and the recovery record; an operator must not run one against a staged
    workspace.
 2. **The path check runs again.** Each staged file's final path is checked at
-   landing, and each path in a recovery record, against the rules of the
-   agent that wrote it, before recovery touches the file. That narrows the gap between the check and the replacement; it does
+   landing, and each path in a recovery record, against the rules the
+   config file gives the agent that wrote it, before recovery touches the
+   file. That narrows the gap between the check and the replacement; it does
    not close it against a process outside the agents' tools that swaps a link
    inside the workspace at that moment.
 3. **Agents in other config folders** are not checked against each other, at
@@ -372,7 +389,7 @@ says, Phase 1 is removed again.
 | Python agents | `agents/persona_runtime/__init__.py`, `agents/persona_runtime/action_loop.py` | The clean-end flag; the comparison of a turn's reads at its end; landing under the agent's lock; the episode, energy and state steps after it |
 | Python agents | `agents/event_loop.py`, `agents/dispatch.py`, `agents/action_executor.py`, `agents/server_servicers.py`, `agents/server_persona.py`, `agents/server.py` | A landing in progress survives the timeouts around a turn and is waited for at shutdown |
 | Python agents | `agents/persona_types.py` | The failed-landing cause |
-| Python agents | `agents/server_persona.py` | The start-up checks across the config file, the approval settings included |
+| Python agents | `agents/server_persona.py`, `agents/decision/` | The start-up checks across the config file; the approval settings from `config/security.yaml`, through RFC 0028 PR 11's reader |
 | Python agents | `agents/validate.py` | The same checks for `make validate` |
 | Python agents | `agents/memory/`, `agents/tools/memory_tools.py`, `agents/persona_runtime/memory_context.py`, `agents/persona_runtime/notes_section.py` | The pending-result record, if RFC 0054 has not built it |
 | Schemas | `schemas/agent.schema.json` | `workspace_writes` on persona agents only, `landing_dir`, the wait bound |
@@ -394,11 +411,18 @@ gets the test the spike wrote for it. Beside those:
   ends cleanly lands both; one that ends as idle because the wallet refused a
   model call lands neither.
 - A turn whose target, or a file it only read, another agent changed lands
-  none of its writes and posts nothing; a staged turn that only read, and
-  read a file that changed before its end, fails too.
+  none of its writes and posts none of its messages; a staged turn that only
+  read, and read a file that changed before its end, fails too.
 - A reply cut off at its token limit sets no clean-end flag.
 - If RFC 0054 is built: a script that does not finish drops its own staged
-  writes, and the turn's other writes land.
+  writes, the turn's other writes land, and a file the script rewrote lands
+  as the turn staged it before the script.
+- A file read as missing, then created by another agent's landing, blocks
+  the turn's own landing.
+- A turn timed out before its landing lands nothing and stores no episode
+  beyond today's, and the next turn with the same key is told its writes
+  were dropped.
+- Two agents starting on one recovery record recover it once.
 - A turn whose timeout fires during its landing keeps the landed writes,
   and the next turn is told they landed; so does one whose caller stopped
   waiting.
@@ -406,7 +430,7 @@ gets the test the spike wrote for it. Beside those:
   its files until the operator's command settles it, and then they resume.
 - A crash after a landing: recovery leaves the next turn with the same key
   a record of what became of the set.
-- The agent's own state: a turn whose landing does not happen stores its
+- The agent's own state: a turn whose landing fails stores its
   episode with no actions, drains no energy, and the next turn does not see
   its unsent reply; it is shown which writes were dropped.
 - Configuration: a staged agent does not start when another agent in its
