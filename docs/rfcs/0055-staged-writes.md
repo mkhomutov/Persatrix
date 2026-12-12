@@ -181,10 +181,12 @@ outside the agents, are not checked against it
 - **What the next turn is told.** The agent's next turn with the same key
   (session, principal, epoch and acting level) is shown which writes landed
   and which were dropped, and why, through the pending-result record of
-  [RFC 0056](0056-pending-result-record.md), which keeps it until a landing
-  succeeds. Whichever of this RFC and RFC 0054 is built first builds it. The operator gets an audit line with the
-  counts only, never the paths or a hash of them, as tool audit lines never
-  carry argument values.
+  [RFC 0056](0056-pending-result-record.md), which keeps it until a turn
+  shown it ends cleanly: the clean-end flag set, its read check at the end
+  passed, and any landing succeeded. Whichever of this RFC and RFC 0054 is
+  built first builds it. The operator gets an audit line with the counts
+  only, never the paths or a hash of them, as tool audit lines never carry
+  argument values.
 
 ### B. Who it changes
 

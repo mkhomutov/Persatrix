@@ -195,17 +195,17 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 
 ### Pending-Result Record
 - **Aliases:** —
-- **Disallowed:** "pending note" (no note tool shows, changes or prunes it)
+- **Disallowed:** "pending note" (no note tool writes, shows, changes or prunes it)
 - **Definition:** 📋 **Proposed**
   ([RFC 0056](rfcs/0056-pending-result-record.md), unslotted) — what a
   **Persona Agent**'s next turn with the same key (its session, principal,
   epoch and acting level) must be told about work its last turn could not
   report: a script whose result was lost because no turn that carried it
   ended cleanly, or writes that landed, were dropped or did not land under
-  **Staged Writes**. One per key, so a lower-level turn never sees a higher
-  one's work. No note tool writes, returns or prunes it; it is shown to that
-  next turn as untrusted text and removed once a turn shown it ends
-  cleanly. Not built.
+  **Staged Writes**. One per key, matched exactly, so a turn at another
+  acting level never sees it. No note tool writes, changes, returns or
+  prunes it; it is shown to that next turn as untrusted text and removed
+  once a turn shown it ends cleanly. Not built.
 - **Example:** "The pending-result record told the next turn that the
   script had written the plan before the timeout stopped it."
 
