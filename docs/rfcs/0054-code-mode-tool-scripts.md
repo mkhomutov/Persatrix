@@ -314,7 +314,7 @@ in this order:
    The script's result names each cut call, so a count made over a cut file
    is not mistaken for a count over the whole file. A refused or failed call
    raises `ToolError` with the text the model would get. The script can
-   catch it or let it end the script. A call past a limit, the
+   catch it or let it end the script. A call past step 1's call limits, the
    interpreter's own limits and a stop by the shared rule (step 4) end the
    script: none is a `ToolError`, and none can be caught.
 
@@ -663,7 +663,7 @@ says, Phase 1 is removed again.
 | Python agents | `agents/tools/sandbox.py`, `agents/tools/builtin.py`, `agents/tools/memory_tools.py` | A cut helper that says whether it cut; the Phase 1 tools declare `returns` and `script_description` and set `cut` |
 | Python agents | `agents/security.py` | The fence rule for `run_code`'s result |
 | Python agents | `agents/memory/`, `agents/tools/memory_tools.py` | The pending-result record and its keys, unless RFC 0055 has built them, kept out of the notes cap and pruning; `store_note` refuses its topic, and no note recall returns it |
-| Python agents | `agents/persona_runtime/memory_context.py`, `agents/persona_runtime/notes_section.py` | The record shown to the next turn in its session, and kept out of the prompt's notes section |
+| Python agents | `agents/persona_runtime/memory_context.py`, `agents/persona_runtime/notes_section.py` | The record shown to the next turn with the same key, and kept out of the prompt's notes section |
 | Python agents | `agents/persona_runtime/__init__.py` | The script's deadline from the time left in the turn |
 | Python agents | `agents/persona_runtime/action_loop.py` | The pending-result record deleted once a model call that carried the result returns |
 | Python agents | `agents/validate.py` | The same rules `make validate` checks |
@@ -730,7 +730,10 @@ code:
   Phase 0 suite fail, each with a
   positive control showing the test would notice success.
 - Limits: calls per script and per turn, writes and bytes per turn, argument
-  size, wall time, memory and output, each at its edge and one past it.
+  size, wall time, memory and output, each at its edge and one past it. A
+  call past the call limits, and the wall-time and memory limits, end the
+  script even inside a `try/except`; bytes and argument size are refused as
+  a `ToolError` the script can catch.
   Refused calls count: a script that loops on a refused call stops at its
   call limit.
 - The result, driven through `_on_event_inner`: the fence over output,

@@ -61,8 +61,9 @@ This RFC proposes **staged writes**. With `workspace_writes: staged` on an
 agent, a turn's writes go to a staging copy. When the turn ends cleanly they
 **land**: they replace the files in the workspace together, or none of them
 does. When the turn fails before its landing starts, they are dropped. No
-cancellation stops a landing that has started: it finishes, or on an error
-or a crash goes back whole to the old files. A turn whose writes cannot land
+cancellation stops a landing that has started: it finishes, or goes back
+whole to the old files on an error, and a crash is recovered as R6 says. A
+turn whose writes cannot land
 fails too, and posts nothing, so its messages never describe files that did
 not change.
 
@@ -148,7 +149,8 @@ outside the agents, are not checked against it
   old and new.
 - **A script that does not finish.** When an
   [RFC 0054](0054-code-mode-tool-scripts.md) script ends early inside a turn
-  that goes on, by an error, a limit or a held call, the writes that script
+  that goes on, by an error, a limit or a stop by RFC 0054's shared rule,
+  the writes that script
   staged are dropped at once; the turn's other writes are kept.
 - **A failed landing fails the turn.** It posts nothing, as a turn that
   passes a limit posts nothing, so no teammate reads "budget updated" when
@@ -168,7 +170,7 @@ outside the agents, are not checked against it
 - **Notes stay.** Notes are not staged, so a note the failed turn wrote
   stays. The next turn is told its writes did not land, which is its chance
   to correct the note.
-- **What the next turn is told.** The agent's next turn in the same session
+- **What the next turn is told.** The agent's next turn with the same key
   is shown which writes landed and which were dropped, and why, through the
   pending-result record of [RFC 0054 §C](0054-code-mode-tool-scripts.md#c-what-comes-back-to-the-model):
   one record per key, a turn's session and acting level, holds everything
@@ -205,8 +207,9 @@ proves each with a test. R10 is a duty of the experiment that runs it:
   workflow step's), a cancelled gRPC call, or the agent or its gRPC server
   shutting down. Once a landing starts, no cancellation stops it or the
   episode, energy and state steps after it, and the agent's next turn and
-  its shutdown wait for them. The landing finishes, or on an error or a
-  crash goes back whole to the old files (R4, R6). A landing that finished stands even when
+  its shutdown wait for them. The landing finishes, or goes back whole to
+  the old files on an error (R4); a crash is recovered as R6 says. A
+  landing that finished stands even when
   the turn is then reported failed, or its caller has stopped waiting; the
   next turn is told its writes landed and its messages may not have gone.
 - **R2 One at a time.** No two landings, and no landing and another write by
@@ -238,8 +241,9 @@ proves each with a test. R10 is a duty of the experiment that runs it:
   old or all new, a read or write of a file in that set is refused with an
   error that says why. Recovery checks each path against the path rules of
   the agent that wrote the record, which the record keeps with that turn's
-  session and acting level, and leaves that agent's next turn with the key
-  a pending-result record of what became of the set.
+  key. It leaves the outcome beside the recovery record, never in another
+  agent's memory store, and the writing agent's next turn with that key
+  turns it into a pending-result record.
 - **R7 Integrity.** No tool any agent in the config file can use reaches
   the staging copies, the lock or the recovery record
   ([Security 1](#security-considerations) covers other files). A recovery
@@ -288,7 +292,7 @@ refuses to start when:
 - the approval settings can hold its `file_write`
   ([§A](#a-what-staged-writes-promise)).
 
-The agent schema refuses `workspace_writes: staged` on a task agent.
+The agent schema refuses `workspace_writes` on a task agent.
 
 Agent paths are glob patterns, where `*` can cross a folder, with deny rules
 beside them. So "can reach" and "overlap" mean that two sets of patterns can
@@ -409,7 +413,8 @@ gets the test the spike wrote for it. Beside those:
   file can reach its landing folder, can write a path it reads or writes,
   or read a path it writes, without sharing the folder, or has
   `shell_exec`, or where its `file_write` can be held for approval; a task
-  agent counts like any other, and the schema refuses `staged` on one;
+  agent counts like any other, and the schema refuses `workspace_writes`
+  on one;
   `make validate` refuses the same file.
 - A mutation table over the checks, with additive mutations as well as
   removed ones: a comparison skipped, the lock skipped by `direct` writers or
