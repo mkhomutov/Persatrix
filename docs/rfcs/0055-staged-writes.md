@@ -60,8 +60,9 @@ set of writes for the next reader.
 This RFC proposes **staged writes**. With `workspace_writes: staged` on an
 agent, a turn's writes go to a staging copy. When the turn ends cleanly they
 **land**: they replace the files in the workspace together, or none of them
-does. When the turn fails before its landing starts, they are dropped; a
-landing that has started finishes and stands. A turn whose writes cannot land
+does. When the turn fails before its landing starts, they are dropped. No
+cancellation stops a landing that has started: it finishes, or on an error
+or a crash goes back whole to the old files. A turn whose writes cannot land
 fails too, and posts nothing, so its messages never describe files that did
 not change.
 
@@ -94,8 +95,8 @@ separate so that each can be measured, and board, on its own.
 ## Goals
 
 1. A staged agent's file writes in one turn land together when the turn ends
-   cleanly, or none of them does, whatever stops the turn or the landing. A
-   landing that has started finishes, and stands.
+   cleanly, or none of them does, whatever stops the turn or the landing. No
+   cancellation stops a landing that has started.
 2. A staged agent's landing never silently undoes a write another agent made
    since the turn first read or wrote the file.
 3. A turn whose writes do not land posts nothing, and changes nothing of the
@@ -106,9 +107,10 @@ separate so that each can be measured, and board, on its own.
    reads and writes exactly as today.
 6. Measurable: the experiment that boards it can isolate it with one switch.
 
-Goals 2 and 4 hold for the agents in the staged agent's config file; agents
-configured elsewhere are not checked against it
-([Security 3](#security-considerations)).
+Goals 2 and 4, and the requirements behind them, hold for the agents in the
+staged agent's config file; agents configured elsewhere, and processes
+outside the agents, are not checked against it
+([Security](#security-considerations) 2 and 3).
 
 ## Non-Goals
 
@@ -119,7 +121,8 @@ configured elsewhere are not checked against it
 - **Memory.** Notes and the other memory tiers are not staged.
 - **Task agents staging.** Staged writes are for persona agents, on every
   turn they take, a workflow step given to one included. Task agents run
-  their own tool loop and never stage; the workflow engine itself is frozen
+  their own tool loop and never stage: the schema allows `workspace_writes`
+  only on a persona agent. The workflow engine itself is frozen
   ([ruling (x)](../v0.4.x-sequencing-2026-10-21.md#rulings)). A task agent
   that shares a staged agent's workspace is a `direct` agent, bound by
   [§B](#b-who-it-changes) and [§E](#e-checking-the-configuration) like any
@@ -155,19 +158,22 @@ configured elsewhere are not checked against it
   drained for the actions it never sent. Today those steps run before the
   turn returns (`agents/persona_runtime/action_loop.py`); for a staged agent
   they move after the landing.
-- **A released write.** A `file_write` that RFC 0028 holds for approval and
-  releases later runs outside any model turn. It lands on its own, as a set
-  of one under the same requirements, compared with the file as it was
-  when the call was held.
+- **No write held for approval.** RFC 0028 returns a persona agent's held
+  call at once and runs it, once released, in a later turn, outside its own
+  turn's set; and RFC 0009's plan tags `file_write` as irreversible, a class
+  an operator can hold. A held write would land apart from its set. So
+  until a design keeps a held write inside its turn's set, a staged agent
+  refuses to start where its `file_write` can be held
+  ([§E](#e-checking-the-configuration)).
 - **Notes stay.** Notes are not staged, so a note the failed turn wrote
   stays. The next turn is told its writes did not land, which is its chance
   to correct the note.
 - **What the next turn is told.** The agent's next turn in the same session
   is shown which writes landed and which were dropped, and why, through the
   pending-result record of [RFC 0054 §C](0054-code-mode-tool-scripts.md#c-what-comes-back-to-the-model):
-  one record per session and acting level holds everything the next turn
-  at that level must be told, from either RFC, and a tick's record goes to
-  the agent's next tick. Whichever
+  one record per key, a turn's session and acting level, holds everything
+  the next turn with that key must be told, from either RFC; RFC 0054 §C
+  gives the keys of a tick and of other turns with no session. Whichever
   RFC is built first builds it. The operator gets an audit line with the
   counts only, never the paths or a hash of them, as tool audit lines never
   carry argument values.
@@ -197,17 +203,18 @@ proves each with a test. R10 is a duty of the experiment that runs it:
 - **R1 Cancellation.** No cancellation splits a landing: the turn's
   timeout, a timeout around a turn (the chat path's, a cascade's, a
   workflow step's), a cancelled gRPC call, or the agent or its gRPC server
-  shutting down. Once a landing starts, it and the episode, energy and state
-  steps after it finish or roll back together, and the agent's next turn
-  and its shutdown wait for them. A landing that finished stands even when
+  shutting down. Once a landing starts, no cancellation stops it or the
+  episode, energy and state steps after it, and the agent's next turn and
+  its shutdown wait for them. The landing finishes, or on an error or a
+  crash goes back whole to the old files (R4, R6). A landing that finished stands even when
   the turn is then reported failed, or its caller has stopped waiting; the
   next turn is told its writes landed and its messages may not have gone.
-- **R2 One at a time.** No two landings, and no landing and another write,
-  interleave on one workspace, whether they come from different agent
+- **R2 One at a time.** No two landings, and no landing and another write by
+  an agent in the config file, interleave on one workspace, whether they come from different agent
   processes or from one. Today's write locks are held per path inside one
   process, which covers neither.
-- **R3 Readers.** No single read by an agent that shares the workspace sees
-  part of a set. A staged turn's several reads are held together by the
+- **R3 Readers.** No single read by an agent in the config file that shares
+  the workspace sees part of a set. A staged turn's several reads are held together by the
   comparison at its end ([§A](#a-what-staged-writes-promise)); a `direct`
   agent's are not.
 - **R4 Errors.** An error at any step (a full disk, a permission, a target
@@ -227,10 +234,12 @@ proves each with a test. R10 is a duty of the experiment that runs it:
   or none and leaves no stray copies in the workspace. If a writer outside
   the agents changed a file of the set since, recovery touches none of it
   and reports the set to the operator, so no one's work is overwritten;
-  until the operator settles it, a read or write of a file in that set is
-  refused with an error that says why. Recovery checks each path against
-  the path rules of the agent that wrote the record, which the record
-  keeps.
+  until the operator settles it with a command that puts the set back all
+  old or all new, a read or write of a file in that set is refused with an
+  error that says why. Recovery checks each path against the path rules of
+  the agent that wrote the record, which the record keeps with that turn's
+  session and acting level, and leaves that agent's next turn with the key
+  a pending-result record of what became of the set.
 - **R7 Integrity.** No tool any agent in the config file can use reaches
   the staging copies, the lock or the recovery record
   ([Security 1](#security-considerations) covers other files). A recovery
@@ -275,7 +284,11 @@ refuses to start when:
   folder;
 - an agent that can write a path a staged agent can read or write, or read
   a path it can write, does not use the same landing folder;
-- any agent in the file has `shell_exec` ([§B](#b-who-it-changes)).
+- any agent in the file has `shell_exec` ([§B](#b-who-it-changes));
+- the approval settings can hold its `file_write`
+  ([§A](#a-what-staged-writes-promise)).
+
+The agent schema refuses `workspace_writes: staged` on a task agent.
 
 Agent paths are glob patterns, where `*` can cross a folder, with deny rules
 beside them. So "can reach" and "overlap" mean that two sets of patterns can
@@ -332,7 +345,8 @@ In order, each test-first:
    built, a script's staged writes dropped when it does not finish; whichever
    of the two RFCs is built second adds this.
 3. The landing, the lock and recovery, as the spike designed them, for
-   staged and `direct` agents sharing a workspace.
+   staged and `direct` agents sharing a workspace, and the operator's
+   command that settles a set recovery left.
 4. The clean-end flag, the failed turn and its cause, the episode, energy and
    state steps after the landing, and the shutdown that waits for a landing.
 5. The pending-result record entries and the audit lines.
@@ -349,15 +363,15 @@ says, Phase 1 is removed again.
 
 | Layer | File | Change |
 |---|---|---|
-| Python agents | `agents/tools/staged_writes.py` (new) | Staging, the landing, the lock and recovery, as the spike designs them |
+| Python agents | `agents/tools/staged_writes.py` (new) | Staging, the landing, the lock and recovery, as the spike designs them; the operator's settle command |
 | Python agents | `agents/tools/builtin.py`, `agents/tools/bounded_io.py` | `file_read` and `file_write` through the staging area; reads and writes in a shared workspace respect the landing; non-regular targets refused |
 | Python agents | `agents/persona_runtime/__init__.py`, `agents/persona_runtime/action_loop.py` | The clean-end flag; the comparison of a turn's reads at its end; landing under the agent's lock; the episode, energy and state steps after it |
-| Python agents | `agents/event_loop.py`, `agents/dispatch.py`, `agents/action_executor.py`, `agents/server_servicers.py`, `agents/server_persona.py` | A landing in progress survives the timeouts around a turn and is waited for at shutdown |
+| Python agents | `agents/event_loop.py`, `agents/dispatch.py`, `agents/action_executor.py`, `agents/server_servicers.py`, `agents/server_persona.py`, `agents/server.py` | A landing in progress survives the timeouts around a turn and is waited for at shutdown |
 | Python agents | `agents/persona_types.py` | The failed-landing cause |
-| Python agents | `agents/server_persona.py` | The start-up checks across the config file |
+| Python agents | `agents/server_persona.py` | The start-up checks across the config file, the approval settings included |
 | Python agents | `agents/validate.py` | The same checks for `make validate` |
 | Python agents | `agents/memory/`, `agents/tools/memory_tools.py`, `agents/persona_runtime/memory_context.py`, `agents/persona_runtime/notes_section.py` | The pending-result record, if RFC 0054 has not built it |
-| Schemas | `schemas/agent.schema.json` | `workspace_writes`, `landing_dir`, the wait bound |
+| Schemas | `schemas/agent.schema.json` | `workspace_writes` on persona agents only, `landing_dir`, the wait bound |
 | Docs | `docs/guides/persona-agents.md` | How to turn it on |
 | Tests | `tests/unit/python/test_staged_writes*.py` | [Test Strategy](#test-strategy) |
 
@@ -384,18 +398,19 @@ gets the test the spike wrote for it. Beside those:
 - A turn whose timeout fires during its landing keeps the landed writes,
   and the next turn is told they landed; so does one whose caller stopped
   waiting.
-- A held write released later lands alone, and is refused if its file
-  changed after the hold.
 - A set that recovery leaves for the operator refuses reads and writes of
-  its files until it is settled.
+  its files until the operator's command settles it, and then they resume.
+- A crash after a landing: recovery leaves the next turn with the same key
+  a record of what became of the set.
 - The agent's own state: a turn whose landing does not happen stores its
   episode with no actions, drains no energy, and the next turn does not see
   its unsent reply; it is shown which writes were dropped.
 - Configuration: a staged agent does not start when another agent in its
   file can reach its landing folder, can write a path it reads or writes,
   or read a path it writes, without sharing the folder, or has
-  `shell_exec`; a task agent counts like any other; `make validate` refuses
-  the same file.
+  `shell_exec`, or where its `file_write` can be held for approval; a task
+  agent counts like any other, and the schema refuses `staged` on one;
+  `make validate` refuses the same file.
 - A mutation table over the checks, with additive mutations as well as
   removed ones: a comparison skipped, the lock skipped by `direct` writers or
   by readers, a recovery that settles part of a set, the episode stored

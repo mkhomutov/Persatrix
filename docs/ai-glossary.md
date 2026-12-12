@@ -174,8 +174,8 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
   **Persona Agent** under which a turn's `file_write` calls go to a staging
   copy and land only when the turn ends cleanly, all of them or none; a
   failed turn's writes are dropped, and a turn whose writes cannot land
-  posts nothing. It also binds every agent that shares the workspace, whose
-  reads and writes wait for a landing. Today a turn that passes a limit
+  posts nothing. It also binds every agent in its config file that shares
+  the workspace, whose reads and writes wait for a landing. Today a turn that passes a limit
   keeps the files it wrote.
 - **Example:** "With staged writes on, the turn that timed out left the
   budget and the register as they were."
@@ -188,7 +188,8 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
   ([RFC 0055](rfcs/0055-staged-writes.md), unslotted) — the step in which a
   turn's **Staged Writes** replace the files in the workspace, all of them
   together or none. It happens only when the turn ends cleanly; a turn whose
-  writes cannot land fails and posts nothing. Not built.
+  writes cannot land fails and posts nothing. No cancellation stops a
+  landing that has started. Not built.
 - **Example:** "The landing was refused: another agent had changed the
   budget after the turn read it."
 
@@ -197,14 +198,15 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 - **Disallowed:** "pending note" (no note tool shows, changes or prunes it)
 - **Definition:** 📋 **Proposed**
   ([RFC 0054](rfcs/0054-code-mode-tool-scripts.md#c-what-comes-back-to-the-model),
-  unslotted) — what a **Persona Agent**'s next turn in the same session
-  must be told about work its last turn could not report: a script that a
-  cancellation of the turn stopped, or writes that landed, were dropped or
-  did not land under **Staged Writes**. One per session and acting level,
-  so a lower-level turn never sees a higher one's work, kept under a
-  reserved note topic that
+  unslotted) — what a **Persona Agent**'s next turn with the same key (its
+  session and acting level) must be told about work its last turn could not
+  report: a script whose result no model call read, or writes that landed,
+  were dropped or did not land under **Staged Writes**. One per key, so a
+  lower-level turn never sees a higher one's work, kept under a reserved
+  note topic that
   `store_note` refuses and no recall returns, shown to that next turn as
-  untrusted text and removed once shown. Not built.
+  untrusted text and removed once a model call that carried it returns.
+  Not built.
 - **Example:** "The pending-result record told the next turn that the
   script had written the plan before the timeout stopped it."
 

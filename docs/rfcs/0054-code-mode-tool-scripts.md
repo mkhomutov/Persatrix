@@ -23,7 +23,7 @@ depends_on:
 **Author**: Maksim Khomutov
 **Date**: 2026-12-11
 **Target**: unslotted (boards only by [ruling (u)](../v0.4.x-sequencing-2026-10-21.md#rulings), after EXP-002's result)
-**Depends on**: RFC 0009 (Agent Identity, Security & Sandboxing — the permission check, argument check and resource limits every call in a script passes), RFC 0028 (Agent Decision Policy Engine — the pre-tool checkpoint, which records each call from its PR 10 and holds one that needs approval from its PR 14)
+**Depends on**: RFC 0009 (Agent Identity, Security & Sandboxing — the permission check and argument check every call in a script passes), RFC 0028 (Agent Decision Policy Engine — the pre-tool checkpoint, which records each call from its PR 10 and holds one that needs approval from its PR 14)
 **Relates to**: RFC 0041 (typed turn events, which a script's calls emit like direct ones), RFC 0044 (golden traces, unchanged while code mode is off), RFC 0015 (pattern extraction, a later home for scripts that worked), RFC 0010 with the MCP bridge, unslotted by [ruling (m)](../v0.4.x-sequencing.md#rulings), and [RFC 0055](0055-staged-writes.md) (staged writes, which began as this RFC's Phase 3)
 
 ---
@@ -314,8 +314,9 @@ in this order:
    The script's result names each cut call, so a count made over a cut file
    is not mistaken for a count over the whole file. A refused or failed call
    raises `ToolError` with the text the model would get. The script can
-   catch it or let it end the script. A stop by the shared rule (step 4) is
-   the one outcome a script cannot catch.
+   catch it or let it end the script. A call past a limit, the
+   interpreter's own limits and a stop by the shared rule (step 4) end the
+   script: none is a `ToolError`, and none can be caught.
 
 **Where the script runs.** The interpreter's own steps never run on the
 agent's event loop: a long step there would freeze the agent's gRPC server
@@ -378,33 +379,40 @@ Four rules shape it:
   KeyError 'week'. Before it: 3 calls, 1 write (`/workspace/shop/plan.md`)."
   Without staged writes, a write is not undone when a later line fails, and
   the model has to know which writes landed. With them
-  ([RFC 0055](0055-staged-writes.md)), a failed script's own staged writes
-  are dropped at once, and the report says so.
-- **A record when the turn ends first.** If anything cancels the turn while
-  a script runs (its timeout, a timeout around it, or shutdown), no result
-  reaches the model, and a failure record holds only its cause and a fixed
-  sentence, never text from outside. So `run_code`'s own handling of the
-  cancellation, still inside the turn's session and acting level, sends
-  what the script did to two places. The operator gets one warning line on the
-  `agents.tools.audit` logger, with the counts of calls and writes, never
-  the paths or a hash of them, since a guessable path is found from its
-  hash, and audit lines never carry argument values. The persona agent
-  gets a **pending-result record**: a
-  note under a reserved topic that `store_note` refuses, that no note
-  recall returns (neither the note tools nor the prompt's notes section),
-  and that is kept out of the notes cap and its pruning, so it never pushes
-  out a real note. No new table or migration is needed. A session has at
-  most one per acting level, holding everything its next turn at that level
-  must be told, from this RFC or [RFC 0055](0055-staged-writes.md), so what
-  a turn did at a higher level never reaches a lower one. It is stamped
-  with the turn's session and the level the turn reads at. The next turn
-  in the same session, matched exactly and never through the shared
-  `legacy` session, is shown it under the acting-level rule `recall_notes`
-  applies, fenced like a result, with the paths of the writes, and it is
-  removed once shown. A tick binds no session and reads at the `public`
-  level, so a tick's record is stamped `public` and goes to the agent's
-  next tick. It is not a section of working memory, which would reach the agent's next turn in any room and
-  could be summarised, losing its fence.
+  ([RFC 0055](0055-staged-writes.md)), a script that ends early (an error,
+  a limit or a stop) has its own staged writes dropped at once, and the
+  report says so.
+- **A record when the model never reads the result.** A script's result
+  can be lost: something may cancel the turn while the script runs (its
+  timeout, a timeout around it, a cancelled gRPC call, shutdown), or the
+  turn may end after `run_code` returns and before a model call reads the
+  result (a timeout or a failure in that call, or the turn's last model
+  call already spent). A failure record holds only its cause and a fixed
+  sentence, never text from outside. So `run_code` writes a
+  **pending-result record**, inside the turn's scope, before it returns
+  its result or lets a cancellation through, and the turn deletes it once a
+  model call that carried the result returns. A cancelled script also
+  leaves the operator one warning line on the `agents.tools.audit` logger,
+  with the counts of calls and writes, never the paths or a hash of them,
+  since a guessable path is found from its hash, and audit lines never
+  carry argument values.
+
+  The record is a note under a reserved topic that `store_note` refuses,
+  that no note recall returns (neither the note tools nor the prompt's
+  notes section), and that is kept out of the notes cap and its pruning, so
+  it never pushes out a real note. No new table or migration is needed. It
+  has a key: the turn's session and the level the turn reads at. A tick
+  binds no session and reads at `public`, so its key is a reserved tick key
+  at `public`; any other turn with no session (a workflow step, a message
+  with no session header) uses the agent's own session from start-up, as
+  its notes do. Each key has at most one record, holding everything its
+  next turn must be told, from this RFC or [RFC 0055](0055-staged-writes.md),
+  so what a turn did at a higher level never reaches a lower one. The next
+  turn with the same key, matched exactly and never through the `legacy`
+  fallback note recall adds, is shown it, fenced like a result, with the
+  paths of the writes; it is removed only once a model call that carried it
+  returns. It is not a section of working memory, which would reach the
+  agent's next turn in any room and could be summarised, losing its fence.
 
 ### D. The interpreter
 
@@ -615,9 +623,9 @@ and, once the RFC is accepted, its PR plan.
 ### Phase 1: `run_code` for persona agents, off by default
 
 Starts only after RFC 0028's PR 10 has built the pre-tool checkpoint. The
-stop on any outcome but "run" (§B step 4) is built from the first PR and
-tested with a stand-in checkpoint; its test with a real hold is added once
-PR 14 has merged. In order, each test-first:
+stop by the shared rule (§B step 4) is built from the first PR and tested
+with a stand-in rule; its test with a real hold is added once PR 14 has
+merged. In order, each test-first:
 
 1. The `code_mode` block in the agent schema, its start-up check that stops
    the agent, and the Phase 1 set.
@@ -629,8 +637,10 @@ PR 14 has merged. In order, each test-first:
    cap off; the turn's context; the stop when the turn times out;
    `ToolError`; and the `cut` field on `ToolResult`.
 4. The result: cap, fence over the whole report, footer, the error with the
-   calls before it, the audit line and the pending-result record when the
-   turn times out, and the per-script audit record.
+   calls before it, the audit line, the per-script audit record, and the
+   pending-result record, unless RFC 0055 has built it. If RFC 0055 is
+   built, a script that ends early drops its own staged writes; whichever
+   of the two RFCs is built second adds this.
 5. The persona agents guide.
 
 ### Phase 2: The measurement
@@ -644,17 +654,18 @@ says, Phase 1 is removed again.
 
 | Layer | File | Change |
 |---|---|---|
-| Python agents | `agents/tools/code_mode.py` (new) | `run_code`, built per agent and kept out of the shared tool registry: the per-turn description, the Phase 1 set, the code-mode check and limits, the JSON-only hand-back, the calls, the result; on any cancellation, the audit line and the pending-result record, written inside the turn's scope |
+| Python agents | `agents/tools/code_mode.py` (new) | `run_code`, built per agent and kept out of the shared tool registry: the per-turn description, the Phase 1 set, the code-mode check and limits, the JSON-only hand-back, the calls, the result; the pending-result record, written inside the turn's scope before the result returns or a cancellation goes through, and the audit line on a cancellation |
 | Python agents | `agents/tools/code_runner.py` (new) | `CodeRunner` interface; the interpreter adapter, off the event loop |
 | Python agents | `agents/persona_runtime/tool_round.py` | Offer `run_code` when code mode is on; run a script's calls through the same admission and pre-tool checkpoint as direct calls; fence `run_code`'s content after the cap |
 | Python agents | `agents/decision/` | The pre-tool and post-outcome records of a script's call, with its parent `run_code` call and the write count; the one rule, shared with the tool round, that says whether a call runs |
 | Python agents | `agents/server_persona.py` | The start-up check of the `code_mode` block, which stops the agent |
-| Python agents | `agents/tools/registry.py` | `ToolResult.cut`; the optional `returns` and `script_description` arguments to `@tool`; a run with the output cap off, for a script's calls; a way to build a tool without putting it in the shared registry, for `run_code` |
+| Python agents | `agents/tools/registry.py` | `ToolResult.cut` and the flag that says a result's report must be fenced; the optional `returns` and `script_description` arguments to `@tool`; a run with the output cap off, for a script's calls; a way to build a tool without putting it in the shared registry, for `run_code` |
 | Python agents | `agents/tools/sandbox.py`, `agents/tools/builtin.py`, `agents/tools/memory_tools.py` | A cut helper that says whether it cut; the Phase 1 tools declare `returns` and `script_description` and set `cut` |
 | Python agents | `agents/security.py` | The fence rule for `run_code`'s result |
-| Python agents | `agents/memory/`, `agents/tools/memory_tools.py` | The pending-result record, kept out of the notes cap and pruning; `store_note` refuses its topic, and no note recall returns it |
+| Python agents | `agents/memory/`, `agents/tools/memory_tools.py` | The pending-result record and its keys, unless RFC 0055 has built them, kept out of the notes cap and pruning; `store_note` refuses its topic, and no note recall returns it |
 | Python agents | `agents/persona_runtime/memory_context.py`, `agents/persona_runtime/notes_section.py` | The record shown to the next turn in its session, and kept out of the prompt's notes section |
 | Python agents | `agents/persona_runtime/__init__.py` | The script's deadline from the time left in the turn |
+| Python agents | `agents/persona_runtime/action_loop.py` | The pending-result record deleted once a model call that carried the result returns |
 | Python agents | `agents/validate.py` | The same rules `make validate` checks |
 | Python agents | `agents/pyproject.toml`, the CI constraints | The interpreter dependency, pinned |
 | Schemas | `schemas/agent.schema.json` | The `code_mode` block |
@@ -681,8 +692,9 @@ code:
   once from a script, in a turn started by a `TASK_ASSIGNED` event that
   carries an `allowed_tools` list, with the note tools included. Each case
   must be refused in both, with the same text.
-- The description: a tool the task's list leaves out, or the agent is not
-  offered, is not in `run_code`'s description.
+- The description: a tool the task's list leaves out, the agent is not
+  offered, or whose permission the agent's config does not grant is not in
+  `run_code`'s description.
 - The code-mode check: a tool outside `callable`, every tool outside the
   Phase 1 set (`shell_exec`, `http_request`, the memory-writing tools,
   `recall_channel_messages`), and `run_code` inside a script are refused.
@@ -725,14 +737,16 @@ code:
   footer and error report when any fenced tool was called, and not
   otherwise, with the closing tag present when the cap cuts the report; the
   error that names the writes before it.
-- The record when the turn ends first, driven through `on_event` and
-  `on_tick`: for the turn's own timeout, a dispatcher's timeout around the
-  turn and shutdown, the audit line and a pending-result record that the
-  next turn in the same session and at the same level is shown, and a turn
-  in another session, in the `legacy` session or at a lower acting level is
-  not; a tick's record reaches the next tick; neither `recall_notes` nor
-  the prompt's notes section returns it, and `store_note` refuses its
-  topic.
+- The record, driven through `on_event` and `on_tick`: for the turn's own
+  timeout, a dispatcher's timeout, a cancelled gRPC call and shutdown during
+  a script, the audit line and a record; for a timeout and a failure in the
+  model call after `run_code` returns, and for the last model call spent, a
+  record; none once a model call has read the result. The next turn with
+  the same key is shown it, and a turn with another session, the `legacy`
+  session or a lower acting level is not; a tick's record reaches the next
+  tick and no workflow step, and an empty-context tick does not remove it;
+  neither `recall_notes` nor the prompt's notes section returns it, and
+  `store_note` refuses its topic.
 - A mutation table over the checks, with additive mutations as well as
   removed ones: a check moved after the run, a refusal that returns
   success, an extra tool added to the Phase 1 set, the checkpoint skipped, a hold
@@ -827,8 +841,7 @@ their own comparison.
   files-based work, the turn limits and the shipped write behaviour this RFC
   starts from.
 - [RFC 0009 — Security & Sandboxing](0009-security-sandboxing.md) — the
-  permission check, argument check and resource limits a script's calls
-  reuse.
+  permission check and argument check a script's calls reuse.
 - [RFC 0028 — Agent Decision Policy Engine](0028-agent-decision-policy-engine.md)
   and its [PR plan](0028-pr-plan.md) — the pre-tool checkpoint (PR 10) and
   the hold on tool calls that need approval (PR 14).
