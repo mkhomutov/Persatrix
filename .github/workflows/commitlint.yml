@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read  # the checkout, for the local-only check and the commit range
-      pull-requests: read  # the PR's commits, which validateSingleCommit lists
+      pull-requests: read  # the PR's current title, and the commits validateSingleCommit lists
     steps:
       - name: Check PR title
         uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4

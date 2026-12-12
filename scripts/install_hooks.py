@@ -206,20 +206,29 @@ fi
 # name it by a relative path, so the hook opens it before the cd in _ROOT.
 _OPEN_MESSAGE = """
 # Open the message file now: git names it from the folder it started this
-# hook in, and the hook moves to the top of the working tree below.
+# hook in, and the hook moves to the top of the working tree below, so that it
+# runs this branch's own copy of the check.
 exec 3<"$1" || exit 1
 """
 
-# The pattern matches git's scissors line, "# " (or another comment string)
+# The pattern matches git's scissors line: the comment string ("#" unless
+# core.commentChar or core.commentString says otherwise), one or more spaces,
 # and 24 dashes either side of ">8". Raw, so the backslashes reach the hook.
 _CHECK_MESSAGE = r"""
 # The paraphrase rule (docs/methodology/review-process.md#the-paraphrase-rule):
-# refuse a message that names a local-only file, as CI would. Read it as git
-# will keep it: `git commit -v` puts the staged diff below a scissors line and
-# git cuts the message there, so a diff that removes a reference does not stop
-# the commit that removes it.
-sed -n '/^[^[:space:]]* -\{24\} >8 -\{24\}$/q;p' <&3 \
-    | "$PYTHON" scripts/checks/local_only_refs.py --stdin "commit message"
+# refuse a message that names a local-only file, as CI would. Read the message
+# as git keeps it by default. Git sets GIT_EDITOR to ":" for this hook when no
+# editor ran (-m, -F): git then keeps the message as given, so read it whole.
+# After an editor, git drops comment lines and cuts the message at the
+# scissors line that `git commit -v` writes above the staged diff. So do the
+# same: else a diff that removes a reference, or the commented status that
+# `git rebase -i` writes, which repeats the subjects of nearby commits, would
+# stop the very commit that removes the reference.
+if [ "${GIT_EDITOR-}" = ":" ]; then
+    cat <&3
+else
+    sed -n '/^[^[:space:]]*  *-\{24\} >8 -\{24\}$/q;p' <&3 | git stripspace --strip-comments
+fi | "$PYTHON" scripts/checks/local_only_refs.py --stdin "commit message"
 """
 
 

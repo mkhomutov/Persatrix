@@ -16,6 +16,7 @@ import io
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -261,17 +262,47 @@ def test_staged_copies_git_cannot_read_are_a_skip_that_says_so(
     assert "git could not read the tracked files" in capsys.readouterr().out
 
 
+def _stdin(text: str) -> io.TextIOWrapper:
+    """A stand-in stdin with the bytes underneath it, as a real pipe has."""
+    return io.TextIOWrapper(io.BytesIO(text.encode("utf-8")), encoding="utf-8")
+
+
 def test_text_on_stdin_is_checked_under_its_label(
     repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """How CI checks a PR's title and body."""
     body = _fill("feat: x\n\n## Review\nFindings in docs/{D}/pr-0.md\n")
-    monkeypatch.setattr("sys.stdin", io.StringIO(body))
+    monkeypatch.setattr("sys.stdin", _stdin(body))
     assert local_only_refs.main(["--stdin", "PR title and body"]) == 1
     assert _fill("PR title and body:4: docs/{D}/pr-0.md") in capsys.readouterr().out
 
-    monkeypatch.setattr("sys.stdin", io.StringIO("feat: x\n\nNo reports named.\n"))
+    monkeypatch.setattr("sys.stdin", _stdin("feat: x\n\nNo reports named.\n"))
     assert local_only_refs.main(["--stdin", "PR title and body"]) == 0
+
+
+def test_stdin_is_read_as_utf8_whatever_the_locale() -> None:
+    """Git writes a commit message in UTF-8, and on Windows Python reads a pipe
+    in the ANSI code page, such as cp1252, which cannot decode every UTF-8
+    byte (the second byte of "Á" is one). The commit-msg hook runs this check
+    on every commit, so such a message must be read, not refused with a
+    traceback."""
+    script = REPO_ROOT / "scripts" / "checks" / "local_only_refs.py"
+    env = {key: value for key, value in os.environ.items() if key != "PYTHONUTF8"}
+    env["PYTHONIOENCODING"] = "cp1252"
+
+    def check(text: str) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            [sys.executable, str(script), "--stdin", "commit message"],
+            input=text.encode("utf-8"),
+            capture_output=True,
+            env=env,
+        )
+
+    clean = check("docs: thanks to Ángel\n")
+    assert clean.returncode == 0, clean.stdout + clean.stderr
+    named = check(_fill("fix: Ángel's note\n\nRefs: docs/{D}/pr-0.md\n"))
+    assert named.returncode == 1, named.stdout + named.stderr
+    assert _fill("commit message:3: docs/{D}/pr-0.md").encode() in named.stdout
 
 
 def test_commit_messages_in_a_range_are_checked_and_name_the_commit(

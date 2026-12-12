@@ -49,7 +49,8 @@ def test_the_title_step_also_checks_a_one_commit_prs_commit_subject() -> None:
 
 
 def test_the_title_step_can_list_the_prs_commits() -> None:
-    """The action lists the commits through the API with the job's token."""
+    """The action reads the PR's current title, and lists its commits, through
+    the API with the job's token."""
     assert _title_step().get("env", {}).get("GITHUB_TOKEN") == "${{ secrets.GITHUB_TOKEN }}"
     assert _job()["permissions"].get("pull-requests") == "read"
 

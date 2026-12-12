@@ -241,6 +241,7 @@ def _stale_hook_warning() -> str | None:
         "Installed git hooks differ from scripts/install_hooks.py: "
         + "; ".join(drifted)
         + ".\n  Re-run:  python scripts/install_hooks.py --force"
+        + "  (it replaces both hooks, a commit-msg hook of your own included)"
     )
 
 

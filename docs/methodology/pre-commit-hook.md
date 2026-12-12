@@ -50,11 +50,16 @@ that names a file inside `docs/pr-reviews/` (the
 Title` job checks the same messages, because a squash merge keeps them on
 `main`, but by then the fix is a reword and a force push.
 
-With `git commit -v` the message file also holds the staged diff, below a
-scissors line that git cuts the message at. The hook reads only what is
-above that line, so a diff that removes a reference does not stop the commit
-that removes it. A comment line is read, though git may drop it. On a branch
-without the script the hook skips, with a note, as the pre-commit hook does.
+The hook reads the message as git keeps it by default. With `-m` or `-F` no
+editor runs and git keeps the message as given, so the hook reads it whole,
+comment lines too. After an editor, git drops comment lines and cuts the
+message at the scissors line that `git commit -v` writes above the staged
+diff, and the hook does the same. So neither that diff nor the commented
+status `git rebase -i` writes, which repeats nearby commits' subjects, stops
+the commit that removes a reference. Where `commit.cleanup` or `--cleanup`
+keeps comment lines after an editor, a comment that names a report passes
+the hook, and the `Validate PR Title` job still fails it. On a branch without
+the script the hook skips, with a note, as the pre-commit hook does.
 `git commit --no-verify` skips both hooks.
 
 ## Related documentation

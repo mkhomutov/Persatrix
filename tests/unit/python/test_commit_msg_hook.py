@@ -16,6 +16,7 @@ Example paths are written with ``{D}`` for the folder's name, as in
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -39,6 +40,19 @@ REFERENCE = f"docs/{D}/pr-0.md"
 
 def _fill(text: str) -> str:
     return text.replace("{D}", D)
+
+
+def _git_version() -> tuple[int, int]:
+    out = subprocess.run(["git", "--version"], capture_output=True, text=True).stdout
+    match = re.search(r"(\d+)\.(\d+)", out)
+    return (int(match[1]), int(match[2])) if match else (0, 0)
+
+
+def _editor(path: Path, script: str) -> str:
+    """A stand-in editor: a shell script git runs on the message file."""
+    path.write_text("#!/bin/sh\n" + script, encoding="utf-8")
+    path.chmod(0o755)
+    return str(path)
 
 
 def _env(**extra: str) -> dict[str, str]:
@@ -169,6 +183,18 @@ def test_without_force_an_existing_hook_is_kept_and_nothing_is_written(tmp_path:
     assert not (repo.hooks / "pre-commit").exists()
 
 
+def test_force_replaces_an_existing_commit_msg_hook(tmp_path: Path) -> None:
+    """Else a later change to the hook never arrives, and the drift warning
+    repeats on every commit."""
+    repo = _build(tmp_path)
+    repo.hooks.mkdir(parents=True, exist_ok=True)
+    (repo.hooks / "commit-msg").write_text("#!/bin/sh\n# an older generation\n", encoding="utf-8")
+    proc = _install(repo.worktree, "--force")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    installed = (repo.hooks / "commit-msg").read_text(encoding="utf-8")
+    assert installed == install_hooks.COMMIT_MSG_HOOK_CONTENT
+
+
 def test_the_hook_script_is_valid_bash() -> None:
     proc = subprocess.run(
         ["bash", "-n"], input=install_hooks.COMMIT_MSG_HOOK_CONTENT, capture_output=True, text=True
@@ -198,10 +224,19 @@ def test_a_message_that_names_only_the_folder_is_committed(repo: Repo, where: st
     assert _git(cwd, "log", "-1", "--format=%s") == message
 
 
-def test_the_diff_that_git_commit_v_adds_is_not_read(repo: Repo, tmp_path: Path) -> None:
+@pytest.mark.parametrize("comment", ["#", "% "], ids=["default", "comment-string"])
+def test_the_diff_that_git_commit_v_adds_is_not_read(
+    repo: Repo, tmp_path: Path, comment: str
+) -> None:
     """``git commit -v`` puts the staged diff under a scissors line in the
     message file, and git cuts it off before it records the message. A diff
-    that removes a reference must not stop the commit that removes it."""
+    that removes a reference must not stop the commit that removes it. The
+    scissors line starts with the comment string and a space, so a comment
+    string that ends in a space puts two before the dashes."""
+    if comment != "#":
+        if _git_version() < (2, 45):
+            pytest.skip("core.commentString needs git 2.45")
+        _git(repo.main, "config", "core.commentString", comment)
     seen = tmp_path / "seen.txt"
     editor = tmp_path / "editor.sh"
     # Write the subject above git's template, and keep a copy of what the
@@ -243,6 +278,70 @@ def test_a_reference_above_the_diff_of_git_commit_v_is_still_refused(
     proc = _commit(repo.worktree, "-v", GIT_EDITOR=str(editor), REF=REFERENCE)
     assert proc.returncode != 0, "the commit went through"
     assert f"commit message:3: {REFERENCE}" in proc.stdout + proc.stderr
+
+
+def test_a_comment_line_is_read_under_m_where_git_keeps_it(repo: Repo) -> None:
+    """With no editor, git keeps the message as given, comment lines too."""
+    proc = _commit(repo.worktree, "-m", f"fix: x\n\n# Refs: {REFERENCE}\n")
+    assert proc.returncode != 0, "the commit went through"
+    assert f"commit message:3: {REFERENCE}" in proc.stdout + proc.stderr
+
+
+def test_under_m_a_scissors_line_does_not_hide_what_follows(repo: Repo) -> None:
+    """Git cuts the message at a scissors line only when an editor ran."""
+    message = f"fix: x\n\n# {'-' * 24} >8 {'-' * 24}\nRefs: {REFERENCE}\n"
+    proc = _commit(repo.worktree, "-m", message)
+    assert proc.returncode != 0, "the commit went through"
+    assert f"commit message:4: {REFERENCE}" in proc.stdout + proc.stderr
+
+
+def test_a_comment_line_is_not_read_when_an_editor_ran(repo: Repo, tmp_path: Path) -> None:
+    """After an editor git drops comment lines, so the hook does not read them."""
+    editor = _editor(
+        tmp_path / "editor.sh",
+        '{ printf "fix: x\\n\\n# Refs: %s\\n" "$REF"; cat "$1"; } > "$1.new"\nmv "$1.new" "$1"\n',
+    )
+    proc = _commit(repo.worktree, GIT_EDITOR=editor, REF=REFERENCE)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    # The control: git did drop the line the hook left alone.
+    assert REFERENCE not in _git(repo.worktree, "log", "-1", "--format=%B")
+
+
+def test_a_reword_that_removes_a_reference_goes_through_rebase(repo: Repo, tmp_path: Path) -> None:
+    """During ``git rebase -i`` git's commented status in the message file
+    repeats the subjects of the todo list, the reworded commit's old subject
+    among them. Git drops those lines, so the reword that removes a reference
+    goes through, as does a reword of the commit after it."""
+    named = _commit(repo.worktree, "--no-verify", "-m", f"fix: address the finding in {REFERENCE}")
+    assert named.returncode == 0, named.stdout + named.stderr
+    assert _commit(repo.worktree, "-m", "fix: unrelated").returncode == 0
+    seen = tmp_path / "seen"
+    seen.mkdir()
+    # Reword both: the first to drop the reference, the second unchanged.
+    sequence = _editor(tmp_path / "sequence.sh", "sed -i.bak 's/^pick/reword/' \"$1\"\n")
+    editor = _editor(
+        tmp_path / "editor.sh",
+        'cp "$1" "$SEEN/$(ls "$SEEN" | wc -l | tr -d " ")"\n'
+        'sed \'s/^fix: address the finding in .*/fix: address the finding/\' "$1" > "$1.new"\n'
+        'mv "$1.new" "$1"\n',
+    )
+    proc = subprocess.run(
+        ["git", "rebase", "-i", "HEAD~2"],
+        cwd=repo.worktree,
+        capture_output=True,
+        text=True,
+        env=_env(GIT_SEQUENCE_EDITOR=sequence, GIT_EDITOR=editor, SEEN=str(seen)),
+    )
+    # The control: each message file git wrote named the report in a comment.
+    files = [path.read_text(encoding="utf-8") for path in sorted(seen.iterdir())]
+    assert files, "git ran no editor"
+    assert all(
+        any(line.startswith("#") and REFERENCE in line for line in text.splitlines())
+        for text in files
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    subjects = _git(repo.worktree, "log", "-2", "--format=%s").splitlines()
+    assert subjects == ["fix: unrelated", "fix: address the finding"]
 
 
 def test_the_message_file_is_read_from_where_git_named_it(repo: Repo, tmp_path: Path) -> None:
@@ -327,6 +426,8 @@ def test_a_commit_msg_hook_missing_or_older_is_reported(tmp_path: Path, change: 
     assert warning is not None, "the drift was not reported"
     assert str(hook) in warning
     assert "install_hooks.py --force" in warning
+    # --force replaces a commit-msg hook of the contributor's own, so say so.
+    assert "replaces both hooks" in warning
 
 
 def test_no_warning_when_both_hooks_are_current(tmp_path: Path) -> None:
