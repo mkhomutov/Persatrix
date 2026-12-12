@@ -197,17 +197,15 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 - **Aliases:** —
 - **Disallowed:** "pending note" (no note tool shows, changes or prunes it)
 - **Definition:** 📋 **Proposed**
-  ([RFC 0054](rfcs/0054-code-mode-tool-scripts.md#c-what-comes-back-to-the-model),
-  unslotted) — what a **Persona Agent**'s next turn with the same key (its
-  session, principal, epoch and acting level) must be told about work its last turn could not
-  report: a script whose result no model call read, or writes that landed,
-  were dropped or did not land under **Staged Writes**. One per key, so a
-  lower-level turn never sees a higher one's work, kept under a reserved
-  note topic that
-  `store_note` refuses and no recall returns, shown to that next turn as
-  untrusted text and removed once a turn that carried it ends with its
-  reply accepted.
-  Not built.
+  ([RFC 0056](rfcs/0056-pending-result-record.md), unslotted) — what a
+  **Persona Agent**'s next turn with the same key (its session, principal,
+  epoch and acting level) must be told about work its last turn could not
+  report: a script whose result was lost because no turn that carried it
+  ended cleanly, or writes that landed, were dropped or did not land under
+  **Staged Writes**. One per key, so a lower-level turn never sees a higher
+  one's work. No note tool writes, returns or prunes it; it is shown to that
+  next turn as untrusted text and removed once a turn shown it ends
+  cleanly. Not built.
 - **Example:** "The pending-result record told the next turn that the
   script had written the plan before the timeout stopped it."
 

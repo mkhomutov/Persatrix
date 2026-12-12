@@ -24,7 +24,7 @@ depends_on:
 **Date**: 2026-12-11
 **Target**: unslotted (boards only by [ruling (u)](../v0.4.x-sequencing-2026-10-21.md#rulings), after EXP-002's result)
 **Depends on**: RFC 0009 (Agent Identity, Security & Sandboxing — the permission check and argument check every call in a script passes), RFC 0028 (Agent Decision Policy Engine — the pre-tool checkpoint, which records each call from its PR 10 and holds one that needs approval from its PR 14)
-**Relates to**: RFC 0041 (typed turn events, which a script's calls emit like direct ones), RFC 0044 (golden traces, unchanged while code mode is off), RFC 0015 (pattern extraction, a later home for scripts that worked), RFC 0010 with the MCP bridge, unslotted by [ruling (m)](../v0.4.x-sequencing.md#rulings), and [RFC 0055](0055-staged-writes.md) (staged writes, which began as this RFC's Phase 3)
+**Relates to**: [RFC 0056](0056-pending-result-record.md) (the pending-result record a lost script leaves), RFC 0041 (typed turn events, which a script's calls emit like direct ones), RFC 0044 (golden traces, unchanged while code mode is off), RFC 0015 (pattern extraction, a later home for scripts that worked), RFC 0010 with the MCP bridge, unslotted by [ruling (m)](../v0.4.x-sequencing.md#rulings), and [RFC 0055](0055-staged-writes.md) (staged writes, which began as this RFC's Phase 3)
 
 ---
 
@@ -54,8 +54,8 @@ depends_on:
 
 ## Summary
 
-Today a [persona agent](../ai-glossary.md#persona-agent) acts one tool call
-at a time. Each round of calls costs a model call, and every result lands in
+Today a [persona agent](../ai-glossary.md#persona-agent) acts one round of
+tool calls at a time. Each round of calls costs a model call, and every result lands in
 the model's message window, whether the model needs all of it or only one
 line. This RFC adds **code mode**: one new tool, `run_code`, that lets the
 model write a short script calling its tools as functions. In the script each
@@ -309,8 +309,9 @@ in this order:
    script that asked for a list could be handed a string. A script's calls
    run through the wrapper with the cap off; the cap applies to `run_code`'s
    own result instead ([§C](#c-what-comes-back-to-the-model)). A tool's own
-   limit still applies, such as `file_read`'s 100 KB or the 100 notes
-   `recall_notes` returns at most. When a tool cuts its
+   limit still applies, such as `file_read`'s 100 KB; a script's
+   `recall_notes` with a `limit` over 100 is refused, since the note store
+   would cut it silently. When a tool cuts its
    output, the result says so: `ToolResult` gains a `cut` field, which a
    tool sets from a cut helper that returns the text and whether it cut it.
    The script's result names each cut call, so a count made over a cut file
@@ -337,7 +338,8 @@ cancels it, it marks the script stopped, asks the interpreter to stop, and
 refuses every later hand-back, before its cancellation completes. So the
 agent's lock, which the timeout releases, is never released while a call
 from the script can still start. A call already running on the loop is
-cancelled with the turn, as a direct call is. A worker thread still running
+cancelled with the turn, as a direct call is, though a write its own worker
+thread has started still finishes. A worker thread still running
 stops at its own deadline and can make no further call.
 
 **Writes.** A call counts as a write when its tool declares the
@@ -384,38 +386,20 @@ Four rules shape it:
   ([RFC 0055](0055-staged-writes.md)), a script that ends early (an error,
   a limit or a stop) has its own staged writes dropped at once, and the
   report says so.
-- **A record when the model never reads the result.** A script's result
-  can be lost: something may cancel the turn while the script runs (its
-  timeout, a timeout around it, a cancelled gRPC call, shutdown), or the
-  turn may end after `run_code` returns and before a model call reads the
-  result (a timeout or a failure in that call, or the turn's last model
-  call already spent). A failure record holds only its cause and a fixed
-  sentence, never text from outside. So `run_code` writes a
-  **pending-result record**, inside the turn's scope, before it returns
-  its result or lets a cancellation through, and removes it once a turn
-  whose model calls carried the result ends with its reply accepted. A
-  cancelled script also
-  leaves the operator one warning line on the `agents.tools.audit` logger,
-  with the counts of calls and writes, never the paths or a hash of them,
-  since a guessable path is found from its hash, and audit lines never
-  carry argument values.
-
-  The record is a note under a reserved topic that `store_note` refuses, that
-  no note recall returns (neither the note tools nor the prompt's notes
-  section), and that is kept out of the notes cap and its pruning, so it never
-  pushes out a real note. No new table or migration is needed. It has a key:
-  the turn's session, principal and epoch, as every note has, and the level
-  the turn reads at. A tick binds no session and reads at `public`, so its key
-  holds a reserved tick session at `public`; any other turn with no session (a
-  workflow step, a message with no session header) uses the agent's own
-  session from start-up, as its notes do. Each key has at most one record,
-  holding everything its next turn must be told, from this RFC or [RFC
-  0055](0055-staged-writes.md), so what a turn did at a higher level never
-  reaches a lower one. The next turn with the same key, matched exactly and
-  never through the `legacy` fallback note recall adds, is shown it, fenced
-  like a result, with the paths of the writes, until that turn ends with its
-  reply accepted. It is not a section of working memory, which would reach the
-  agent's next turn in any room and could be summarised, losing its fence.
+- **A record when a turn ends without reporting a script.** A script's
+  result is lost if no turn that carried it ends cleanly: something may
+  cancel the turn while the script runs (its timeout, a timeout around it, a
+  cancelled gRPC call, shutdown), or the turn may time out, fail a model
+  call or spend its last one after `run_code` returns. A failure record
+  holds only its cause and a fixed sentence, never text from outside. So
+  `run_code` writes a **pending-result record**
+  ([RFC 0056](0056-pending-result-record.md)) with the script's footer and
+  the paths of its writes, listing a write its worker thread had started
+  when the turn was cancelled as possibly landed; the next turn with the
+  same key is shown it, fenced. A cancelled script also leaves the operator
+  one warning line on the `agents.tools.audit` logger with the counts of
+  calls and writes, never the paths or a hash of them, since a guessable
+  path is found from its hash.
 
 ### D. The interpreter
 
@@ -606,8 +590,10 @@ None of these is proposed for building here. Each would need its own route.
    count, write count, duration and its length in bytes; not a hash, which
    would give away a short script's guessable paths. The text itself
    never goes into an audit line, as tool argument values never do. It is
-   recorded only on the script's span, under the rule for tool payloads on
-   spans (`tool_payload_capture_mode`). Like today's tool audit lines, the
+   recorded on the script's span, under the rule for tool payloads on spans
+   (`tool_payload_capture_mode`); beyond that, only the decision log keeps
+   it, while recording is on, as the hash it keeps of every tool call's
+   argument values (RFC 0028's E-10). Like today's tool audit lines, the
    record reaches the orchestrator's log stream, not its checksummed audit
    chain.
 8. **Secrets.** The interpreter has no environment. ISSUE-0196's gap is not
@@ -620,9 +606,10 @@ None of these is proposed for building here. Each would need its own route.
 A spike on a branch that is never merged measures the candidates in
 [§D](#d-the-interpreter) against its five requirements, runs the escape
 suite, and measures the default limits on EXP-002-sized files. It may run
-before the RFC boards, since nothing merges; its measurements feed the
-experiment's pre-registration ([Decision / Next Steps](#decision--next-steps))
-and, once the RFC is accepted, its PR plan.
+before the RFC boards, since nothing merges. If RFC 0055's spike has not
+run, it also runs RFC 0056's. Its measurements feed the experiment's
+pre-registration ([Decision / Next Steps](#decision--next-steps)) and, once
+the RFC is accepted, its PR plan.
 
 ### Phase 1: `run_code` for persona agents, off by default
 
@@ -641,8 +628,8 @@ merged. In order, each test-first:
    cap off; the turn's context; the stop when the turn times out;
    `ToolError`; and the `cut` field on `ToolResult`.
 4. The result: cap, fence over the whole report, footer, the error with the
-   calls before it, the audit line, the per-script audit record, and the
-   pending-result record, unless RFC 0055 has built it. If RFC 0055 is
+   calls before it, the audit line, the per-script audit record, and RFC
+   0056's pending-result record, unless RFC 0055 has built it. If RFC 0055 is
    built, a script that ends early drops its own staged writes; whichever
    of the two RFCs is built second adds this.
 5. The persona agents guide.
@@ -666,10 +653,8 @@ says, Phase 1 is removed again.
 | Python agents | `agents/tools/registry.py` | `ToolResult.cut` and the flag that says a result's report must be fenced; the optional `returns` and `script_description` arguments to `@tool`; a run with the output cap off, for a script's calls; a way to build a tool without putting it in the shared registry, for `run_code` |
 | Python agents | `agents/tools/sandbox.py`, `agents/tools/builtin.py`, `agents/tools/memory_tools.py` | A cut helper that says whether it cut; the Phase 1 tools declare `returns` and `script_description` and set `cut` |
 | Python agents | `agents/security.py` | The fence rule for `run_code`'s result |
-| Python agents | `agents/memory/`, `agents/tools/memory_tools.py` | The pending-result record and its keys, unless RFC 0055 has built them, kept out of the notes cap and pruning; `store_note` refuses its topic, and no note recall returns it |
-| Python agents | `agents/persona_runtime/compose_prompt.py`, `agents/persona_runtime/notes_section.py` | The record shown to the next turn with the same key, outside working memory, and kept out of the prompt's notes section |
+| Python agents | RFC 0056's files | The pending-result record, unless RFC 0055 has built it |
 | Python agents | `agents/persona_runtime/__init__.py` | The script's deadline from the time left in the turn |
-| Python agents | `agents/persona_runtime/action_loop.py` | The pending-result record removed once a turn that carried it ends with its reply accepted |
 | Python agents | `agents/validate.py` | The same rules `make validate` checks |
 | Python agents | `agents/pyproject.toml`, the CI constraints | The interpreter dependency, pinned |
 | Schemas | `schemas/agent.schema.json` | The `code_mode` block |
@@ -715,8 +700,8 @@ code:
   runs with a real hold, which opens the approval and says not to retry.
 - The turn's context: a turn with a session other than the default and an
   acting level above public, with notes planted outside that session and
-  above that level. `recall_notes` from a script returns exactly what a
-  direct call in the same turn returns, and a control that runs the call
+  above that level. `recall_notes` from a script returns the same notes,
+  by id and content, as a direct call in the same turn, and a control that runs the call
   without the turn's context returns something else, so the test can
   fail.
 - The event loop: a script that spins for its whole deadline does not stop
@@ -727,8 +712,6 @@ code:
   than the agent's `tool_output_bytes` cap; a `file_read` of a file over
   100 KB is named as cut in the footer; a value JSON cannot carry, handed
   to a tool, is refused before admission.
-- The pending-result record: at the notes cap, writing one evicts no note,
-  and it is not counted or pruned with the notes.
 - The interpreter reaches nothing: opening a file, a socket, an environment
   variable, an import, `eval`, `exec`, `compile`, and each escape in the
   Phase 0 suite fail, each with a
@@ -748,14 +731,7 @@ code:
   timeout, a dispatcher's timeout, a cancelled gRPC call and shutdown during
   a script, the audit line and a record; for a timeout and a failure in the
   model call after `run_code` returns, and for the last model call spent, a
-  record, kept when a model call read the result and the turn then failed,
-  and removed when the turn ends with its reply accepted. The next turn
-  with the same key is shown it, and a turn with another session, epoch or
-  principal, the `legacy` session or a lower acting level is not; a tick's
-  record reaches the next tick and no workflow step, and an empty-context
-  tick does not remove it;
-  neither `recall_notes` nor the prompt's notes section returns it, and
-  `store_note` refuses its topic.
+  record. RFC 0056's tests cover how it is kept, keyed, shown and removed.
 - A mutation table over the checks, with additive mutations as well as
   removed ones: a check moved after the run, a refusal that returns
   success, an extra tool added to the Phase 1 set, the checkpoint skipped, a hold
@@ -860,5 +836,7 @@ their own comparison.
   and memory as they work today.
 - [RFC 0055 — Staged Writes](0055-staged-writes.md) — a turn's file writes
   land all or nothing; it began as this RFC's Phase 3.
+- [RFC 0056 — Pending-Result Record](0056-pending-result-record.md) — what
+  the next turn is told about a script whose result was lost.
 - [Sequencing Amendment 2026-10-21](../v0.4.x-sequencing-2026-10-21.md#rulings)
   — ruling (u), the route by which this RFC can board.

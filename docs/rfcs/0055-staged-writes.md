@@ -13,6 +13,7 @@ created: 2026-12-11
 target: "unslotted (boards only by ruling (u), after EXP-002's result)"
 depends_on:
   - RFC-0009
+  - RFC-0028
 ---
 
 # RFC 0055 — Staged Writes: A Turn's File Writes Land All or Nothing
@@ -22,8 +23,8 @@ depends_on:
 **Author**: Maksim Khomutov
 **Date**: 2026-12-11
 **Target**: unslotted (boards only by [ruling (u)](../v0.4.x-sequencing-2026-10-21.md#rulings), after EXP-002's result)
-**Depends on**: RFC 0009 (Agent Identity, Security & Sandboxing — the path check every landed file passes again)
-**Relates to**: [RFC 0054](0054-code-mode-tool-scripts.md) (code mode, whose scripts make a half-finished set of writes likelier; this RFC began as its Phase 3, and both use its pending-result record)
+**Depends on**: RFC 0009 (Agent Identity, Security & Sandboxing — the path check every landed file passes again), RFC 0028 (Agent Decision Policy Engine — PR 11's reader of the approval settings, and the decision records a staged write and a failed landing leave)
+**Relates to**: [RFC 0054](0054-code-mode-tool-scripts.md) (code mode, whose scripts make a half-finished set of writes likelier; this RFC began as its Phase 3, and both write [RFC 0056](0056-pending-result-record.md)'s pending-result record)
 
 ---
 
@@ -96,7 +97,8 @@ separate so that each can be measured, and board, on its own.
 
 1. A staged agent's file writes in one turn land together when the turn ends
    cleanly, or none of them does, whatever stops the turn or the landing. No
-   cancellation stops a landing that has started.
+   cancellation stops a landing that has started. A set that recovery cannot
+   settle waits for the operator, with its files refused (R6).
 2. A staged agent's landing never silently undoes a write another agent made
    since the turn first read or wrote the file.
 3. A turn whose writes do not land posts none of its messages, and changes
@@ -145,8 +147,8 @@ outside the agents, are not checked against it
   wallet that refuses a model call, say) lands nothing.
 - **Reads at the end.** A staged turn compares every workspace file it read
   at its end, as R5 compares them at a landing, even when it has nothing to
-  land. If any changed, the turn fails, since it may have acted on a mix of
-  old and new.
+  land. If any changed, the turn fails as a failed landing does (below),
+  since it may have acted on a mix of old and new.
 - **A script that does not finish.** When an
   [RFC 0054](0054-code-mode-tool-scripts.md) script ends early inside a turn
   that goes on, by an error, a limit or a stop by RFC 0054's shared rule,
@@ -175,15 +177,12 @@ outside the agents, are not checked against it
   to correct the note.
 - **A timeout before the landing.** The turn's writes are dropped, and the
   record that says so is written before the cancellation completes, as
-  RFC 0054 §C writes a script's.
+  RFC 0056 requires.
 - **What the next turn is told.** The agent's next turn with the same key
-  is shown which writes landed and which were dropped, and why, through the
-  pending-result record of [RFC 0054 §C](0054-code-mode-tool-scripts.md#c-what-comes-back-to-the-model):
-  one record per key (a turn's session, principal, epoch and acting level)
-  holds everything
-  the next turn with that key must be told, from either RFC; RFC 0054 §C
-  gives the keys of a tick and of other turns with no session. Whichever
-  RFC is built first builds it. The operator gets an audit line with the
+  (session, principal, epoch and acting level) is shown which writes landed
+  and which were dropped, and why, through the pending-result record of
+  [RFC 0056](0056-pending-result-record.md), which keeps it until a landing
+  succeeds. Whichever of this RFC and RFC 0054 is built first builds it. The operator gets an audit line with the
   counts only, never the paths or a hash of them, as tool audit lines never
   carry argument values.
 
@@ -193,7 +192,10 @@ outside the agents, are not checked against it
 - **Agents that share a workspace with a staged agent**, in `direct` mode
   too. Their reads and writes must respect the landing
   ([§C](#c-what-a-landing-must-guarantee) R2, R3), so they can now wait, and
-  a write can fail as a tool error if its wait runs out. An agent that shares
+  a read or write can fail as a tool error if its wait runs out. A read or
+  write of a set held for the operator is refused (R6), and so is a write to
+  a target that is not a regular file, which today blocks on a named pipe
+  (R8). An agent that shares
   no workspace with a staged agent reads and writes exactly as today.
 - **Agents with `shell_exec`.** The shell check reads only a command's
   leading words
@@ -216,9 +218,12 @@ proves each with a test. R10 is a duty of the experiment that runs it:
   episode, energy and state steps after it, and the agent's next turn and
   its shutdown wait for them. The landing finishes, or goes back whole to
   the old files on an error (R4); a crash is recovered as R6 says. A
-  landing that finished stands even when
-  the turn is then reported failed, or its caller has stopped waiting; the
-  next turn is told its writes landed and its messages may not have gone.
+  landing that finished stands even when the turn is then reported failed,
+  or its caller has stopped waiting. When the turn will be reported failed,
+  those steps store its episode with no actions and drain no energy, as
+  Goal 3 asks, and the next turn is told its writes landed and its messages
+  were not sent; when only the caller stopped waiting, it is told they may
+  not have gone.
 - **R2 One at a time.** No two landings, recoveries or settle commands, and
   none of them and another write by an agent in the config file, interleave
   on one workspace, whether they come from different agent processes or
@@ -259,8 +264,9 @@ proves each with a test. R10 is a duty of the experiment that runs it:
   agent's memory store, and the writing agent's next turn with that key
   turns it into a pending-result record.
 - **R7 Integrity.** No tool any agent in the config file can use reaches
-  the staging copies, the lock or the recovery record
-  ([Security 1](#security-considerations) covers other files). A recovery
+  the staging copies, the lock, the recovery record or the outcome
+  recovery leaves beside it ([Security 1](#security-considerations) covers
+  other files). A recovery
   record that fails a check of its own integrity is not applied, and its
   set waits for the operator as in R6.
 - **R8 No blocking targets.** A target that exists and is not a regular file
@@ -308,7 +314,10 @@ refuses to start when:
   `config/security.yaml`, read through RFC 0028 PR 11's reader, since no
   agent reads that file today.
 
-The agent schema refuses `workspace_writes` on a task agent.
+Any agent refuses to start when it is a task agent with `workspace_writes`,
+or has a `workspace_writes` value other than `direct` or `staged`: start-up
+checks no schema, so the schema's refusal alone would let a typo run as
+`direct`.
 
 Agent paths are glob patterns, where `*` can cross a folder, with deny rules
 beside them. So "can reach" and "overlap" mean that two sets of patterns can
@@ -352,13 +361,16 @@ writes a test for each: a crash as a killed child process at every step, a
 cross-disk landing forced by the error a rename across file systems gives, an
 interleaving driven step by step rather than by timing, a second landing from
 the same process, a cancellation from each source R1 names. It also settles
-how to decide that two sets of path patterns overlap. The result goes into
-this RFC's PR plan once it is accepted. It may run before the RFC boards,
-since nothing merges.
+how to decide that two sets of path patterns overlap, and runs RFC 0056's
+spike if RFC 0054's has not. The result goes into this RFC's PR plan once
+it is accepted. It may run before the RFC boards, since nothing merges.
 
 ### Phase 1: Staged writes, off by default
 
-In order, each test-first:
+Starts after RFC 0028's PR 11, whose reader the approval check needs. A
+staged write's post-outcome record says it was staged, not written, and a
+failed landing or read check writes a `defer` record with its reason, as RFC
+0028's PR 5 does at every early return it lists. In order, each test-first:
 
 1. `workspace_writes` and the landing folder in the agent schema, the
    start-up checks and the `make validate` rules.
@@ -370,7 +382,8 @@ In order, each test-first:
    command that settles a set recovery left.
 4. The clean-end flag, the failed turn and its cause, the episode, energy and
    state steps after the landing, and the shutdown that waits for a landing.
-5. The pending-result record entries and the audit lines.
+5. RFC 0056's pending-result record, unless RFC 0054 has built it, its
+   entries for a set, and the audit lines.
 6. The persona agents guide.
 
 ### Phase 2: The measurement
@@ -391,7 +404,7 @@ says, Phase 1 is removed again.
 | Python agents | `agents/persona_types.py` | The failed-landing cause |
 | Python agents | `agents/server_persona.py`, `agents/decision/` | The start-up checks across the config file; the approval settings from `config/security.yaml`, through RFC 0028 PR 11's reader |
 | Python agents | `agents/validate.py` | The same checks for `make validate` |
-| Python agents | `agents/memory/`, `agents/tools/memory_tools.py`, `agents/persona_runtime/memory_context.py`, `agents/persona_runtime/notes_section.py` | The pending-result record, if RFC 0054 has not built it |
+| Python agents | RFC 0056's files | The pending-result record, if RFC 0054 has not built it |
 | Schemas | `schemas/agent.schema.json` | `workspace_writes` on persona agents only, `landing_dir`, the wait bound |
 | Docs | `docs/guides/persona-agents.md` | How to turn it on |
 | Tests | `tests/unit/python/test_staged_writes*.py` | [Test Strategy](#test-strategy) |
@@ -424,8 +437,12 @@ gets the test the spike wrote for it. Beside those:
   were dropped.
 - Two agents starting on one recovery record recover it once.
 - A turn whose timeout fires during its landing keeps the landed writes,
-  and the next turn is told they landed; so does one whose caller stopped
-  waiting.
+  stores its episode with no actions, drains no energy, and the next turn
+  is told its writes landed and its messages were not sent; one whose
+  caller stopped waiting keeps them too, and the next turn is told its
+  messages may not have gone.
+- A read-only staged turn whose end-of-turn read check fails posts none of
+  its messages and stores its episode with no actions.
 - A set that recovery leaves for the operator refuses reads and writes of
   its files until the operator's command settles it, and then they resume.
 - A crash after a landing: recovery leaves the next turn with the same key
@@ -437,8 +454,9 @@ gets the test the spike wrote for it. Beside those:
   file can reach its landing folder, can write a path it reads or writes,
   or read a path it writes, without sharing the folder, or has
   `shell_exec`, or where its `file_write` can be held for approval; a task
-  agent counts like any other, and the schema refuses `workspace_writes`
-  on one;
+  agent counts like any other; and an agent does not start when it is a
+  task agent with `workspace_writes` or has a value other than `direct` or
+  `staged`;
   `make validate` refuses the same file.
 - A mutation table over the checks, with additive mutations as well as
   removed ones: a comparison skipped, the lock skipped by `direct` writers or
@@ -458,7 +476,8 @@ before the experiment's practice runs.
 1. **How strict is the comparison?** Refusing a landing when any file the
    turn read has changed keeps the turn's work consistent, but in a busy
    workspace it may refuse many turns. The practice runs should count how
-   often, and whether only the written files should count.
+   often, and whether only the written files should count, which would
+   give up Goal 4's second clause and the read check at a turn's end.
 2. **The shell.** If a later change limits which files a shell command can
    reach, which nothing planned today does, can the refusal of
    [§B](#b-who-it-changes) be lifted?
@@ -507,7 +526,10 @@ all three conditions:
 ## Related Documentation
 
 - [RFC 0054 — Code Mode](0054-code-mode-tool-scripts.md) — where this
-  proposal began, and the pending-result record both use.
+  proposal began.
+- [RFC 0056 — Pending-Result Record](0056-pending-result-record.md) — what
+  the next turn is told about a set that landed, was dropped or did not
+  land.
 - [EXP-002 pre-registration](../experiments/EXP-002-preregistration.md) — the
   shipped write behaviour, and the restart rule a landing must meet.
 - [RFC 0009 — Security & Sandboxing](0009-security-sandboxing.md) — the path
