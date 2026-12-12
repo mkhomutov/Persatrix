@@ -639,7 +639,8 @@ merged. In order, each test-first:
 Not code: an experiment's pre-registration, run and result, as ruling (u)
 requires ([Decision / Next Steps](#decision--next-steps)). Its outcome is
 Phase 1's cut clause: if code mode does not do what the pre-registration
-says, Phase 1 is removed again.
+says, Phase 1 is removed again, except RFC 0056's record while RFC 0055
+uses it.
 
 ## Files Touched (Estimated)
 

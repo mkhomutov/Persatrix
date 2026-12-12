@@ -95,7 +95,8 @@ where it would reach the agent's next turn in any room.
 1. A persona agent's next turn with the same key is told what its last turn
    could not report, every time, for each way of ending that
    [§A](#a-when-a-record-is-written) names. A crash of the agent process is
-   covered only for a staged set, by RFC 0055's recovery.
+   covered only for a staged set whose landing had started, by RFC 0055's
+   recovery.
 2. Nothing in the record reaches another session, tenant, run or acting
    level.
 3. The record is untrusted text, shown fenced, and never runs as
@@ -139,7 +140,7 @@ test:
   started in its worker thread when the turn is cancelled is listed as
   possibly landed. A landing that finishes after the cancellation
   (RFC 0055 R1) adds its entry before the agent's next turn with the key,
-  or its shutdown, goes ahead, as R1 already makes them wait.
+  or its shutdown, goes ahead, as R1 makes them wait for it.
 - **Kept until told.** It is removed only once a turn that was shown it, or
   whose model calls carried the result, ends cleanly. A clean end is marked
   by a flag set where the turn loop accepts the model's final answer (the
@@ -149,26 +150,32 @@ test:
   tick. The turn must then return that answer, and for a staged agent its
   end-of-turn read check must pass and any landing succeed.
 - **Keyed.** Its key is the turn's session, principal and epoch, as every
-  note has, and the level the turn reads at. A tick's key holds a reserved
-  tick session at `public`; any other turn with no session (a workflow
-  step, a message with no session header) uses the agent's session from
-  start-up, as its notes do, which is `legacy` when none is set. One record
-  per key, matched exactly and never through the `legacy` fallback note
-  recall adds, so no other run, tenant, session or acting level sees it.
-  A session header that names the reserved tick session is refused.
+  note has, and the level the turn reads at. A tick binds no session, and
+  still does not: its key is marked as a tick's, apart from any session id,
+  at `public`, so no session header or start-up session can name it, and
+  the tick's own memory reads and writes keep today's session. Any other
+  turn with no session (a workflow step, a message with no session header)
+  uses the agent's session from start-up, as its notes do, which is
+  `legacy` when none is set. One record per key, matched exactly and never
+  through the `legacy` fallback note recall adds, so no other run, tenant,
+  session or acting level sees it.
 - **Bounded.** It holds each lost script's footer and the paths of its
   writes, and each set's paths and outcome. When that would pass the limit
   of the store it is kept in (a note holds 10 KB), the oldest entries are
-  cut first, and the record says how many were cut.
+  cut first, and the record says how many were cut. An entry that alone
+  would pass it keeps its footer and the paths that fit, and says how many
+  it left out.
 - **Out of reach.** `store_note`, `update_note` and `delete_note` cannot
   write, change or remove it; no note recall returns it (neither the note
   tools nor the prompt's notes section); it never counts toward the notes
   cap or is pruned with the notes; and it is never in working memory. No
-  row the model could have written, before a switch was turned on or since,
-  is read as a record.
+  note the model wrote through the note tools, before a switch was turned
+  on or since, is read as a record.
 - **Seen.** A record under the tick's key counts as something for a tick
   to act on, so the next tick reaches the model, and the tick scheduler
-  does not treat the agent as idle while one waits.
+  runs that tick even when it has marked the agent idle. Ticks count toward
+  idle as today, so an agent whose ticks keep timing out goes on trying
+  while the record waits, as it does after a provider error.
 - **Fenced.** The next turn with the key is shown it fenced like a tool
   result.
 
@@ -218,9 +225,8 @@ Phase 1, under its switch. The second RFC adds its own writer.
 |---|---|---|
 | Python agents | `agents/memory/`, `agents/tools/memory_tools.py` | The record as the spike designs it, with the mark that tells it from a note: kept out of the notes cap and pruning; `store_note`, `update_note` and `delete_note` refuse it, and no note recall returns it |
 | Python agents | `agents/persona_runtime/compose_prompt.py`, `agents/persona_runtime/notes_section.py` | The record shown to the next turn with the same key, outside working memory, and kept out of the prompt's notes section |
-| Python agents | `agents/persona_runtime/__init__.py`, `agents/persona_runtime/action_loop.py` | The clean-end flag, and the record removed only when it is set; `on_tick` binds the reserved tick session; a record under the tick's key counts as context in the empty-context check |
-| Python agents | `agents/tick.py` | An agent with a record under the tick's key is not idle |
-| Python agents | `agents/session_id.py` | A session header naming the reserved tick session is refused |
+| Python agents | `agents/persona_runtime/__init__.py`, `agents/persona_runtime/action_loop.py` | The clean-end flag, and the record removed only when it is set; a tick's record key marked as a tick's, with the tick's session scope unchanged; a record under the tick's key counts as context in the empty-context check |
+| Python agents | `agents/tick.py` | An idle agent with a record under the tick's key still gets its next tick |
 | Tests | `tests/unit/python/test_pending_result_record.py` | [Test Strategy](#test-strategy) |
 
 No Go, Rust or proto change.
@@ -235,27 +241,31 @@ No Go, Rust or proto change.
   `run_code` returns, and the last model call spent; a landing that fails,
   and one that finishes as the turn is reported failed.
 - It is kept when a model call read the result and the turn then failed,
-  timed out after its reply, or was a tick that timed out, was refused by
-  the wallet or made no model call, and when a staged turn's read check or
-  landing failed; it is removed once a turn shown it ends cleanly.
+  timed out after its reply, or was a tick that timed out or was refused by
+  the wallet, and when a staged turn's read check or landing failed, or its
+  landing finished as the turn was reported failed; it is removed once a
+  turn shown it ends cleanly.
 - The next turn with the same key is shown it, and a turn with another
-  session, epoch, principal or acting level is not; a record under a
-  session other than `legacy` is not shown to a `legacy` turn; with the
-  start-up session `legacy`, a turn with no session sees the record the
+  session, epoch or principal, or a lower or higher acting level, is not;
+  a record under `legacy` is not shown to a turn in another session; with
+  the start-up session `legacy`, a turn with no session sees the record the
   last such turn left. A tick's record reaches the next tick, which reaches
-  the model and is not skipped as idle, and no workflow step; a session
-  header naming the reserved tick session is refused.
+  the model even when the agent was idle, and no workflow step; a turn
+  whose session header or start-up session spells the tick's mark does not
+  see it, and a tick's notes and episodes keep today's session.
 - Neither `recall_notes` nor the prompt's notes section returns it;
   `store_note`, `update_note` and `delete_note` refuse it; a note stored
   under the reserved topic before the switch was on is not read as a
   record.
 - At the notes cap, writing one evicts no note, and it is not counted or
   pruned with the notes; one past its bound keeps its newest entries, says
-  how many were cut, and is still stored.
+  how many were cut, and is still stored; one entry past the bound alone
+  keeps its footer and says how many paths it left out.
 - A mutation table: the key's principal, epoch or acting level dropped,
   the `legacy` fallback added, removal moved before the turn's end or keyed
-  to the return value, the record put in working memory, the fence
-  dropped, the mark ignored. Each must fail a test.
+  to the return value, the acting level matched as "this level or above",
+  the record put in working memory, the fence dropped, the note mark or
+  the tick mark ignored. Each must fail a test.
 
 ## Open Questions
 
@@ -266,8 +276,9 @@ No Go, Rust or proto change.
 
 This RFC boards with the first of RFC 0054 and RFC 0055, under the route
 that RFC boards by ([ruling (u)](../v0.4.x-sequencing-2026-10-21.md#rulings)),
-and is never built alone. If the RFC that built it is later removed while
-the other still uses it, the record stays with the other.
+and is never built alone. If the RFC that built it is later removed by its
+cut clause while the other still uses it, the record stays with the other:
+both RFCs' cut clauses except RFC 0056's files.
 
 1. Review of this RFC.
 2. The spike, inside the first of the two RFCs' spikes.

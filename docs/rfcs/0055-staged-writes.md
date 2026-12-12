@@ -144,7 +144,8 @@ outside the agents, are not checked against it
   model's final answer, after the checks that fail a reply cut off at its
   token limit. The loop sets a flag there; landing reads the flag, not the
   turn's actions, so a turn that ends as idle for any other reason (a
-  wallet that refuses a model call, say) lands nothing.
+  wallet that refuses a model call, say) lands nothing. RFC 0056 uses the
+  same flag.
 - **Reads at the end.** A staged turn compares every workspace file it read
   at its end, as R5 compares them at a landing, even when it has nothing to
   land. If any changed, the turn fails as a failed landing does (below),
@@ -183,7 +184,7 @@ outside the agents, are not checked against it
   and which were dropped, and why, through the pending-result record of
   [RFC 0056](0056-pending-result-record.md), which keeps it until a turn
   shown it ends cleanly: the clean-end flag set, its read check at the end
-  passed, and any landing succeeded. Whichever of this RFC and RFC 0054 is
+  passed, any landing succeeded, and the turn returned its answer. Whichever of this RFC and RFC 0054 is
   built first builds it. The operator gets an audit line with the counts
   only, never the paths or a hash of them, as tool audit lines never carry
   argument values.
@@ -216,9 +217,10 @@ proves each with a test. R10 is a duty of the experiment that runs it:
 - **R1 Cancellation.** No cancellation splits a landing: the turn's
   timeout, a timeout around a turn (the chat path's, a cascade's, a
   workflow step's), a cancelled gRPC call, or the agent or its gRPC server
-  shutting down. Once a landing starts, no cancellation stops it or the
-  episode, energy and state steps after it, and the agent's next turn and
-  its shutdown wait for them. The landing finishes, or goes back whole to
+  shutting down. Once a landing starts, no cancellation stops it, the
+  episode, energy and state steps after it, or any entry it makes in the
+  pending-result record, and the agent's next turn and its shutdown wait
+  for them. The landing finishes, or goes back whole to
   the old files on an error (R4); a crash is recovered as R6 says. A
   landing that finished stands even when the turn is then reported failed,
   or its caller has stopped waiting. When the turn will be reported failed,
@@ -382,8 +384,9 @@ failed landing or read check writes a `defer` record with its reason, as RFC
 3. The landing, the lock and recovery, as the spike designed them, for
    staged and `direct` agents sharing a workspace, and the operator's
    command that settles a set recovery left.
-4. The clean-end flag, the failed turn and its cause, the episode, energy and
-   state steps after the landing, and the shutdown that waits for a landing.
+4. The clean-end flag, unless RFC 0054 has built it, the failed turn and its
+   cause, the episode, energy and state steps and the record entry after the
+   landing, and the shutdown that waits for a landing.
 5. RFC 0056's pending-result record, unless RFC 0054 has built it, its
    entries for a set, and the audit lines.
 6. The persona agents guide.
@@ -393,7 +396,8 @@ failed landing or read check writes a `defer` record with its reason, as RFC
 Not code: an experiment's pre-registration, run and result, as ruling (u)
 requires ([Decision / Next Steps](#decision--next-steps)). Its outcome is
 Phase 1's cut clause: if staged writes do not do what the pre-registration
-says, Phase 1 is removed again.
+says, Phase 1 is removed again, except RFC 0056's record while RFC 0054
+uses it.
 
 ## Files Touched (Estimated)
 
