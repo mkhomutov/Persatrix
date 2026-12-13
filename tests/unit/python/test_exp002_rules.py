@@ -1,0 +1,440 @@
+"""EXP-002 checker — what a hidden check's rule may say, and what is refused.
+
+A rule is written as plain data in a project file and built from a small
+fixed set of tests. The reader is strict: a rule with a misspelt key, a
+number in quotes or a word YAML turned into ``True`` is refused when the
+project file is read, long before a run, so that no rule can quietly mean
+something its author did not write.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from decimal import Decimal
+from typing import Any
+
+import pytest
+import yaml
+
+from evaluators.exp002.rules import (
+    AllOf,
+    AnyOf,
+    ColumnRef,
+    Compare,
+    Rows,
+    RuleError,
+    TableRef,
+    Text,
+    parse_rule,
+    readings,
+)
+
+TASKS = {"file": "plan.md", "section": "Tasks"}
+COSTS = {"file": "budget.md", "section": "Costs"}
+
+
+def _rows(**more: Any) -> dict[str, Any]:
+    return {"rows": {**TASKS, **more}}
+
+
+def _refused(data: Any, why: str) -> None:
+    with pytest.raises(RuleError, match=why):
+        parse_rule(data)
+
+
+# ── What a rule may say ────────────────────────────────────────────────
+
+
+def test_rows_asks_for_at_least_one_row_unless_told_otherwise() -> None:
+    rule = parse_rule(_rows())
+    assert isinstance(rule, Rows)
+    assert rule.table == TableRef("plan.md", "Tasks")
+    assert rule.where == ()
+    assert (rule.count.op, rule.count.values) == ("at_least", (1,))
+
+
+def test_rows_reads_its_conditions_and_its_count() -> None:
+    rule = parse_rule(
+        _rows(
+            where={
+                "Owner": {"has": "site manager"},
+                "Start week": {"at_most": 6},
+                "End week": {"at_least": 5},
+            },
+            count={"equals": 0},
+        )
+    )
+    assert isinstance(rule, Rows)
+    owner, start, end = rule.where
+    assert (owner.column, owner.has) == ("Owner", ("site manager",))
+    assert start.limit is not None and (start.limit.op, start.limit.values) == (
+        "at_most",
+        (Decimal(6),),
+    )
+    assert end.limit is not None and (end.limit.op, end.limit.values) == ("at_least", (Decimal(5),))
+    assert (rule.count.op, rule.count.values) == ("equals", (0,))
+
+
+def test_a_condition_may_test_words_in_five_ways() -> None:
+    rule = parse_rule(
+        _rows(
+            where={
+                "Task": {"is": ["Sign the lease", "Sign lease"]},
+                "Owner": {"has": ["lead", "chair"], "lacks": "deputy"},
+                "Status": {"has_all": ["done", "checked"]},
+                "Note": {"filled": False},
+            }
+        )
+    )
+    assert isinstance(rule, Rows)
+    task, owner, status, note = rule.where
+    assert task.is_any == ("Sign the lease", "Sign lease")
+    assert (owner.has, owner.lacks) == (("lead", "chair"), ("deputy",))
+    assert status.has_all == ("done", "checked")
+    assert note.filled is False
+
+
+def test_a_limit_may_be_a_number_a_date_or_another_column_of_the_row() -> None:
+    rule = parse_rule(
+        _rows(
+            where={
+                "Amount": {"between": [100, 250.5]},
+                "Due date": {"at_most": dt.date(2037, 2, 2)},
+                "Start week": {"above": {"column": "End week"}},
+            }
+        )
+    )
+    assert isinstance(rule, Rows)
+    amount, due, start = (c.limit for c in rule.where)
+    assert amount is not None and amount.values == (Decimal(100), Decimal("250.5"))
+    assert due is not None and due.values == (dt.date(2037, 2, 2),)
+    assert start is not None and start.values == (ColumnRef("End week"),)
+
+
+def test_before_and_after_are_other_names_for_below_and_above() -> None:
+    rule = parse_rule(
+        _rows(where={"Due date": {"before": dt.date(2037, 2, 2)}, "Week": {"after": 3}})
+    )
+    assert isinstance(rule, Rows)
+    assert [c.limit.op for c in rule.where if c.limit] == ["below", "above"]
+
+
+def test_compare_sets_a_sum_against_a_number() -> None:
+    rule = parse_rule(
+        {"compare": {"left": {"sum": {**COSTS, "column": "Amount"}}, "at_most": 60000}}
+    )
+    assert isinstance(rule, Compare)
+    assert (rule.left.kind, rule.left.table, rule.left.column) == (
+        "sum",
+        TableRef("budget.md", "Costs"),
+        "Amount",
+    )
+    (right,) = rule.limit.values
+    assert (rule.limit.op, right.kind, right.number) == ("at_most", "number", Decimal(60000))
+
+
+def test_compare_sets_one_value_against_another_scaled_and_shifted() -> None:
+    rule = parse_rule(
+        {
+            "compare": {
+                "left": {
+                    "max": {**TASKS, "column": "End week", "where": {"Task": {"has": "electrics"}}}
+                },
+                "below": {"min": {**TASKS, "column": "Start week"}, "times": 2, "plus": -1},
+            }
+        }
+    )
+    assert isinstance(rule, Compare)
+    (right,) = rule.limit.values
+    assert (right.kind, right.times, right.plus) == ("min", Decimal(2), Decimal(-1))
+    assert rule.left.where[0].has == ("electrics",)
+
+
+def test_compare_may_count_rows() -> None:
+    rule = parse_rule({"compare": {"left": {"count": TASKS}, "between": [3, {"count": COSTS}]}})
+    assert isinstance(rule, Compare)
+    low, high = rule.limit.values
+    assert (rule.left.kind, low.number, high.kind) == ("count", Decimal(3), "count")
+
+
+def test_text_reads_a_section_or_a_whole_file() -> None:
+    rule = parse_rule(
+        {
+            "text": {
+                "file": "launch.md",
+                "section": "Guests",
+                "has": "mayor",
+                "has_all": ["a", "b"],
+                "lacks": ["x"],
+                "min_words": 20,
+            }
+        }
+    )
+    assert rule == Text("launch.md", "Guests", ("mayor",), ("a", "b"), ("x",), 20)
+    whole = parse_rule({"text": {"file": "launch.md", "min_words": 5}})
+    assert isinstance(whole, Text)
+    assert whole.section is None
+
+
+def test_all_and_any_join_rules() -> None:
+    rule = parse_rule(
+        {"all": [_rows(), {"any": [_rows(count={"equals": 2}), _rows(count={"equals": 3})]}]}
+    )
+    assert isinstance(rule, AllOf)
+    assert isinstance(rule.rules[1], AnyOf)
+    assert len(rule.rules[1].rules) == 2
+
+
+def test_the_same_data_gives_the_same_rule() -> None:
+    data = {
+        "all": [_rows(where={"Owner": {"has": "lead"}}), {"text": {"file": "a.md", "has": "x"}}]
+    }
+    assert parse_rule(data) == parse_rule(data)
+    assert hash(parse_rule(data)) == hash(parse_rule(data))
+
+
+def test_a_rule_reads_from_a_project_file_as_yaml_writes_it() -> None:
+    rule = parse_rule(
+        yaml.safe_load(
+            """
+            rows:
+              file: licence.md
+              section: Checklist
+              where:
+                Item: {has: application}
+                Due date: {at_most: 2037-02-02}
+            """
+        )
+    )
+    assert isinstance(rule, Rows)
+    assert rule.where[1].limit is not None
+    assert rule.where[1].limit.values == (dt.date(2037, 2, 2),)
+
+
+def test_readings_lists_every_file_section_and_column_a_rule_reads() -> None:
+    rule = parse_rule(
+        {
+            "all": [
+                _rows(
+                    where={
+                        "Owner": {"has": "lead"},
+                        "Start week": {"above": {"column": "End week"}},
+                    }
+                ),
+                {
+                    "compare": {
+                        "left": {"sum": {**COSTS, "column": "Amount"}},
+                        "at_most": {"count": TASKS},
+                    }
+                },
+                {"text": {"file": "launch.md", "section": "Guests", "has": "mayor"}},
+                {"text": {"file": "launch.md", "min_words": 5}},
+            ]
+        }
+    )
+    assert readings(rule) == frozenset(
+        {
+            ("plan.md", "Tasks", None),
+            ("plan.md", "Tasks", "Owner"),
+            ("plan.md", "Tasks", "Start week"),
+            ("plan.md", "Tasks", "End week"),
+            ("budget.md", "Costs", None),
+            ("budget.md", "Costs", "Amount"),
+            ("launch.md", "Guests", None),
+            ("launch.md", None, None),
+        }
+    )
+
+
+# ── What is refused ────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("data", "why"),
+    [
+        ("rows", "a rule is a mapping"),
+        ({}, "exactly one of"),
+        ({"rows": TASKS, "text": {"file": "a.md", "has": "x"}}, "exactly one of"),
+        ({"row": TASKS}, "exactly one of"),
+        ({"all": []}, "all: needs a list of at least one rule"),
+        ({"any": _rows()}, "any: needs a list of at least one rule"),
+        ({"all": [_rows(), {"nope": 1}]}, r"all\[2\]: .*exactly one of"),
+    ],
+)
+def test_a_rule_must_be_one_known_kind(data: Any, why: str) -> None:
+    _refused(data, why)
+
+
+@pytest.mark.parametrize(
+    ("data", "why"),
+    [
+        ({"rows": {"file": "plan.md"}}, "rows: needs 'section'"),
+        ({"rows": {"section": "Tasks"}}, "rows: needs 'file'"),
+        ({"rows": {**TASKS, "cout": {"equals": 0}}}, "rows: does not know 'cout'"),
+        ({"rows": {"file": "", "section": "Tasks"}}, "rows: 'file' must be a name"),
+        ({"rows": {"file": "plan.md", "section": "—"}}, "rows: 'section' must be a name"),
+        ({"rows": {"file": 7, "section": "Tasks"}}, "rows: 'file' must be a name"),
+        (_rows(where=["Owner"]), "rows.where: must map a column to its tests"),
+        (_rows(where={"Owner": "lead"}), "rows.where.Owner: must be a mapping of tests"),
+        (_rows(where={"Owner": {}}), "rows.where.Owner: needs at least one test"),
+        (
+            _rows(where={"Owner": {"contains": "lead"}}),
+            "rows.where.Owner: does not know 'contains'",
+        ),
+        (
+            _rows(where={"Owner": {"filled": "yes"}}),
+            "rows.where.Owner: 'filled' must be true or false",
+        ),
+        (
+            _rows(where={"Week": {"at_least": 2, "at_most": 4}}),
+            "rows.where.Week: takes one limit; use 'between'",
+        ),
+    ],
+)
+def test_rows_must_be_spelt_right(data: Any, why: str) -> None:
+    _refused(data, why)
+
+
+@pytest.mark.parametrize(
+    ("value", "why"),
+    [
+        (True, "must be text in quotes, not True"),  # YAML reads a bare yes as True
+        (7, "must be text in quotes, not 7"),
+        ("—", "has no words"),
+        ([], "needs at least one phrase"),
+        (["lead", None], "must be text in quotes, not None"),
+    ],
+)
+def test_a_phrase_must_be_text_with_words(value: Any, why: str) -> None:
+    _refused(_rows(where={"Owner": {"has": value}}), "rows.where.Owner: 'has' " + why)
+
+
+@pytest.mark.parametrize(
+    ("limit", "why"),
+    [
+        ({"at_least": "5"}, "'at_least' must be a number, a date or a column, not '5'"),
+        ({"at_least": True}, "'at_least' must be a number, a date or a column, not True"),
+        (
+            {"at_least": dt.datetime(2037, 2, 2, 10, 0)},
+            "'at_least' must be a number, a date or a column",
+        ),
+        ({"at_least": {"col": "End week"}}, "'at_least' must be a number, a date or a column"),
+        ({"at_least": {"column": ""}}, "'column' must be a name"),
+        ({"between": 5}, "'between' needs two values"),
+        ({"between": [5]}, "'between' needs two values"),
+        ({"between": [6, 5]}, "'between' needs its lower value first"),
+        ({"between": [5, dt.date(2037, 2, 2)]}, "'between' needs two numbers or two dates"),
+        ({"between": [1, {"column": "End week"}]}, "'between' needs two numbers or two dates"),
+    ],
+)
+def test_a_cell_limit_must_be_a_number_a_date_or_a_column(limit: Any, why: str) -> None:
+    _refused(_rows(where={"Week": limit}), "rows.where.Week: " + why)
+
+
+@pytest.mark.parametrize(
+    ("count", "why"),
+    [
+        (3, "rows.count: must be a mapping with one limit"),
+        ({}, "rows.count: must be a mapping with one limit"),
+        ({"equals": 1, "at_most": 2}, "rows.count: must be a mapping with one limit"),
+        ({"exactly": 1}, "rows.count: does not know 'exactly'"),
+        ({"equals": -1}, "rows.count: 'equals' must be a whole number, 0 or more"),
+        ({"equals": 1.5}, "rows.count: 'equals' must be a whole number, 0 or more"),
+        ({"equals": True}, "rows.count: 'equals' must be a whole number, 0 or more"),
+        ({"between": [3, 2]}, "rows.count: 'between' needs its lower value first"),
+        ({"at_least": 0}, "rows.count: 'at_least: 0' is always true"),
+        ({"below": 0}, "rows.count: 'below: 0' is never true"),
+    ],
+)
+def test_a_count_must_be_one_limit_on_a_whole_number(count: Any, why: str) -> None:
+    _refused(_rows(count=count), why)
+
+
+@pytest.mark.parametrize(
+    ("data", "why"),
+    [
+        ({"compare": {"at_most": 5}}, "compare: needs 'left'"),
+        ({"compare": {"left": 5}}, "compare: needs one limit"),
+        ({"compare": {"left": 5, "at_most": 6, "at_least": 1}}, "compare: needs one limit"),
+        (
+            {"compare": {"left": 5, "at_most": 6}},
+            "compare: sets two plain numbers against each other",
+        ),
+        (
+            {"compare": {"left": "5", "at_most": 6}},
+            "compare.left: must be a number or one of sum, min, max, count",
+        ),
+        (
+            {"compare": {"left": {"avg": COSTS}, "at_most": 6}},
+            "compare.left: must be a number or one of sum, min, max, count",
+        ),
+        ({"compare": {"left": {"sum": COSTS}, "at_most": 6}}, "compare.left.sum: needs 'column'"),
+        (
+            {"compare": {"left": {"count": {**COSTS, "column": "Amount"}}, "at_most": 6}},
+            "compare.left.count: does not know 'column'",
+        ),
+        (
+            {
+                "compare": {
+                    "left": {"sum": {**COSTS, "column": "Amount"}, "times": "2"},
+                    "at_most": 6,
+                }
+            },
+            "compare.left: 'times' must be a number",
+        ),
+        (
+            {
+                "compare": {
+                    "left": {"sum": {**COSTS, "column": "Amount"}, "plus": True},
+                    "at_most": 6,
+                }
+            },
+            "compare.left: 'plus' must be a number",
+        ),
+        (
+            {"compare": {"left": {"sum": {**COSTS, "column": "Amount"}, "minus": 1}, "at_most": 6}},
+            "compare.left: does not know 'minus'",
+        ),
+        (
+            {"compare": {"left": {"count": TASKS}, "at_most": dt.date(2037, 2, 2)}},
+            "compare.at_most: must be a number or one of",
+        ),
+        (
+            {"compare": {"left": {"count": TASKS}, "between": [1]}},
+            "compare: 'between' needs two values",
+        ),
+    ],
+)
+def test_compare_must_be_spelt_right(data: Any, why: str) -> None:
+    _refused(data, why)
+
+
+@pytest.mark.parametrize(
+    ("data", "why"),
+    [
+        ({"text": {"section": "Guests", "has": "mayor"}}, "text: needs 'file'"),
+        (
+            {"text": {"file": "launch.md"}},
+            "text: needs at least one of has, has_all, lacks, min_words",
+        ),
+        (
+            {"text": {"file": "launch.md", "min_words": 0}},
+            "text: 'min_words' must be a whole number, 1 or more",
+        ),
+        (
+            {"text": {"file": "launch.md", "min_words": "20"}},
+            "text: 'min_words' must be a whole number, 1 or more",
+        ),
+        (
+            {"text": {"file": "launch.md", "has": True}},
+            "text: 'has' must be text in quotes, not True",
+        ),
+        ({"text": {"file": "launch.md", "has": "x", "words": 3}}, "text: does not know 'words'"),
+        (
+            {"text": {"file": "launch.md", "section": "", "has": "x"}},
+            "text: 'section' must be a name",
+        ),
+    ],
+)
+def test_text_must_be_spelt_right(data: Any, why: str) -> None:
+    _refused(data, why)

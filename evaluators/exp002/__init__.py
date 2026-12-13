@@ -1,0 +1,23 @@
+"""EXP-002: the checker that decides whether a milestone is reached.
+
+EXP-002 asks whether a society of agents keeps going on a long goal where
+one agent stalls. Each arm keeps its work in files, and a script, the
+checker, applies hidden checks to those files: rules fixed before the run,
+such as "no task is given to the site manager in the weeks she is away".
+What the experiment is, and what the checker decides, is fixed in
+``docs/experiments/EXP-002-preregistration.md`` and its parts 2 and 3. How
+this package reads a file and how a rule is written is in
+``docs/experiments/EXP-002-checker.md``.
+
+- :mod:`evaluators.exp002.cells` reads the words, numbers and dates an arm
+  wrote, forgivingly and without guessing.
+- :mod:`evaluators.exp002.files` reads a workspace: each file as headings,
+  text and tables, and which files cannot be read.
+- :mod:`evaluators.exp002.rules` is what a hidden check's rule may say, and
+  reads one from a project file's plain data.
+- :mod:`evaluators.exp002.checker` applies rules to a workspace and answers
+  pass or fail for each.
+
+Nothing here imports the agents' runtime, calls a model or reads a clock.
+The same files always give the same answers.
+"""
