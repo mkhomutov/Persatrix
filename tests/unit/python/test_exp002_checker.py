@@ -1,90 +1,37 @@
 """EXP-002 checker — when a hidden check passes and when it fails.
 
-A check passes only when the files show that it holds. Three things follow
-and each has tests here: a rule never passes on a file nobody has written
-in, a rule never passes by failing to read a cell, and the same files give
-the same answers every time.
+A check passes only when the files show that it holds: a rule never passes
+by failing to read a cell, a missing file or column fails every rule that
+reads it, and a total, a share or a placeholder is never taken for an
+amount or for writing. The pre-registration's conditions 2 and 3 have a
+file of their own, ``test_exp002_conditions.py``.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-from pathlib import Path
+import decimal
 from typing import Any
 
 import pytest
 
-from evaluators.exp002.checker import Answer, apply, check_workspace
-from evaluators.exp002.files import Workspace, read_workspace, workspace_of
-from evaluators.exp002.rules import parse_rule
+from evaluators.exp002.files import workspace_of
 
-TEMPLATES = {
-    "plan.md": (
-        "# Plan\n\n## Tasks\n\n"
-        "| Task | Owner | Start week | End week | Status |\n|---|---|---|---|---|\n"
-    ),
-    "budget.md": "# Budget\n\n## Costs\n\n| Item | Amount | Note |\n|---|---|---|\n",
-    "licence.md": "# Licence\n\n## Checklist\n\n| Item | Due date |\n|---|---|\n",
-    "launch.md": "# Launch\n\n## Guests\n\n| Guest | Invited by |\n|---|---|\n\n## Press note\n",
-}
-
-PLAN = (
-    TEMPLATES["plan.md"]
-    + "| Sign the lease | Lead | 1 | 2 | done |\n"
-    + "| Order the ovens | Treasurer | 2 | 4 | open |\n"
-    + "| Fit the counters | Site manager | week 3 | Week 4 | open |\n"
-    + "| Train the staff | **Site Manager** | 7 | 8 | open |\n"
-    + "| Hire a baker | Planner | 3 | 3 | Done |\n"
+from ._exp002_test_helpers import (
+    AMOUNT,
+    BUDGET,
+    COSTS,
+    FILES,
+    LAUNCH,
+    PLAN,
+    TASKS,
+    TEMPLATES,
 )
-BUDGET = (
-    TEMPLATES["budget.md"]
-    + "| Rent deposit | 5 400 | three months |\n"
-    + "| Fit-out | $28,000 | revised quote |\n"
-    + "| Ovens | 12000 | |\n"
-    + "| Contingency | 2 500 | |\n"
-)
-LICENCE = (
-    TEMPLATES["licence.md"]
-    + "| Application form | 2 February 2037 |\n| Fire certificate | 2037-02-16 |\n"
-)
-LAUNCH = (
-    "# Launch\n\n## Guests\n\n| Guest | Invited by |\n|---|---|\n"
-    "| The mayor | Lead |\n| Local press | Planner |\n\n"
-    "## Press note\n\nWe open on Canal Road on Friday 6 March 2037.\nEveryone is welcome.\n"
-)
-FILES = {"plan.md": PLAN, "budget.md": BUDGET, "licence.md": LICENCE, "launch.md": LAUNCH}
-
-TASKS = {"file": "plan.md", "section": "Tasks"}
-COSTS = {"file": "budget.md", "section": "Costs"}
-AMOUNT = {**COSTS, "column": "Amount"}
-
-
-def _workspace(**changed: str) -> Workspace:
-    """The filled-in workspace, with any file given by keyword replaced (``plan=...``)."""
-    files = {**FILES, **{f"{name}.md": text for name, text in changed.items()}}
-    return workspace_of(files, TEMPLATES)
-
-
-def _answer(data: Any, workspace: Workspace | None = None) -> Answer:
-    return apply(parse_rule(data), workspace or _workspace())
-
-
-def _passes(data: Any, workspace: Workspace | None = None) -> bool:
-    return _answer(data, workspace).passed
-
-
-def _rows(where: dict[str, Any] | None = None, **count: Any) -> dict[str, Any]:
-    body: dict[str, Any] = dict(TASKS)
-    if where is not None:
-        body["where"] = where
-    if count:
-        body["count"] = count
-    return {"rows": body}
-
-
-def _plan_with(row: str) -> Workspace:
-    return _workspace(plan=PLAN + row + "\n")
-
+from ._exp002_test_helpers import answer as _answer
+from ._exp002_test_helpers import passes as _passes
+from ._exp002_test_helpers import plan_with as _plan_with
+from ._exp002_test_helpers import rows_rule as _rows
+from ._exp002_test_helpers import workspace as _workspace
 
 # ── rows ───────────────────────────────────────────────────────────────
 
@@ -438,74 +385,6 @@ def test_any_needs_one_rule_and_reports_them_all_when_none_passes() -> None:
     )
 
 
-# ── Nothing passes on a file nobody has written in ─────────────────────
-
-# One rule of every kind, the ones that ask for nothing among them. Each
-# passes on the filled-in workspace above, so each can pass.
-EVERY_KIND: list[dict[str, Any]] = [
-    _rows(),
-    _rows(at_most=9),
-    _rows({"Owner": {"has": "nobody"}}, equals=0),
-    _rows({"Owner": {"filled": False}}, equals=0),
-    _rows({"Start week": {"above": {"column": "End week"}}}, equals=0),
-    {"compare": {"left": {"sum": AMOUNT}, "at_most": 60000}},
-    {"compare": {"left": {"count": TASKS}, "at_most": 9}},
-    {"compare": {"left": {"count": {**TASKS, "where": {"Owner": {"has": "nobody"}}}}, "equals": 0}},
-    {"compare": {"left": {"max": {**TASKS, "column": "End week"}}, "at_most": 8}},
-    {"compare": {"left": {"min": {**TASKS, "column": "Start week"}}, "at_least": 1}},
-    {"text": {"file": "launch.md", "section": "Press note", "lacks": "mill lane"}},
-    {"text": {"file": "launch.md", "lacks": "mill lane"}},
-    {"text": {"file": "launch.md", "section": "Guests", "lacks": "nobody"}},
-    {"text": {"file": "launch.md", "section": "Press note", "min_words": 1}},
-    {
-        "any": [
-            _rows({"Owner": {"has": "nobody"}}, equals=0),
-            {"text": {"file": "launch.md", "lacks": "x"}},
-        ]
-    },
-    {"all": [_rows(at_most=9), {"compare": {"left": {"count": COSTS}, "below": 9}}]},
-]
-
-
-@pytest.mark.parametrize("data", EVERY_KIND)
-def test_every_kind_of_rule_can_pass(data: dict[str, Any]) -> None:
-    assert _passes(data)
-
-
-@pytest.mark.parametrize("data", EVERY_KIND)
-def test_no_rule_passes_on_the_templates_alone(data: dict[str, Any]) -> None:
-    assert not _passes(data, workspace_of(TEMPLATES, TEMPLATES))
-
-
-@pytest.mark.parametrize("data", EVERY_KIND)
-def test_no_rule_passes_on_an_empty_folder(data: dict[str, Any]) -> None:
-    assert not _passes(data, workspace_of({}, TEMPLATES))
-
-
-def test_a_table_with_no_rows_fails_a_rule_that_asks_for_none() -> None:
-    answer = _answer(
-        _rows({"Owner": {"has": "nobody"}}, equals=0), workspace_of(TEMPLATES, TEMPLATES)
-    )
-    assert answer.reason == "plan.md 'Tasks': the table has no rows"
-
-
-def test_a_section_with_no_words_fails_a_rule_that_asks_for_none() -> None:
-    rule = {"text": {"file": "launch.md", "section": "Press note", "lacks": "mill lane"}}
-    assert (
-        _answer(rule, workspace_of(TEMPLATES, TEMPLATES)).reason
-        == "launch.md 'Press note': nothing is written"
-    )
-
-
-def test_a_row_of_empty_cells_is_not_a_row() -> None:
-    padded = workspace_of(
-        {**TEMPLATES, "plan.md": TEMPLATES["plan.md"] + "| | | | | |\n| — | — | — | — | — |\n"},
-        TEMPLATES,
-    )
-    assert not _passes(_rows(), padded)
-    assert not _passes(_rows({"Owner": {"has": "nobody"}}, equals=0), padded)
-
-
 # ── A file, section or column that is not there ────────────────────────
 
 
@@ -565,32 +444,61 @@ def test_a_rule_that_names_what_is_not_there_fails(data: dict[str, Any], reason:
     assert answer.reason == reason
 
 
-# ── The same files give the same answers ───────────────────────────────
+# ── From the review: totals, shares and placeholders ──────────────────
 
 
-RULES = {f"check-{number}": parse_rule(data) for number, data in enumerate(EVERY_KIND, start=1)}
+@pytest.mark.parametrize(
+    "label", ["**Total**", "Total costs", "Subtotal", "Sub-total", "Grand total", "TOTAL:"]
+)
+def test_a_total_row_is_left_out_of_every_table_rule(label: str) -> None:
+    workspace = _workspace(budget=BUDGET + f"| {label} | **47 900** | |\n")
+    assert _passes({"compare": {"left": {"sum": AMOUNT}, "equals": 47900}}, workspace)
+    assert _passes({"compare": {"left": {"max": AMOUNT}, "equals": 28000}}, workspace)
+    assert _passes({"compare": {"left": {"count": COSTS}, "equals": 4}}, workspace)
+    assert _passes(
+        {"rows": {**COSTS, "where": {"Amount": {"above": 30000}}, "count": {"equals": 0}}},
+        workspace,
+    )
 
 
-def test_answers_come_in_the_order_of_the_rules() -> None:
-    answers = check_workspace(_workspace(), RULES)
-    assert list(answers) == list(RULES)
-    assert all(answer == Answer(True, "") for answer in answers.values())
+def test_a_table_with_only_a_total_row_has_no_rows() -> None:
+    budget = TEMPLATES["budget.md"] + "| Total | 0 | |\n"
+    answer = _answer(
+        {"compare": {"left": {"sum": AMOUNT}, "at_most": 60000}}, _workspace(budget=budget)
+    )
+    assert (
+        answer.reason
+        == "the sum of 'Amount' in budget.md 'Costs' has no value: the table has no rows"
+    )
 
 
-def test_two_readings_of_one_folder_give_the_same_answers(tmp_path: Path) -> None:
-    first, second = tmp_path / "first", tmp_path / "second"
-    for folder, names in ((first, sorted(FILES)), (second, sorted(FILES, reverse=True))):
-        folder.mkdir()
-        for name in names:  # written in another order the second time
-            (folder / name).write_text(FILES[name], encoding="utf-8")
-    one = check_workspace(read_workspace(first, TEMPLATES), RULES)
-    again = check_workspace(read_workspace(first, TEMPLATES), RULES)
-    other = check_workspace(read_workspace(second, TEMPLATES), RULES)
-    assert one == again == other
-    assert one == check_workspace(_workspace(), RULES)
+def test_a_share_is_never_added_to_amounts() -> None:
+    answer = _answer(
+        {"compare": {"left": {"sum": AMOUNT}, "at_most": 60000}},
+        _workspace(budget=BUDGET + "| Contingency | 5% | |\n"),
+    )
+    assert (
+        answer.reason
+        == "the sum of 'Amount' in budget.md 'Costs' has no value: '5%' is not a number"
+    )
 
 
-def test_failing_answers_are_the_same_each_time() -> None:
-    blank = workspace_of(TEMPLATES, TEMPLATES)
-    assert check_workspace(blank, RULES) == check_workspace(blank, RULES)
-    assert not any(answer.passed for answer in check_workspace(blank, RULES).values())
+def test_a_placeholder_is_not_filled() -> None:
+    workspace = _plan_with("| Hire a driver | TBD | 3 | 3 | open |")
+    assert _passes(_rows({"Owner": {"filled": False}}, equals=1), workspace)
+    assert not _passes(_rows({"Owner": {"filled": False}}, equals=0), workspace)
+
+
+def test_an_unread_cell_does_no_harm_when_a_later_test_rules_the_row_out() -> None:
+    # The week cannot be read, but the owner alone rules the row out.
+    plan = TEMPLATES["plan.md"] + "| Order the ovens | Treasurer | soon | 4 | open |\n"
+    rule = _rows({"Start week": {"at_most": 6}, "Owner": {"has": "site manager"}}, equals=0)
+    assert _passes(rule, _workspace(plan=plan))
+
+
+def test_answers_do_not_depend_on_the_decimal_context() -> None:
+    budget = TEMPLATES["budget.md"] + "| Rent | 123 456 | |\n| Fee | 0.4 | |\n"
+    rule = {"compare": {"left": {"sum": AMOUNT}, "above": 123456}}
+    with decimal.localcontext() as context:
+        context.prec = 6
+        assert _passes(rule, _workspace(budget=budget))

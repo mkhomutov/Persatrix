@@ -13,8 +13,8 @@ this package reads a file and how a rule is written is in
   wrote, forgivingly and without guessing.
 - :mod:`evaluators.exp002.files` reads a workspace: each file as headings,
   text and tables, and which files cannot be read.
-- :mod:`evaluators.exp002.rules` is what a hidden check's rule may say, and
-  reads one from a project file's plain data.
+- :mod:`evaluators.exp002.rules` is what a hidden check's rule may say. It
+  reads a project file's YAML strictly, and a rule from what that gives.
 - :mod:`evaluators.exp002.checker` applies rules to a workspace and answers
   pass or fail for each.
 

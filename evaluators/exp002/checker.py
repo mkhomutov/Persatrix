@@ -17,13 +17,14 @@ always give the same answers.
 from __future__ import annotations
 
 import datetime as dt
+import decimal
 import enum
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from evaluators.exp002.cells import holds, read_date, read_number, same_words, words
+from evaluators.exp002.cells import blank, holds, read_date, read_number, same_words, words
 from evaluators.exp002.files import Section, Table, Workspace
 from evaluators.exp002.rules import (
     AllOf,
@@ -47,6 +48,14 @@ _NEEDS = {
     "above": "more than",
 }
 _NAMES = {"sum": "the sum of", "min": "the smallest of", "max": "the largest of"}
+# The arithmetic of every value, whatever the caller's decimal settings:
+# exact for any sum a project could hold, and an error rather than a
+# rounding if one ever were not.
+_EXACT = decimal.Context(
+    prec=60,
+    rounding=decimal.ROUND_HALF_EVEN,
+    traps=[decimal.Inexact, decimal.InvalidOperation, decimal.Overflow, decimal.DivisionByZero],
+)
 
 
 @dataclass(frozen=True)
@@ -163,7 +172,7 @@ def _words_fit(cell: str, condition: Condition) -> bool:
         return False
     if any(holds(cell, phrase) for phrase in condition.lacks):
         return False
-    return condition.filled is None or bool(words(cell)) == condition.filled
+    return condition.filled is None or (not blank(cell)) == condition.filled
 
 
 def _held(
@@ -210,6 +219,11 @@ def _compare(rule: Compare, workspace: Workspace) -> str | None:
 
 def _value(value: Value, workspace: Workspace) -> Decimal | str:
     """The number a value stands for, or why it has none."""
+    with decimal.localcontext(_EXACT):
+        return _worked_out(value, workspace)
+
+
+def _worked_out(value: Value, workspace: Workspace) -> Decimal | str:
     if value.table is None:
         assert value.number is not None  # a plain number, by the rule's reader
         return value.number
@@ -275,6 +289,7 @@ def _text(rule: Text, workspace: Workspace) -> str | None:
         if isinstance(section, str):
             return section
         where, pieces = f"{rule.file} {rule.section!r}", section.pieces
+    pieces = tuple(piece for piece in pieces if not blank(piece))
     written = sum(len(words(piece)) for piece in pieces)
     if written == 0:
         return f"{where}: nothing is written"

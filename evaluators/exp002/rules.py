@@ -12,20 +12,24 @@ A rule is one of five things:
   must pass.
 
 There is no code in a rule and no way to add any, so anyone can read what a
-check tests. The reader is strict: a misspelt key, a number in quotes or a
-phrase with no words is refused, so that no rule quietly tests something
-its author did not write.
+check tests. The reader is strict: a misspelt key, a number in quotes, a
+phrase with no words, a key written twice or a rule that is always true or
+never true is refused, so that no rule quietly tests something its author
+did not write. :func:`load_yaml` reads a project file's YAML for it.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-import math
+import re
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Generic, TypeVar
 
-from evaluators.exp002.cells import words
+import yaml
+
+from evaluators.exp002.cells import holds, words
+from evaluators.exp002.files import same_label
 
 KINDS = ("all", "any", "rows", "compare", "text")
 OPS = ("equals", "at_least", "at_most", "below", "above", "between")
@@ -148,6 +152,22 @@ Rule = AllOf | AnyOf | Rows | Compare | Text
 Reading = tuple[str, str | None, str | None]
 
 
+def load_yaml(text: str) -> Any:
+    """Read YAML strictly, for a project file. Raises :class:`RuleError`.
+
+    YAML's own reading turns ``010`` into 8 and ``1:30`` into 90, and keeps
+    only the last of two keys with the same name. Here a number must be
+    written plainly, as ``40000``, ``-3`` or ``0.05``, and a key twice in one
+    mapping is refused. A number with a decimal point is read exactly.
+    """
+    try:
+        return yaml.load(text, Loader=_StrictLoader)  # noqa: S506 - a SafeLoader, made stricter
+    except yaml.YAMLError as error:
+        if isinstance(error.__cause__, RuleError):
+            raise error.__cause__ from None
+        raise RuleError(f"the text is not YAML: {error}") from None
+
+
 def parse_rule(data: object) -> Rule:
     """Read one rule from plain data, as YAML gives it. Raises :class:`RuleError`."""
     return _rule(data, "")
@@ -234,6 +254,12 @@ def _compare(body: dict[Any, Any], at: str) -> Compare:
         right = (_value(body[key], f"{at}.{key}"),)
     if all(value.kind == "number" for value in (left, *right)):
         raise RuleError(f"{at}: sets two plain numbers against each other")
+    plain = left.kind == "count" and (left.times, left.plus) == (1, 0)
+    if plain and right[0].kind == "number" and right[0].number == 0:
+        if op == "at_least":
+            raise RuleError(f"{at}: '{key}: 0' is always true")
+        if op == "below":
+            raise RuleError(f"{at}: '{key}: 0' is never true")
     return Compare(left, Limit(op, right))
 
 
@@ -247,6 +273,7 @@ def _text(body: dict[Any, Any], at: str) -> Text:
     if "min_words" in body and (not _whole(min_words) or min_words < 1):
         raise RuleError(f"{at}: 'min_words' must be a whole number, 1 or more")
     phrases = {key: _phrases(body[key], at, key) if key in body else () for key in _WORD_TESTS[1:]}
+    _not_both(phrases, at)
     return Text(file, section, phrases["has"], phrases["has_all"], phrases["lacks"], min_words)
 
 
@@ -273,6 +300,16 @@ def _condition(column: str, tests: object, at: str) -> Condition:
     if "filled" in tests and not isinstance(tests["filled"], bool):
         raise RuleError(f"{at}: 'filled' must be true or false")
     phrases = {key: _phrases(tests[key], at, key) if key in tests else () for key in _WORD_TESTS}
+    _not_both(phrases, at)
+    if tests.get("filled") is False:
+        for key in tests:
+            if key not in ("filled", "lacks"):
+                raise RuleError(f"{at}: an empty cell cannot also pass {key!r}")
+    limit = _cell_limit(limits[0], tests[limits[0]], at) if limits else None
+    if limit is not None and any(
+        isinstance(v, ColumnRef) and same_label(v.column, column) for v in limit.values
+    ):
+        raise RuleError(f"{at}: is set against itself")
     return Condition(
         column,
         is_any=phrases["is"],
@@ -280,7 +317,7 @@ def _condition(column: str, tests: object, at: str) -> Condition:
         has_all=phrases["has_all"],
         lacks=phrases["lacks"],
         filled=tests.get("filled"),
-        limit=_cell_limit(limits[0], tests[limits[0]], at) if limits else None,
+        limit=limit,
     )
 
 
@@ -341,6 +378,8 @@ def _value(data: object, at: str) -> Value:
     plus = _number(data["plus"]) if "plus" in data else Decimal(0)
     if times is None:
         raise RuleError(f"{at}: 'times' must be a number")
+    if times == 0:
+        raise RuleError(f"{at}: 'times' must not be 0")
     if plus is None:
         raise RuleError(f"{at}: 'plus' must be a number")
     kind = kinds[0]
@@ -400,7 +439,7 @@ def _phrases(value: object, at: str, key: str) -> tuple[str, ...]:
         raise RuleError(f"{at}: {key!r} needs at least one phrase")
     for item in items:
         if not isinstance(item, str):
-            raise RuleError(f"{at}: {key!r} must be text in quotes, not {item!r}")
+            raise RuleError(f"{at}: {key!r} must be text, not {item!r}")
         if not words(item):
             raise RuleError(f"{at}: {key!r} has no words: {item!r}")
     return tuple(items)
@@ -416,9 +455,66 @@ def _whole(value: object) -> bool:
 
 def _number(value: object) -> Decimal | None:
     """A number as YAML gives it, exactly; ``True`` and ``False`` are not numbers."""
-    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+    if isinstance(value, Decimal):
+        return value if value.is_finite() else None
+    if isinstance(value, bool) or not isinstance(value, int | float) or value != value:
+        return None
+    if isinstance(value, float) and value in (float("inf"), float("-inf")):
         return None
     return Decimal(str(value))
+
+
+def _not_both(phrases: dict[str, tuple[str, ...]], at: str) -> None:
+    """Refuse a phrase that is asked for and refused at once: no text passes that."""
+    for refused in phrases.get("lacks", ()):
+        for key in ("is", "has", "has_all"):
+            if any(holds(wanted, refused) for wanted in phrases.get(key, ())):
+                raise RuleError(f"{at}: {refused!r} is both asked for and refused")
+
+
+# ── Reading YAML strictly ──────────────────────────────────────────────
+
+# A number written plainly: a sign, digits with no leading zero, and an
+# optional decimal part.
+_PLAIN_INT = re.compile(r"[-+]?(?:0|[1-9][0-9]*)")
+_PLAIN_DECIMAL = re.compile(r"[-+]?(?:0|[1-9][0-9]*)\.[0-9]+")
+
+
+class _StrictLoader(yaml.SafeLoader):
+    """YAML's safe reader, refusing duplicate keys and numbers in other forms."""
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+        seen: set[Any] = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=True)
+            if key in seen:
+                raise yaml.constructor.ConstructorError(
+                    None, None, f"{key!r} appears twice", key_node.start_mark
+                ) from RuleError(f"{key!r} appears twice in one mapping")
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def _strict_int(loader: yaml.SafeLoader, node: yaml.Node) -> int:
+    text = str(loader.construct_scalar(node))  # type: ignore[arg-type]
+    if not _PLAIN_INT.fullmatch(text):
+        raise yaml.constructor.ConstructorError(
+            None, None, f"{text!r} is not a plain number", node.start_mark
+        ) from RuleError(f"{text!r} is not a plain number; write it in quotes if it is text")
+    return int(text)
+
+
+def _strict_float(loader: yaml.SafeLoader, node: yaml.Node) -> Decimal:
+    text = str(loader.construct_scalar(node))  # type: ignore[arg-type]
+    if not _PLAIN_DECIMAL.fullmatch(text):
+        raise yaml.constructor.ConstructorError(
+            None, None, f"{text!r} is not a plain number", node.start_mark
+        ) from RuleError(f"{text!r} is not a plain number; write it in quotes if it is text")
+    return Decimal(text)
+
+
+_StrictLoader.add_constructor("tag:yaml.org,2002:int", _strict_int)
+_StrictLoader.add_constructor("tag:yaml.org,2002:float", _strict_float)
 
 
 def _scalar(value: object) -> Decimal | dt.date | None:

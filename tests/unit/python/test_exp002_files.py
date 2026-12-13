@@ -11,13 +11,16 @@ business, never this module's.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
 
 from evaluators.exp002.files import (
     Document,
+    Section,
     TemplateError,
+    Workspace,
     is_blank,
     parse_document,
     read_template,
@@ -238,6 +241,7 @@ def test_read_template_accepts_headings_and_column_names() -> None:
     [
         (PLAN, "holds more than headings and column names"),
         (PLAN_TEMPLATE + "\nWrite your notes here.\n", "holds more than headings"),
+        (PLAN_TEMPLATE + "\nTBD\n", "holds more than headings"),
         ("Just text.\n", "has no heading"),
         ("", "has no heading"),
         ("## Tasks\n\n## Tasks\n", "has the heading 'Tasks' twice"),
@@ -391,3 +395,155 @@ def test_read_workspace_refuses_a_folder_that_is_not_there(tmp_path: Path) -> No
 def test_read_workspace_refuses_a_bad_template(tmp_path: Path) -> None:
     with pytest.raises(TemplateError, match="plan.md"):
         read_workspace(tmp_path, {"plan.md": PLAN})
+
+
+# ── From the review: forms an agent writes that are still read ─────────
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "## 1. Tasks",
+        "## 2) Tasks",
+        "### 2.1 Tasks",
+        "## Tasks (as of week 4)",
+        "## Tasks [draft]",
+        "## Tasks ##",
+    ],
+)
+def test_a_numbered_or_annotated_heading_is_still_the_template_heading(heading: str) -> None:
+    assert _readable(PLAN.replace("## Tasks", heading))
+
+
+def test_a_note_in_brackets_after_a_column_name_changes_nothing() -> None:
+    templates = {"budget.md": "## Costs\n\n| Item | Amount ($) |\n|---|---|\n"}
+    text = "## Costs\n\n| Item | Amount (USD) |\n|---|---|\n| Ovens | 12 000 |\n"
+    workspace = workspace_of({"budget.md": text}, templates)
+    assert workspace.unreadable == ()
+    costs = _section_of(workspace, "budget.md", "Costs")
+    assert costs.tables[0].column("Amount") == 1
+
+
+def test_two_columns_that_differ_only_by_a_note_are_named_twice() -> None:
+    doubled = PLAN.replace("| Status |", "| Owner (backup) |")
+    assert "'Owner' twice" in _fault(doubled)
+
+
+def test_a_table_without_outer_bars_is_read() -> None:
+    bare = PLAN.replace(
+        "| Task | Owner | Start week | End week | Status |",
+        "Task | Owner | Start week | End week | Status",
+    )
+    bare = bare.replace("|---|---|---|---|---|", "---|---|---|---|---")
+    bare = bare.replace(
+        "| Sign the lease | Lead | 1 | 2 | done |", "Sign the lease | Lead | 1 | 2 | done"
+    )
+    assert _readable(bare)
+    tasks = _document(bare).section("Tasks")
+    assert tasks is not None
+    assert tasks.tables[0].rows[0] == ("Sign the lease", "Lead", "1", "2", "done")
+
+
+def test_a_line_with_a_bar_and_no_line_of_dashes_under_it_is_text() -> None:
+    section = parse_document("## T\n\nCosts | see the budget\n").section("T")
+    assert section is not None
+    assert section.tables == ()
+
+
+def test_a_fenced_block_is_text_whatever_it_holds() -> None:
+    fenced = PLAN.replace("The ovens", "```\n## Tasks\n| a | b |\n```\n\nThe ovens")
+    assert _readable(fenced)
+    notes = _document(fenced).section("Notes")
+    assert notes is not None
+    assert notes.tables == ()
+    assert "| a | b |" in notes.prose
+
+
+def test_a_long_line_of_spaces_is_read_quickly() -> None:
+    # A heading pattern that backtracks takes minutes over this line.
+    doc = parse_document("# x" + " " * 60_000 + "y\n")
+    assert len(doc.sections) == 1
+
+
+# ── From the review: what must not pass for a row ─────────────────────
+
+
+def test_the_header_row_written_again_cannot_be_read() -> None:
+    twice = PLAN_TEMPLATE.replace(
+        "|---|---|---|---|---|\n",
+        "|---|---|---|---|---|\n"
+        "| Task | Owner | Start week | End week | Status |\n|---|---|---|---|---|\n",
+    )
+    assert _fault(twice) == "the table under 'Tasks': its header row is written again as row 1"
+
+
+@pytest.mark.parametrize("cell", ["TBD", "tbc", "N/A", "\u2014", "?"])
+def test_a_row_of_placeholders_is_not_a_row(cell: str) -> None:
+    row = "| " + " | ".join([cell] * 5) + " |\n"
+    document = _document(
+        PLAN_TEMPLATE.replace("|---|---|---|---|---|\n", "|---|---|---|---|---|\n" + row)
+    )
+    assert is_blank(document)
+    tasks = document.section("Tasks")
+    assert tasks is not None
+    assert tasks.tables[0].rows == ()
+
+
+def test_text_that_is_only_a_placeholder_is_blank() -> None:
+    assert is_blank(_document(PLAN_TEMPLATE + "\nTBD\n"))
+
+
+# ── From the review: files and folders that cannot be opened ───────────
+
+_ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
+
+
+@pytest.mark.skipif(_ROOT, reason="a superuser can open any file")
+def test_a_file_that_cannot_be_opened_is_unreadable_and_the_rest_is_read(tmp_path: Path) -> None:
+    (tmp_path / "plan.md").write_text(PLAN, encoding="utf-8")
+    locked = tmp_path / "locked.md"
+    locked.write_text("secret", encoding="utf-8")
+    locked.chmod(0)
+    try:
+        workspace = read_workspace(tmp_path, TEMPLATES)
+    finally:
+        locked.chmod(0o600)
+    assert workspace.problem("locked.md") == "locked.md cannot be read: it cannot be opened"
+    assert workspace.problem("plan.md") is None
+
+
+@pytest.mark.skipif(_ROOT, reason="a superuser can open any folder")
+def test_a_folder_that_cannot_be_opened_is_listed_as_unreadable(tmp_path: Path) -> None:
+    (tmp_path / "plan.md").write_text(PLAN, encoding="utf-8")
+    shut = tmp_path / "drafts"
+    shut.mkdir()
+    (shut / "draft.md").write_text("draft", encoding="utf-8")
+    shut.chmod(0)
+    try:
+        workspace = read_workspace(tmp_path, TEMPLATES)
+    finally:
+        shut.chmod(0o700)
+    assert (
+        workspace.problem("drafts") == "drafts cannot be read: it is a folder that cannot be opened"
+    )
+    assert workspace.unreadable == ("drafts",)
+
+
+def test_a_link_to_a_folder_is_listed_and_not_followed(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "plan.md").write_text(PLAN, encoding="utf-8")
+    folder = tmp_path / "workspace"
+    folder.mkdir()
+    (folder / "linked").symlink_to(outside, target_is_directory=True)
+    workspace = read_workspace(folder, TEMPLATES)
+    assert list(workspace.files) == ["linked"]
+    assert workspace.problem("linked") == "linked cannot be read: it is not an ordinary file"
+
+
+def _section_of(workspace: Workspace, name: str, heading: str) -> Section:
+    document = workspace.document(name)
+    assert document is not None, "the file was read"
+    section = document.section(heading)
+    assert section is not None, "the section was found"
+    return section

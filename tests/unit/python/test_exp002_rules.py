@@ -25,6 +25,7 @@ from evaluators.exp002.rules import (
     RuleError,
     TableRef,
     Text,
+    load_yaml,
     parse_rule,
     readings,
 )
@@ -298,11 +299,11 @@ def test_rows_must_be_spelt_right(data: Any, why: str) -> None:
 @pytest.mark.parametrize(
     ("value", "why"),
     [
-        (True, "must be text in quotes, not True"),  # YAML reads a bare yes as True
-        (7, "must be text in quotes, not 7"),
+        (True, "must be text, not True"),  # YAML reads a bare yes as True
+        (7, "must be text, not 7"),
         ("—", "has no words"),
         ([], "needs at least one phrase"),
-        (["lead", None], "must be text in quotes, not None"),
+        (["lead", None], "must be text, not None"),
     ],
 )
 def test_a_phrase_must_be_text_with_words(value: Any, why: str) -> None:
@@ -427,7 +428,7 @@ def test_compare_must_be_spelt_right(data: Any, why: str) -> None:
         ),
         (
             {"text": {"file": "launch.md", "has": True}},
-            "text: 'has' must be text in quotes, not True",
+            "text: 'has' must be text, not True",
         ),
         ({"text": {"file": "launch.md", "has": "x", "words": 3}}, "text: does not know 'words'"),
         (
@@ -438,3 +439,108 @@ def test_compare_must_be_spelt_right(data: Any, why: str) -> None:
 )
 def test_text_must_be_spelt_right(data: Any, why: str) -> None:
     _refused(data, why)
+
+
+# ── From the review: rules that are always true or never true ──────────
+
+
+@pytest.mark.parametrize(
+    ("data", "why"),
+    [
+        (
+            {"compare": {"left": {"count": TASKS}, "at_least": 0}},
+            "compare: 'at_least: 0' is always true",
+        ),
+        (
+            {"compare": {"left": {"count": TASKS}, "below": 0}},
+            "compare: 'below: 0' is never true",
+        ),
+        (
+            {"compare": {"left": {"sum": {**COSTS, "column": "Amount"}, "times": 0}, "at_most": 5}},
+            "compare.left: 'times' must not be 0",
+        ),
+        (
+            _rows(where={"Owner": {"has": "site manager", "lacks": "Site Manager"}}),
+            "rows.where.Owner: 'Site Manager' is both asked for and refused",
+        ),
+        (
+            _rows(where={"Owner": {"is": ["lead"], "lacks": "lead"}}),
+            "rows.where.Owner: 'lead' is both asked for and refused",
+        ),
+        (
+            _rows(where={"Owner": {"filled": False, "has": "lead"}}),
+            "rows.where.Owner: an empty cell cannot also pass 'has'",
+        ),
+        (
+            _rows(where={"Week": {"filled": False, "at_most": 3}}),
+            "rows.where.Week: an empty cell cannot also pass 'at_most'",
+        ),
+        (
+            _rows(where={"Start week": {"at_most": {"column": "start week"}}}),
+            "rows.where.Start week: is set against itself",
+        ),
+        (
+            {"text": {"file": "a.md", "has": "canal road", "lacks": "Canal Road"}},
+            "text: 'Canal Road' is both asked for and refused",
+        ),
+    ],
+)
+def test_a_rule_that_is_always_or_never_true_is_refused(data: Any, why: str) -> None:
+    _refused(data, why)
+
+
+def test_a_count_set_against_zero_is_still_allowed_where_it_means_something() -> None:
+    rule = parse_rule({"compare": {"left": {"count": TASKS}, "equals": 0}})
+    assert isinstance(rule, Compare)
+
+
+# ── From the review: reading a rule's YAML strictly ────────────────────
+
+
+def test_load_yaml_reads_what_a_rule_needs() -> None:
+    data = load_yaml(
+        "rows:\n"
+        "  file: plan.md\n"
+        "  section: Tasks\n"
+        "  where:\n"
+        "    Owner: {has: site manager}\n"
+        "    Due: {before: 2037-02-02}\n"
+        "    Share: {at_most: 0.05}\n"
+        "    Week: {between: [-1, 40000]}\n"
+        "    Status: {filled: true}\n"
+    )
+    where = data["rows"]["where"]
+    assert where["Owner"] == {"has": "site manager"}
+    assert where["Due"] == {"before": dt.date(2037, 2, 2)}
+    assert where["Share"] == {"at_most": Decimal("0.05")}
+    assert where["Week"] == {"between": [-1, 40000]}
+    assert where["Status"] == {"filled": True}
+    assert isinstance(parse_rule(data), Rows)
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [
+        ("rows:\n  file: a.md\n  file: b.md\n", "'file' appears twice"),
+        (
+            "rows:\n  where:\n    Week: {at_least: 3}\n    Week: {at_most: 6}\n",
+            "'Week' appears twice",
+        ),
+        ("a: 010\n", "'010' is not a plain number"),
+        ("a: 1:30\n", "'1:30' is not a plain number"),
+        ("a: 0x1F\n", "'0x1F' is not a plain number"),
+        ("a: 1_000\n", "'1_000' is not a plain number"),
+        ("a: 1.0e+3\n", "'1.0e\\+3' is not a plain number"),
+        ("a: 1.\n", "'1.' is not a plain number"),
+        ("a: .inf\n", "'.inf' is not a plain number"),
+        ("a: [1\n", "is not YAML"),
+        ("a: *b\n", "is not YAML"),
+    ],
+)
+def test_load_yaml_refuses_what_could_mean_something_unwritten(text: str, why: str) -> None:
+    with pytest.raises(RuleError, match=why):
+        load_yaml(text)
+
+
+def test_load_yaml_reads_quoted_numbers_as_text() -> None:
+    assert load_yaml("a: '010'\n") == {"a": "010"}
