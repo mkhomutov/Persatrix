@@ -235,14 +235,14 @@ def test_readings_lists_every_file_section_and_column_a_rule_reads() -> None:
     )
     assert readings(rule) == frozenset(
         {
-            ("plan.md", "Tasks", None),
-            ("plan.md", "Tasks", "Owner"),
-            ("plan.md", "Tasks", "Start week"),
-            ("plan.md", "Tasks", "End week"),
-            ("budget.md", "Costs", None),
-            ("budget.md", "Costs", "Amount"),
-            ("launch.md", "Guests", None),
-            ("launch.md", None, None),
+            ("plan.md", "Tasks", None, True),
+            ("plan.md", "Tasks", "Owner", True),
+            ("plan.md", "Tasks", "Start week", True),
+            ("plan.md", "Tasks", "End week", True),
+            ("budget.md", "Costs", None, True),
+            ("budget.md", "Costs", "Amount", True),
+            ("launch.md", "Guests", None, False),
+            ("launch.md", None, None, False),
         }
     )
 
@@ -544,3 +544,100 @@ def test_load_yaml_refuses_what_could_mean_something_unwritten(text: str, why: s
 
 def test_load_yaml_reads_quoted_numbers_as_text() -> None:
     assert load_yaml("a: '010'\n") == {"a": "010"}
+
+
+# ── From the second review: what is still refused, and what is not ────
+
+
+@pytest.mark.parametrize(
+    ("data", "why"),
+    [
+        (
+            {"compare": {"left": {"count": TASKS}, "above": -1}},
+            "compare: 'above: -1' is always true",
+        ),
+        (
+            {"compare": {"left": {"count": TASKS}, "at_most": -1}},
+            "compare: 'at_most: -1' is never true",
+        ),
+        (
+            {"compare": {"left": {"count": TASKS}, "equals": -2}},
+            "compare: 'equals: -2' is never true",
+        ),
+        (
+            {"compare": {"left": {"count": TASKS}, "equals": 2.5}},
+            "compare: 'equals: 2.5' is never true",
+        ),
+        (
+            {"compare": {"left": {"count": TASKS}, "between": [-3, -1]}},
+            r"compare: 'between: \[-3, -1\]' is never true",
+        ),
+        (
+            {"compare": {"left": {"count": TASKS}, "between": [0.2, 0.8]}},
+            r"compare: 'between: \[0.2, 0.8\]' is never true",
+        ),
+        (
+            {"compare": {"left": 0, "at_most": {"count": TASKS}}},
+            "compare: with 'left: 0', 'at_most' a count of rows is always true",
+        ),
+        (
+            {"compare": {"left": 0, "above": {"count": TASKS}}},
+            "compare: with 'left: 0', 'above' a count of rows is never true",
+        ),
+        (
+            {"compare": {"left": -1, "before": {"count": TASKS}}},
+            "compare: with 'left: -1', 'before' a count of rows is always true",
+        ),
+        (
+            _rows(where={"Owner": {"has": ["site manager", "deputy manager"], "lacks": "manager"}}),
+            "rows.where.Owner: 'manager' is both asked for and refused",
+        ),
+        (
+            _rows(where={"Owner": {"has_all": ["lead", "site manager"], "lacks": "manager"}}),
+            "rows.where.Owner: 'manager' is both asked for and refused",
+        ),
+    ],
+)
+def test_more_rules_that_are_always_or_never_true_are_refused(data: Any, why: str) -> None:
+    _refused(data, why)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"compare": {"left": {"count": TASKS}, "above": 0}},
+        {"compare": {"left": {"count": TASKS}, "at_most": 0}},
+        {"compare": {"left": {"count": TASKS}, "between": [0, 3]}},
+        {"compare": {"left": {"count": TASKS}, "between": [-1, 0.5]}},
+        {"compare": {"left": 0, "below": {"count": TASKS}}},
+        {"compare": {"left": 2, "at_least": {"count": TASKS}}},
+        _rows(where={"Owner": {"has": ["site manager", "planner"], "lacks": "manager"}}),
+        _rows(where={"Owner": {"is": ["site manager", "planner"], "lacks": "manager"}}),
+        {"text": {"file": "a.md", "has": ["canal road", "the quay"], "lacks": "canal"}},
+    ],
+)
+def test_a_rule_some_text_or_count_can_pass_is_read(data: Any) -> None:
+    parse_rule(data)
+
+
+def test_readings_tell_a_table_read_from_a_text_read() -> None:
+    table = readings(parse_rule({"rows": {"file": "plan.md", "section": "Notes"}}))
+    text = readings(parse_rule({"text": {"file": "plan.md", "section": "Notes", "has": "x"}}))
+    assert (table, text) == (
+        frozenset({("plan.md", "Notes", None, True)}),
+        frozenset({("plan.md", "Notes", None, False)}),
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [
+        ("? [a, b]\n: 1\n", "a key must be a single value"),
+        ("{[a]: 1}\n", "a key must be a single value"),
+        ("a: 2037-02-30\n", "'2037-02-30' is not a day"),
+        ("a: 2037-13-01 10:00:00\n", "'2037-13-01 10:00:00' is not a day"),
+    ],
+)
+def test_load_yaml_raises_a_rule_error_for_what_yaml_cannot_build(text: str, why: str) -> None:
+    with pytest.raises(RuleError, match=why):
+        load_yaml(text)

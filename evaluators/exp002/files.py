@@ -31,8 +31,9 @@ _DASHES = re.compile(r":?-+:?")
 # The line that opens or closes a fenced block: three or more ` or ~.
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
 # A section number in front of a heading, such as "1." or "2.1": dropped
-# when a heading or a column is matched.
-_NUMBERING = re.compile(r"\s*\d{1,2}(?:\.\d{1,2})*[.)]?\s+")
+# when a heading or a column is matched. Only in front: "Q1 spend" and
+# "Q2 spend" stay two names.
+_NUMBERING = re.compile(r"^\s*\d{1,2}(?:\.\d{1,2})*[.)]?\s+")
 # A note in brackets at the end of a heading or a column name, such as
 # "(as of week 4)" or "($)": dropped when it is matched.
 _NOTE = re.compile(r"\s*[(\[][^()\[\]]*[)\]]\s*$")
@@ -361,7 +362,7 @@ def _template_fault(document: Document) -> str | None:
         return "holds more than headings and column names"  # a "TBD" included
     for section in document.sections:
         if not section.heading:
-            return "has a table before its first heading"
+            return f"has {'a table' if section.tables else 'text'} before its first heading"
         if document.count(section.heading) > 1:
             return f"has the heading {section.heading!r} twice"
         if len(section.tables) > 1:

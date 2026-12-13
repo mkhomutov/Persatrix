@@ -502,3 +502,51 @@ def test_answers_do_not_depend_on_the_decimal_context() -> None:
     with decimal.localcontext() as context:
         context.prec = 6
         assert _passes(rule, _workspace(budget=budget))
+
+
+# ── From the second review: reasons, long numbers and fenced text ─────
+
+
+def test_reasons_do_not_depend_on_the_decimal_context() -> None:
+    budget = TEMPLATES["budget.md"] + "| Rent | 123 456 | |\n| Fee | 0.4 | |\n"
+    rule = {"compare": {"left": {"sum": AMOUNT}, "at_most": 5}}
+    with decimal.localcontext() as context:
+        context.prec = 6
+        reason = _answer(rule, _workspace(budget=budget)).reason
+    assert (
+        reason == "the sum of 'Amount' in budget.md 'Costs' is 123456.4; the rule needs at most 5"
+    )
+
+
+def test_a_sum_too_long_to_work_out_exactly_has_no_value() -> None:
+    budget = TEMPLATES["budget.md"] + f"| Rent | {'9' * 70} | |\n| Fee | 1.5 | |\n"
+    answer = _answer(
+        {"compare": {"left": {"sum": AMOUNT}, "at_most": 5}}, _workspace(budget=budget)
+    )
+    assert answer.reason == (
+        "the sum of 'Amount' in budget.md 'Costs' has no value: "
+        "it needs more than 60 digits to work out exactly"
+    )
+
+
+def test_a_long_number_is_shown_whole_in_a_reason() -> None:
+    budget = TEMPLATES["budget.md"] + f"| Rent | {'9' * 50} | |\n"
+    answer = _answer(
+        {"compare": {"left": {"max": AMOUNT}, "at_most": 5}}, _workspace(budget=budget)
+    )
+    assert answer.reason == (
+        f"the largest of 'Amount' in budget.md 'Costs' is {'9' * 50}; the rule needs at most 5"
+    )
+
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        "~~~\nWe open on Canal Road.\n~~~\n",
+        "About ~~ 4 000 people.\n\nWe open on Canal Road.\n\nNot at ~~Mill Lane~~ now.\n",
+    ],
+)
+def test_tildes_that_strike_nothing_hide_no_words(note: str) -> None:
+    launch = LAUNCH.split("## Press note")[0] + "## Press note\n\n" + note
+    rule = {"text": {"file": "launch.md", "section": "Press note", "has": "canal road"}}
+    assert _passes(rule, _workspace(launch=launch))

@@ -21,10 +21,11 @@ did not write. :func:`load_yaml` reads a project file's YAML for it.
 from __future__ import annotations
 
 import datetime as dt
+import math
 import re
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, NamedTuple, TypeVar
 
 import yaml
 
@@ -148,8 +149,20 @@ class AnyOf:
 
 
 Rule = AllOf | AnyOf | Rows | Compare | Text
-# A file, a section of it (or None for the whole file) and a column (or None).
-Reading = tuple[str, str | None, str | None]
+
+
+class Reading(NamedTuple):
+    """One thing a rule reads: a file's text, a section's text, or a section's table.
+
+    ``section`` is ``None`` for the whole file. ``table`` says whether the
+    table under the section is read, rather than its text; ``column`` then
+    names one of the table's columns, or is ``None`` for the table itself.
+    """
+
+    file: str
+    section: str | None
+    column: str | None
+    table: bool
 
 
 def load_yaml(text: str) -> Any:
@@ -158,7 +171,8 @@ def load_yaml(text: str) -> Any:
     YAML's own reading turns ``010`` into 8 and ``1:30`` into 90, and keeps
     only the last of two keys with the same name. Here a number must be
     written plainly, as ``40000``, ``-3`` or ``0.05``, and a key twice in one
-    mapping is refused. A number with a decimal point is read exactly.
+    mapping is refused, as are a key that is a list or a mapping and a day
+    not on the calendar. A number with a decimal point is read exactly.
     """
     try:
         return yaml.load(text, Loader=_StrictLoader)  # noqa: S506 - a SafeLoader, made stricter
@@ -177,13 +191,14 @@ def readings(rule: Rule) -> frozenset[Reading]:
     """Every file, section and column a rule reads.
 
     A project file's reader uses this to refuse a rule that names something
-    no template has, since no arm could ever pass it.
+    no template has, or reads a table where the template has none, since no
+    arm could ever pass it.
     """
     none: frozenset[Reading] = frozenset()
     if isinstance(rule, AllOf | AnyOf):
         return none.union(*(readings(inner) for inner in rule.rules))
     if isinstance(rule, Text):
-        return frozenset({(rule.file, rule.section, None)})
+        return frozenset({Reading(rule.file, rule.section, None, table=False)})
     if isinstance(rule, Rows):
         return _table_readings(rule.table, None, rule.where)
     values = (rule.left, *rule.limit.values)
@@ -199,7 +214,9 @@ def _table_readings(
     for condition in where:
         if condition.limit is not None:
             columns.update(v.column for v in condition.limit.values if isinstance(v, ColumnRef))
-    return frozenset((table.file, table.section, name) for name in {None, *columns})
+    return frozenset(
+        Reading(table.file, table.section, name, table=True) for name in {None, *columns}
+    )
 
 
 # ── Reading a rule ─────────────────────────────────────────────────────
@@ -254,13 +271,50 @@ def _compare(body: dict[Any, Any], at: str) -> Compare:
         right = (_value(body[key], f"{at}.{key}"),)
     if all(value.kind == "number" for value in (left, *right)):
         raise RuleError(f"{at}: sets two plain numbers against each other")
-    plain = left.kind == "count" and (left.times, left.plus) == (1, 0)
-    if plain and right[0].kind == "number" and right[0].number == 0:
-        if op == "at_least":
-            raise RuleError(f"{at}: '{key}: 0' is always true")
-        if op == "below":
-            raise RuleError(f"{at}: '{key}: 0' is never true")
+    numbers = [value.number for value in right if value.number is not None]
+    if _plain_count(left) and len(numbers) == len(right):
+        settled = _settled(op, numbers)
+        if settled is not None:
+            shown = ", ".join(str(number) for number in numbers)
+            shown = f"[{shown}]" if op == "between" else shown
+            raise RuleError(f"{at}: '{key}: {shown}' is {settled}")
+    if left.number is not None and op != "between" and _plain_count(right[0]):
+        settled = _settled(_MIRROR[op], [left.number])
+        if settled is not None:
+            raise RuleError(
+                f"{at}: with 'left: {left.number}', '{key}' a count of rows is {settled}"
+            )
     return Compare(left, Limit(op, right))
+
+
+# A limit read from the other side: "0 is at most the count" is "the count
+# is at least 0".
+_MIRROR = {
+    "equals": "equals",
+    "at_least": "at_most",
+    "at_most": "at_least",
+    "below": "above",
+    "above": "below",
+}
+
+
+def _plain_count(value: Value) -> bool:
+    """Whether a value is a count of rows, neither multiplied nor added to."""
+    return value.kind == "count" and (value.times, value.plus) == (1, 0)
+
+
+def _settled(op: str, numbers: list[Decimal]) -> str | None:
+    """Whether a count of rows, which is 0, 1, 2 and so on, always or never meets a limit."""
+    first = numbers[0]
+    if (op == "at_least" and first <= 0) or (op == "above" and first < 0):
+        return "always true"
+    if (op in ("at_most", "equals") and first < 0) or (op == "below" and first <= 0):
+        return "never true"
+    if op == "equals" and first != first.to_integral_value():
+        return "never true"
+    if op == "between" and math.floor(numbers[1]) < max(math.ceil(first), 0):
+        return "never true"
+    return None
 
 
 def _text(body: dict[Any, Any], at: str) -> Text:
@@ -465,11 +519,17 @@ def _number(value: object) -> Decimal | None:
 
 
 def _not_both(phrases: dict[str, tuple[str, ...]], at: str) -> None:
-    """Refuse a phrase that is asked for and refused at once: no text passes that."""
+    """Refuse a phrase that is asked for and refused at once: no text passes that.
+
+    ``is`` and ``has`` ask for one of their texts, so a refused phrase clashes
+    only when every one of them holds it. ``has_all`` asks for each of its
+    phrases, so one that holds it is enough.
+    """
     for refused in phrases.get("lacks", ()):
-        for key in ("is", "has", "has_all"):
-            if any(holds(wanted, refused) for wanted in phrases.get(key, ())):
-                raise RuleError(f"{at}: {refused!r} is both asked for and refused")
+        one_of = (phrases.get(key, ()) for key in ("is", "has"))
+        clash = any(texts and all(holds(text, refused) for text in texts) for texts in one_of)
+        if clash or any(holds(text, refused) for text in phrases.get("has_all", ())):
+            raise RuleError(f"{at}: {refused!r} is both asked for and refused")
 
 
 # ── Reading YAML strictly ──────────────────────────────────────────────
@@ -487,6 +547,12 @@ class _StrictLoader(yaml.SafeLoader):
         seen: set[Any] = set()
         for key_node, _ in node.value:
             key = self.construct_object(key_node, deep=True)
+            try:
+                hash(key)
+            except TypeError:
+                raise yaml.constructor.ConstructorError(
+                    None, None, "a key must be a single value", key_node.start_mark
+                ) from RuleError(f"a key must be a single value, not {key!r}")
             if key in seen:
                 raise yaml.constructor.ConstructorError(
                     None, None, f"{key!r} appears twice", key_node.start_mark
@@ -513,8 +579,19 @@ def _strict_float(loader: yaml.SafeLoader, node: yaml.Node) -> Decimal:
     return Decimal(text)
 
 
+def _strict_day(loader: yaml.SafeLoader, node: yaml.Node) -> dt.date:
+    try:
+        return yaml.constructor.SafeConstructor.construct_yaml_timestamp(loader, node)  # type: ignore[arg-type]
+    except ValueError:
+        text = str(loader.construct_scalar(node))  # type: ignore[arg-type]
+        raise yaml.constructor.ConstructorError(
+            None, None, f"{text!r} is not a day", node.start_mark
+        ) from RuleError(f"{text!r} is not a day on the calendar")
+
+
 _StrictLoader.add_constructor("tag:yaml.org,2002:int", _strict_int)
 _StrictLoader.add_constructor("tag:yaml.org,2002:float", _strict_float)
+_StrictLoader.add_constructor("tag:yaml.org,2002:timestamp", _strict_day)
 
 
 def _scalar(value: object) -> Decimal | dt.date | None:

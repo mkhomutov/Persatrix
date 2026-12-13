@@ -68,8 +68,8 @@ not fail good work over spelling like that:
 - **Words** are compared whatever their case, punctuation or bold marks.
   Letters and digits are words of their own, so "W3" is "w 3", and
   "Fitout" is one word where "fit out" is two.
-- **Crossed-out text** is not read. Neither ~~struck~~ text nor HTML tags
-  such as `<br>` give words.
+- **Crossed-out text** is not read. Neither ~~struck~~ text, on one line,
+  nor HTML tags such as `<br>` give words.
 - **A number** may carry a currency sign or code, bold marks, and thousands
   grouped by commas or by spaces. A week may be written "week 3", "wk 3" or
   "W3".
@@ -166,7 +166,7 @@ where it fails good work: it was fixed before any run.
 |---|---|
 | File format | Markdown. A heading is up to three spaces, one to six `#`, a space and words, with any closing `#` left off; a line underlined with `===` is not a heading. Text between two fence lines of three or more `` ` `` or `~` is text, whatever it holds |
 | Templates | Headings and column names only, at most one table under a heading, nothing before the first heading. A template that holds a word more, "TBD" included, is refused |
-| Matching a heading or a column | By its words, after leaving off a number of up to two digits in front ("1.", "2.1", "3)") and one note in brackets at the end. Level, case, punctuation and bold marks make no difference |
+| Matching a heading or a column | By its words, after leaving off a number of up to two digits in front ("1.", "2.1", "3)") and one note in brackets at the end. Level, case, punctuation and bold marks make no difference. A number anywhere else is part of the name: "Q1 spend" and "Q2 spend" are two columns |
 | A section | A heading with everything under it, headings an arm added included, up to the next heading that is not deeper or that is one of the template's |
 | Cannot be read | Each case in the list under "What a workspace file looks like". A folder below the workspace that cannot be opened is listed by its own name. A workspace folder that is missing is a fault of what made the snapshot, not of the arm |
 | A file with no template | Read as it is, and unreadable only if it is not UTF-8 text, cannot be opened or is not an ordinary file. Every file counts, hidden ones included; names match exactly, case included |
@@ -174,7 +174,7 @@ where it fails good work: it was fixed before any run.
 | A row | A table line under the header with at least one cell that is not empty. "TBD", "TBC", "TBA", "N/A" and "NA" are empty |
 | A total row | A row whose first cell that is not empty starts with "total", "totals", "subtotal", "sub total" or "grand total". It is left out of every rule, as if not written, so an item whose name starts with "Total" is lost |
 | What is written | Text, cells and the arm's own headings. The template's headings and every table's header line never are |
-| Words | Crossed-out text (`~~ ~~`, `<s>`, `<del>`, `<strike>`) and HTML tags left out and HTML marks such as `&amp;` read; the rest in Unicode's compatibility form (NFKC), lower case, cut into runs of letters and runs of digits with an optional decimal part. A number of one to three digits, not just after another digit, dot or comma, followed by groups of three digits all set off by commas or all by spaces, is one word: "4 000" is "4000", while "2037 100" stays two |
+| Words | Crossed-out text and HTML tags left out: `<s>`, `<del>` and `<strike>`, and `~~ ~~` on one line, with no space just inside the marks and not part of a longer run of `~`, so a `~~~` fence strikes nothing. HTML marks such as `&amp;` are read. The rest is put in Unicode's compatibility form (NFKC), lower case, cut into runs of letters and runs of digits with an optional decimal part. A number of one to three digits, not just after another digit, dot or comma, followed by groups of three digits all set off by commas or all by spaces, is one word: "4 000" is "4000", while "2037 100" stays two |
 | A phrase | Found when its words stand whole, in order and side by side in one cell, or in one section's text. Never across two cells, and never inside a longer word or number |
 | `is` | The cell's words are exactly one text's words |
 | Numbers | Exact decimals. One number to a cell; a sign, typeset minus included; `$`, `£`, `€`, USD, GBP or EUR before or after; bold, italic or code marks around it; thousands grouped one way, by commas or by spaces, in threes; a decimal point. Not read: a percent sign, a decimal comma, and a dot that follows one to three digits and comes before exactly three ("4.000", "12.500"), unless the number starts "0." |
@@ -182,14 +182,14 @@ where it fails good work: it was fixed before any run.
 | A limit | Read as a number if the limit is a number, as a day if it is a day. Against another cell: as numbers if both are numbers, else as days if both are days, else not read. An empty cell is not read |
 | A row that may fit | A row that every word test lets through and whose limit cannot be read. A `rows` count must hold both without such rows and with all of them. A `sum`, `min`, `max` or `count` over a table with one has no value |
 | No value | A `sum`, `min` or `max` with no row that fits, over a table with no rows, or with a cell that is not a number, has no value, and a `compare` with no value fails. `min` and `max` take numbers only, not days. A `count` of no rows is 0 |
-| Arithmetic | Exact, at 60 digits, whatever the caller's settings; a result that would need more is an error, not a rounding |
+| Arithmetic | Exact, at 60 digits, whatever the caller's settings. A value that would need more is never rounded: it has no value, and its rule fails. A number in a reason is written out whole |
 | Empty | A table with no rows fails every `rows` rule and gives no value; a section or file with no word written, placeholders aside, fails every `text` rule |
-| Counts | `rows` with no `count` asks for at least one row. A count of `at_least: 0` or `below: 0` is refused, as always or never true, in `rows` and in `compare` |
+| Counts | `rows` with no `count` asks for at least one row. A count of `at_least: 0` or `below: 0` is refused, as always or never true, in `rows` and in `compare`. In `compare`, so is a count, neither multiplied nor added to, held against a negative number, against a number that is not whole with `equals`, or `between` two numbers with no whole number of 0 or more between them, whichever side the count is on |
 | Limits | `between` includes both ends; `before` and `after` are other names for `below` and `above`; a cell takes one limit |
 | A `compare` | At least one side is worked out from a table; two plain numbers are refused. `times: 0` is refused |
-| Rules that cannot mean anything | Refused: a phrase both asked for and refused in one place, `filled: false` with any test but `lacks`, a cell set against itself |
+| Rules that cannot mean anything | Refused: a phrase `lacks` refuses that every text of `is`, or every phrase of `has`, holds, or that one phrase of `has_all` holds; `filled: false` with any test but `lacks`; a cell set against itself. `has: [site manager, planner]` with `lacks: manager` is read: a "Planner" cell passes it |
 | `all` and `any` | `all` fails with the reason of its first rule that fails; `any` fails with every rule's reason |
-| Strict reading | A key the reader does not know, or written twice, is refused. A phrase is text: unquoted, `yes`, `no`, `true`, `false`, `on`, `off`, a number or nothing is refused. A number may not be in quotes, and must be written plainly: no leading zero, `:`, `_`, exponent or `.inf`. A day may not carry a time of day |
+| Strict reading | A key the reader does not know, or written twice, is refused. A phrase is text: unquoted, `yes`, `no`, `true`, `false`, `on`, `off`, a number or nothing is refused. A number may not be in quotes, and must be written plainly: no leading zero, `:`, `_`, exponent or `.inf`. A day may not carry a time of day, and must be on the calendar. A key may not be a list or a mapping. `readings` says, for each section a rule reads, whether it reads the text or the table |
 | File names | A path below the workspace folder, with forward slashes. A link is never followed and cannot be read |
 
 ## What PR 1's tests show

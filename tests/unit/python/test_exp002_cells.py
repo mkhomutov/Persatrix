@@ -274,3 +274,24 @@ def test_blank_takes_a_placeholder_for_an_empty_cell(cell: str) -> None:
 @pytest.mark.parametrize("cell", ["done", "none", "pending", "TBD in week 3", "0"])
 def test_blank_takes_anything_else_for_writing(cell: str) -> None:
     assert not blank(cell)
+
+
+# ── From the second review: tildes that strike nothing ─────────────────
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("~~~\nCanal Road\n~~~", ("canal", "road")),  # a fence, not a strike
+        ("~~~~Canal Road~~~~", ("canal", "road")),
+        (
+            "about ~~ 40 people\n\nCanal Road\n\nnot ~~Mill Lane~~",
+            ("about", "40", "people", "canal", "road", "not"),
+        ),
+        # A strike stays on one line.
+        ("~~Mill\nLane~~ Canal Road", ("mill", "lane", "canal", "road")),
+        ("a ~~ b ~~ c", ("a", "b", "c")),  # "~~" with a space inside strikes nothing
+    ],
+)
+def test_tildes_that_strike_nothing_hide_no_words(text: str, expected: tuple[str, ...]) -> None:
+    assert words(text) == expected

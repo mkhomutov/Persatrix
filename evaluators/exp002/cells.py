@@ -7,7 +7,8 @@ number is read however its thousands are written.
 
 It never guesses. A cell that could mean two things, such as "4,5" or
 "02/03/2037", is not read at all, and the check that needed it fails.
-Struck-through text (``~~old~~``) is not read either: the arm crossed it out.
+Struck-through text (``~~old~~``, on one line) is not read either: the arm
+crossed it out.
 """
 
 from __future__ import annotations
@@ -18,8 +19,14 @@ import re
 import unicodedata
 from decimal import Decimal
 
-# Text an arm crossed out, in Markdown or HTML.
-_STRUCK = re.compile(r"~~.*?~~|<(s|del|strike)\b[^<>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
+# Text an arm crossed out, in Markdown or HTML. A Markdown strike stays on
+# one line, has no space just inside its "~~" marks, and is never part of a
+# longer run of "~", which is how a fenced block may open: "~~ 40 ~~" and
+# "~~~" strike nothing.
+_STRUCK = re.compile(
+    r"(?<!~)~~(?=[^\s~])[^\n]*?(?<=[^\s~])~~(?!~)|<(s|del|strike)\b[^<>]*>.*?</\1\s*>",
+    re.IGNORECASE | re.DOTALL,
+)
 # Any other HTML tag, such as <br>; it changes no word.
 _TAG = re.compile(r"</?[A-Za-z][^<>]*>")
 # A number with its thousands grouped one way, by commas or by spaces, three

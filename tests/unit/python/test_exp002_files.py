@@ -22,9 +22,11 @@ from evaluators.exp002.files import (
     TemplateError,
     Workspace,
     is_blank,
+    label,
     parse_document,
     read_template,
     read_workspace,
+    same_label,
     workspace_of,
 )
 
@@ -547,3 +549,43 @@ def _section_of(workspace: Workspace, name: str, heading: str) -> Section:
     section = document.section(heading)
     assert section is not None, "the section was found"
     return section
+
+
+# ── From the second review: a number inside a name, and stray text ────
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("Q1 spend", "Q2 spend"),
+        ("Week 3 tasks", "Week 4 tasks"),
+        ("Cost 2036 budget", "Cost 2037 budget"),
+        ("Phase 2 (draft)", "Phase 3 (draft)"),
+    ],
+)
+def test_names_that_differ_by_a_number_inside_them_are_different(one: str, other: str) -> None:
+    assert not same_label(one, other)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("1. Tasks", ("tasks",)),
+        ("  12) Tasks", ("tasks",)),
+        ("Week 3 tasks", ("week", "3", "tasks")),
+        ("2037 plan", ("2037", "plan")),
+    ],
+)
+def test_only_a_number_in_front_of_a_name_is_left_off(name: str, expected: tuple[str, ...]) -> None:
+    assert label(name) == expected
+
+
+def test_a_template_may_have_columns_that_differ_only_by_a_number() -> None:
+    template = "## Costs\n\n| Item | Q1 spend | Q2 spend |\n|---|---|---|\n"
+    costs = read_template("budget.md", template).sections[0].tables[0]
+    assert (costs.column("Q1 spend"), costs.column("Q2 spend")) == (1, 2)
+
+
+def test_a_template_with_wordless_text_before_its_first_heading_says_so() -> None:
+    with pytest.raises(TemplateError, match="has text before its first heading"):
+        read_template("plan.md", "---\n# Plan\n")

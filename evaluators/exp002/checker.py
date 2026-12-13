@@ -49,8 +49,8 @@ _NEEDS = {
 }
 _NAMES = {"sum": "the sum of", "min": "the smallest of", "max": "the largest of"}
 # The arithmetic of every value, whatever the caller's decimal settings:
-# exact for any sum a project could hold, and an error rather than a
-# rounding if one ever were not.
+# exact to 60 digits. A value that would need more is never rounded: it has
+# no value, and its rule fails, as one over an unreadable cell does.
 _EXACT = decimal.Context(
     prec=60,
     rounding=decimal.ROUND_HALF_EVEN,
@@ -220,7 +220,11 @@ def _compare(rule: Compare, workspace: Workspace) -> str | None:
 def _value(value: Value, workspace: Workspace) -> Decimal | str:
     """The number a value stands for, or why it has none."""
     with decimal.localcontext(_EXACT):
-        return _worked_out(value, workspace)
+        try:
+            return _worked_out(value, workspace)
+        except decimal.DecimalException:
+            too_long = f"it needs more than {_EXACT.prec} digits to work out exactly"
+            return f"{_describe(value)} has no value: {too_long}"
 
 
 def _worked_out(value: Value, workspace: Workspace) -> Decimal | str:
@@ -371,5 +375,11 @@ def _needs(op: str, limits: Sequence[Decimal | int]) -> str:
 
 
 def _show(number: Decimal | int) -> str:
-    """A number without an exponent or trailing zeros: 47900, not 4.79E+4."""
-    return format(Decimal(number).normalize(), "f")
+    """A number whole, without an exponent or trailing zeros: 47900, not 4.79E+4.
+
+    Written out digit by digit, so the caller's decimal settings never round it.
+    """
+    text = format(Decimal(number), "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text

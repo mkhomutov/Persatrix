@@ -66,8 +66,8 @@ lists where each rule is stated.
 
 **Read every project file strictly.** The project file's reader reads with
 the checker's `load_yaml` and `parse_rule`, and refuses a rule whose
-`readings` name a file, section or column that no template has, since no
-arm could pass it.
+`readings` name a file, section or column that no template has, or read a
+table under a heading whose template has none, since no arm could pass it.
 
 **Read the templates' words.** A template holds only headings and column
 names, and the checker refuses one that holds more. Headings and column
