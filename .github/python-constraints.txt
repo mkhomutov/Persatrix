@@ -76,7 +76,7 @@ googleapis-common-protos==1.75.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   opentelemetry-exporter-otlp-proto-http
-grimp==3.20
+grimp==3.21
     # via
     #   -c .github/python-constraints-providers.txt
     #   import-linter
@@ -114,7 +114,7 @@ httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscrip
     # via
     #   -c .github/python-constraints-providers.txt
     #   httpx2
-idna==3.21
+idna==3.22
     # via
     #   -c .github/python-constraints-providers.txt
     #   anyio
@@ -173,7 +173,7 @@ mypy-protobuf==3.6.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
-openai==3.66.0
+openai==3.68.0
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
@@ -295,7 +295,7 @@ referencing==0.37.0
     #   -c .github/python-constraints-providers.txt
     #   jsonschema
     #   jsonschema-specifications
-regex==2026.12.6
+regex==2026.12.10
     # via
     #   -c .github/python-constraints-providers.txt
     #   tiktoken
@@ -314,7 +314,7 @@ rpds-py==2026.9.1
     #   -c .github/python-constraints-providers.txt
     #   jsonschema
     #   referencing
-ruff==0.17.6
+ruff==0.17.7
     # via
     #   -c .github/python-constraints-providers.txt
     #   persatrix-agents (agents/pyproject.toml)
