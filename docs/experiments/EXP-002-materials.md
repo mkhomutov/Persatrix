@@ -1,6 +1,6 @@
 # EXP-002 — The materials
 
-> **Status**: 🚧 **In Progress** — PR 1 of the eight below, the checker, merged as [#1183](https://github.com/mkhomutov/Persatrix/pull/1183); PR 2 writes the project file's reader, the messages, the standing instructions and the practice project; PRs 3 to 8 follow
+> **Status**: 🚧 **In Progress** — PR 1 of the eight below, the checker, merged as [#1183](https://github.com/mkhomutov/Persatrix/pull/1183); PR 2, the project file's reader, the messages, the standing instructions and the practice project, is [#1187](https://github.com/mkhomutov/Persatrix/pull/1187); PRs 3 to 8 follow
 > **Last updated**: 2026-12-16
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#1-the-goal), §1, and its [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run)
 > **Code**: [`evaluators/exp002/`](../../evaluators/exp002/) · **Materials**: [`evaluators/experiments/EXP-002/`](../../evaluators/experiments/EXP-002/)
@@ -25,7 +25,7 @@ later PR that says what changed and why, and from then on not at all
 | PR | What it holds | What it fixes when it merges |
 |---|---|---|
 | 1 ([#1183](https://github.com/mkhomutov/Persatrix/pull/1183)) | The checker, `evaluators/exp002/`: how a workspace file is read, what a hidden check's rule may say, the strict reader for a project file's YAML, and the script that applies rules to a workspace. Its tests write small workspaces of their own. Nothing in it reaches an agent | The [frozen choices](EXP-002-checker.md#frozen-choices) of the checker |
-| 2 | The project file's reader, which refuses a file that breaks a rule of part 2 §1; the layout of the operator's messages; `team.yaml` with the standing instructions; the practice project, `practice.yaml`, and its reference workspaces | The project file's shape, the message layout, the standing instructions, the workspace's path, the practice project: the [frozen choices](EXP-002-project.md#frozen-choices) of its page |
+| 2 ([#1187](https://github.com/mkhomutov/Persatrix/pull/1187)) | The project file's reader, which refuses a file that breaks a rule of part 2 §1; the layout of the operator's messages; `team.yaml` with the standing instructions; the practice project, `practice.yaml`, and its reference workspaces | The project file's shape, the message layout, the standing instructions, the workspace's path, the practice project: the [frozen choices](EXP-002-project.md#frozen-choices) of its page |
 | 3 | `team.yaml` gains the agents, their duties and each arm's settings | The agents' names, the duties' wording, the settings as written |
 | 4 to 8 | Scored projects 1 to 5, one a PR: `project-N.yaml` with its 32 hidden checks, and `reference/project-N/`, a workspace for each week and one written to break each check | That project |
 

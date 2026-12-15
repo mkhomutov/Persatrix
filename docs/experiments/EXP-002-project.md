@@ -1,6 +1,6 @@
 # EXP-002 — The project files, the messages and the standing instructions
 
-> **Status**: 🚧 **In Progress** — written by PR 2 of [the materials](EXP-002-materials.md#the-prs)
+> **Status**: 🚧 **In Progress** — written by PR 2 of [the materials](EXP-002-materials.md#the-prs), [#1187](https://github.com/mkhomutov/Persatrix/pull/1187)
 > **Last updated**: 2026-12-16
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md), §1 (the goal) and §2 (the team), and [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run)
 > **Code**: [`project.py`](../../evaluators/exp002/project.py), [`messages.py`](../../evaluators/exp002/messages.py), [`team.py`](../../evaluators/exp002/team.py) · **Materials**: [`evaluators/experiments/EXP-002/`](../../evaluators/experiments/EXP-002/)
