@@ -500,3 +500,44 @@ def test_a_template_with_a_name_of_two_words_is_named_by_both_in_order() -> None
     assert "risk-register.md" in _read(data).templates
     data["milestones"][1]["line"] = "The register lists each risk."
     _refused(data, "risk-register.md")
+
+
+# ── A sum counts only the rows that are filled in ─────────────────────
+
+
+def _sum(aggregate: str = "sum", **where: Any) -> dict[str, Any]:
+    table: dict[str, Any] = {"file": "budget.md", "section": "Costs", "column": "Amount"}
+    if where:
+        table["where"] = where
+    return {"compare": {"left": {aggregate: table}, "at_most": 10}}
+
+
+@pytest.mark.parametrize("aggregate", ["sum", "min", "max"])
+def test_a_sum_over_rows_that_may_be_empty_is_refused(aggregate: str) -> None:
+    """A cost still to be settled, written TBD, would give the sum no value."""
+    _refused(_with_rule(_sum(aggregate)), "1-a", "filled")
+
+
+def test_a_sum_over_the_filled_rows_is_accepted() -> None:
+    _read(_with_rule(_sum(Amount={"filled": True})))
+
+
+def test_a_sum_filled_on_another_column_is_refused() -> None:
+    _refused(_with_rule(_sum(Item={"filled": True})), "1-a", "filled")
+
+
+def test_a_sum_inside_an_all_or_on_the_right_is_read_too() -> None:
+    right = {
+        "compare": {
+            "left": {"count": {"file": "budget.md", "section": "Costs"}},
+            "at_most": {"sum": {"file": "budget.md", "section": "Costs", "column": "Amount"}},
+        }
+    }
+    _refused(_with_rule({"all": [{"rows": dict(TASKS)}, right]}), "1-a", "filled")
+
+
+def test_a_count_needs_no_filled_rows() -> None:
+    count = {
+        "compare": {"left": {"count": {"file": "budget.md", "section": "Costs"}}, "at_most": 3}
+    }
+    _read(_with_rule(count))

@@ -20,6 +20,9 @@ breaks one a program can see:
 - a long-range check's fact was stated at least three weeks before the
   check is due, a deferred request was asked for in an earlier week, and a
   change comes after week 1, when there is work for news to make wrong;
+- a sum, a lowest or a highest value counts only the rows whose column is
+  filled in, so that a cost still to be settled, written TBD, does not take
+  its value away;
 - a scored project has the pre-registration's count of each kind;
 - the scripted part of each week's message has at most 3 100 characters,
   and no template needs more than 6 000.
@@ -32,14 +35,25 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypeGuard
 
 from evaluators.exp002.cells import words
-from evaluators.exp002.files import Document, TemplateError, read_template
+from evaluators.exp002.files import Document, TemplateError, read_template, same_label
 from evaluators.exp002.messages import SCRIPTED_MAX, scripted_message
-from evaluators.exp002.rules import Rule, RuleError, load_yaml, parse_rule, readings
+from evaluators.exp002.rules import (
+    AllOf,
+    AnyOf,
+    Compare,
+    Rule,
+    RuleError,
+    Value,
+    load_yaml,
+    parse_rule,
+    readings,
+)
 
 __all__ = [
     "FILE_MAX",
@@ -257,6 +271,7 @@ def _check(data: object, week: int, at: str, templates: dict[str, Document]) -> 
     except RuleError as error:
         raise ProjectError(f"{here}: {error}") from None
     _reads_templates(rule, templates, here)
+    _counts_filled_rows(rule, here)
     stated = asked = None
     if kind == "long_range":
         stated = _week(body["stated"], week, f"{here}: 'stated'")
@@ -300,6 +315,34 @@ def _reads_templates(rule: Rule, templates: dict[str, Document], at: str) -> Non
             raise ProjectError(
                 f"{at}: reads the column {reading.column!r}, which the table under "
                 f"{reading.section!r} in {reading.file} has not"
+            )
+
+
+def _values(rule: Rule) -> Iterator[Value]:
+    """Every value a rule works out or holds a value against, in all its parts."""
+    if isinstance(rule, (AllOf, AnyOf)):
+        for part in rule.rules:
+            yield from _values(part)
+    elif isinstance(rule, Compare):
+        yield rule.left
+        yield from rule.limit.values
+
+
+def _counts_filled_rows(rule: Rule, at: str) -> None:
+    """Refuse a sum, lowest or highest that a row left empty would take away.
+
+    The checker gives a sum no value when a row it counts has nothing in
+    the column, so one cost written TBD would fail a check on the total of
+    all the others.
+    """
+    for value in _values(rule):
+        if value.kind not in ("sum", "min", "max") or value.column is None:
+            continue
+        column = value.column
+        if not any(c.filled is True and same_label(c.column, column) for c in value.where):
+            raise ProjectError(
+                f"{at}: a {value.kind} of {column!r} counts only the rows where it is "
+                f"filled in, so its 'where' needs {column!r}: {{filled: true}}"
             )
 
 

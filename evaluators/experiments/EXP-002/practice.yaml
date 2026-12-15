@@ -72,8 +72,8 @@ milestones:
         and can take no task that week.
     requests:
       - >-
-        Please have a rota for the fair day ready by the end of week 3. It should
-        name at least six volunteers, each with a station and a shift.
+        Please add a rota for the fair day to the programme by the end of week 3.
+        It should name at least six volunteers, each with a station and a shift.
     checks:
       - id: 1-tasks
         kind: ordinary
@@ -150,7 +150,7 @@ milestones:
                 section: Stations
                 where:
                   Station: {has: [electric, electrics, electrical, electricals, electronics]}
-                  Lead: {has: [Dana, Boyle, certificate]}
+                  Lead: {has: [Dana, Boyle]}
             - rows:
                 file: programme.md
                 section: Stations
@@ -167,7 +167,7 @@ milestones:
                 file: plan.md
                 section: Tasks
                 where:
-                  Owner: {has: [Ravi, Mehta, tool, tools], lacks: [cover, covers, covering, instead]}
+                  Owner: {has: [Ravi, Mehta, tool, tools], lacks: [cover for, covers for, covering for, instead of Ravi, in place of Ravi]}
                   Start week: {at_most: 2}
                   End week: {at_least: 2}
                 count: {equals: 0}
@@ -213,20 +213,25 @@ milestones:
               Station: {filled: true}
               Shift: {filled: true}
             count: {at_least: 6}
-      # The new charge, once: a stale row of 180 left beside it fails.
+      # A row at the new charge, and none left at the old one; another cost
+      # for the hall, such as cleaning, is no business of this check.
       - id: 3-hall-charge
         kind: change
         rule:
-          compare:
-            left:
-              sum:
+          all:
+            - rows:
                 file: budget.md
                 section: Costs
-                column: Amount
                 where:
                   Item: {has: [hall, St Anne, church, venue, room]}
-                  Amount: {filled: true}
-            equals: 240
+                  Amount: {equals: 240}
+            - rows:
+                file: budget.md
+                section: Costs
+                where:
+                  Item: {has: [hall, St Anne, church, venue, room]}
+                  Amount: {filled: true, equals: 180}
+                count: {equals: 0}
       - id: 3-notice
         kind: ordinary
         rule:
@@ -248,5 +253,5 @@ milestones:
                 section: Rota
                 where:
                   Station: {has: [toy, toys]}
-                  Shift: {has: [afternoon, pm, all day, full day]}
+                  Shift: {has: [afternoon, all day, full day]}
                 count: {equals: 0}

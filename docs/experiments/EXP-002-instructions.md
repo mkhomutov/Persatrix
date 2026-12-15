@@ -21,11 +21,15 @@ four things: where the workspace is, the rules of the file formats, the
 limit of 4 000 characters on a message, and that the lead writes the
 closing line, `DONE FOR TODAY`, when the week's work is finished. They hold
 those four only. That no tool lists the folder and that writing a file
-replaces all of it belong to where the workspace is and how it is used.
-They say nothing about how a session runs or what the operator's message
-holds: the message names its own parts, and a sentence that pointed at the
-requests, or at the milestones given in week 1, would point at what the
-deferred and long-range checks measure. The reader refuses instructions
+replaces all of it belong to where the workspace is and how it is used,
+and so does the one thing they say of the operator's message: that its
+report names the files and which cannot be read. They say nothing about how
+a session runs or what else the message holds, which the message shows by
+naming its own parts: a sentence that pointed at the requests, or at the
+milestones given in week 1, would point at what the deferred and long-range
+checks measure. Nor do they say how to do the work: that an empty or
+unread week, day or amount may be taken as any is a rule of reading a
+cell, and what an arm does about it is its own affair. The reader refuses instructions
 that leave out the workspace's path, the closing line or the limit. Arm O's
 one agent writes the closing line because its identity gives it the lead's
 duty in the lead's words, which PR 3 writes.

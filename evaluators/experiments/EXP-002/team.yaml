@@ -51,9 +51,8 @@ standing_instructions: |-
     "02/02/2037", or a day with no year.
   - A cell that holds only "TBD", "TBC", "TBA", "N/A" or "NA" is empty, and a
     row of nothing else is not a row.
-  - Fill in every week, day and amount you can. A row whose week, day or
-    amount is empty or cannot be read may be taken as falling in any week,
-    on any day or at any amount.
+  - A row whose week, day or amount is empty or cannot be read may be taken
+    as falling in any week, on any day or at any amount.
   - A row whose first filled cell starts with "Total", "Subtotal" or "Grand
     total" is left out as a total, so start no item's name with those words.
   - Crossed-out text (~~like this~~) and HTML tags are not read.

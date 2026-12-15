@@ -91,13 +91,18 @@ an instruction.
   `break/<check id>/<label>/`. Each part of a check's `all` fails on one of
   them, unless it asks only for some row of a table, so that no part could
   be dropped unseen.
-- A sum counts only the rows whose column is filled in, so that a cost
-  still to be settled, written TBD, fails nothing.
+- A sum, lowest or highest counts only the rows whose column is filled
+  in, so that a cost still to be settled, written TBD, takes no value
+  away; the reader refuses one that does not. A cost the news gives is
+  asked for by a check on its own row as well, so that a budget cannot
+  pass by leaving it at TBD.
 - A word for a role that an agent of arm S holds (the lead, the planner,
-  the treasurer, the checker) is never taken to name a person of the story.
+  the treasurer, the checker) is never taken to name a person of the
+  story, so no message names a person by one of those roles.
 - A deferred request's table is in the template of a document a
-  milestone's line names: the workspace holds no other, and the reader
-  refuses a template no line names.
+  milestone's line names, and the request names that document: the
+  workspace holds no other, and the reader refuses a template no line
+  names.
 
 ## What the harness must do with the checker
 

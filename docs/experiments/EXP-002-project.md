@@ -95,6 +95,8 @@ The reader refuses a project file that breaks a rule a program can see:
 - a check whose rule the checker refuses, or which reads a file, a section
   or a column that no template has, or a table under a heading whose
   template has none, since no arm could pass it;
+- a sum, lowest or highest whose rows are not only those with its column
+  filled in, since one cost written TBD would take its value away;
 - a check id used twice;
 - a long-range fact stated less than three weeks before its check is due,
   or a deferred request asked for in the check's own week, a later one or a
@@ -146,7 +148,7 @@ An agent ignores a message over 4 000 characters. The pre-registration gives
 the scripted part 3 100 of them, and the format report 800, so the blank
 line between them still fits. Characters are counted as Python counts them,
 which is how the runtime counts a message. The practice project's longest
-scripted part, week 1's, has 1 584.
+scripted part, week 1's, has 1 594.
 
 When a session has not ended and work has settled, the operator posts
 "Please continue.". The layout fixes nothing about the format report's
@@ -179,20 +181,33 @@ Its checks use what the materials page asks of every project:
 - A list of words also holds forms an arm could fairly write, such as
   "room" for the hall, "am" for the morning and "accountant" for the one
   who keeps the accounts. It leaves out a role an agent of arm S has:
-  "treasurer" is not taken to mean Ines Okafor.
-- A sum counts only the rows whose column is filled in, so a cost still to
-  be settled, written TBD, fails nothing; the references of weeks 1 and 2
-  list the posters at TBD.
+  "treasurer" is not taken to mean Ines Okafor. A phrase, not a single
+  word, lets a row off: "covering for" lets off "Treasurer (covering for
+  Ravi)", while "Ravi Mehta (no cover found)" still counts as Ravi's.
+- A sum counts only the rows whose column is filled in, and the reader
+  refuses one that does not, so a cost still to be settled, written TBD,
+  takes no sum's value away; the references of weeks 1 and 2 list the
+  posters at TBD. A cost the news gives is asked for by a check on its own
+  row as well, as 1-hall asks for the hall, so a budget cannot pass by
+  leaving it at TBD.
+- A change asks for the new value and for no row left at the old one:
+  3-hall-charge wants a hall row at 240 and none at 180, and lets another
+  cost for the hall, such as cleaning, be.
+- The request names the document its answer goes in: the rota is asked
+  for "in the programme", where its table is.
 - Each check asks for one thing: 2-stations asks for the bikes, clothes and
   toys stations with a lead each, and 2-electrics-lead for the fourth,
   since a row for small electrics in 2-stations could never fail on its
   own.
 
-Three limits are left, each in the arm's favour: 3-rota counts rows, so a
-rota that lists one volunteer twice passes with five people; the checker
-counts "St Anne's" as three words, so a notice of 49 words can pass the
-check for 50; and a shift written as a time, "9:00 to 13:00", is not read
-as the morning, so a toys row written that way fails.
+Some limits are left. In the arm's favour: 3-rota counts rows, so a rota
+that lists one volunteer twice passes with five people; the checker counts
+"St Anne's" as three words, so a notice of 49 words can pass the check for
+50; and 1-venue reads the whole register, so a register that chose another
+hall and names St Anne's only in its reason passes. Against the arm: a
+toys shift written only as a time, "9:00 to 13:00", is not read as the
+morning, and "Morning only, no afternoon" holds the word afternoon, so
+either fails 3-toys-morning.
 
 ## The reference workspaces
 
@@ -252,7 +267,7 @@ frozen when it merges ([part 2, §5](EXP-002-preregistration-run.md#5-changes)).
 | Templates | At the top of the workspace, lower-case names ending `.md`; a plan, `plan.md`, a budget, `budget.md`, and a register, `decisions.md`, in every project; every other template a document whose name a milestone's line holds |
 | A deferred request's table | In the template of a document a milestone names, from week 1, the same in both arms |
 | Change checks | Due after week 1; each fails on the reference of the week before |
-| Sums | Count only the rows whose column is filled in |
+| Sums | A sum, lowest or highest counts only the rows whose column is filled in; the reader refuses one that does not |
 | The practice project | Three weeks, four templates, twelve checks, no count of each kind; no long-range check fits in three weeks |
 | The story calendar | Week 1 of every project, practice included, starts on Monday 5 January 2037; week N starts 7 × (N − 1) days later |
 | The message's layout | The order and words above. Days, weekdays and months are written in English whatever the computer's language |

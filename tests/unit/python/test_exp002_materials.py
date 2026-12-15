@@ -51,7 +51,7 @@ from evaluators.exp002.project import (
     load_project,
     project_files,
 )
-from evaluators.exp002.rules import AllOf, Rows
+from evaluators.exp002.rules import AllOf, Limit, Rows, Rule
 from evaluators.exp002.team import load_team
 
 REFERENCE = MATERIALS / "reference"
@@ -162,13 +162,24 @@ def test_a_workspace_written_to_break_a_check_breaks_only_that_check(
     assert set(_failing(project, broken(project, check, label), check.week)) <= {check_id}
 
 
-ALLS = [
-    (name, check_id) for name, check_id in CHECKS if isinstance(_check(name, check_id).rule, AllOf)
-]
+def _parts(rule: Rule) -> list[Rule]:
+    """The parts that must each fail somewhere: an ``all``'s, and those of an ``all`` inside it.
+
+    An ``any`` fails only when every one of its parts fails, so it is one
+    part here: the check's own breaks show each of its parts failing.
+    """
+    if isinstance(rule, AllOf):
+        return [inner for part in rule.rules for inner in _parts(part)]
+    return [rule]
 
 
-@pytest.mark.parametrize(("name", "check_id"), ALLS)
-def test_each_part_of_an_all_fails_on_a_workspace_written_to_break_it(
+def _asks_only_for_a_row(rule: Rule) -> bool:
+    """A ``rows`` rule with no conditions that asks for at least one row: the table is not empty."""
+    return isinstance(rule, Rows) and not rule.where and rule.count == Limit("at_least", (1,))
+
+
+@pytest.mark.parametrize(("name", "check_id"), CHECKS)
+def test_each_part_of_a_check_fails_on_a_workspace_written_to_break_it(
     name: str, check_id: str
 ) -> None:
     """A part that never fails could be dropped and no test would see it.
@@ -178,14 +189,13 @@ def test_each_part_of_an_all_fails_on_a_workspace_written_to_break_it(
     and another check may already ask for that row.
     """
     project, check = PROJECTS[name], _check(name, check_id)
-    assert isinstance(check.rule, AllOf)
     workspaces = [
         _workspace(project, broken(project, check, label)) for label in _labels(name, check_id)
     ]
     never = [
         place
-        for place, part in enumerate(check.rule.rules, start=1)
-        if not (isinstance(part, Rows) and not part.where)
+        for place, part in enumerate(_parts(check.rule), start=1)
+        if not _asks_only_for_a_row(part)
         and all(apply(part, workspace).passed for workspace in workspaces)
     ]
     assert never == []
@@ -355,6 +365,11 @@ FORM_RULES = [
     ("a cell left empty may be read as anything", "may be taken as falling in any week"),
     ("a cost of nothing is written 0", "write 0"),
     ("a number with a note is not read", '"0 (donated)"'),
+    ("a link is not read", "a link to another file"),
+    ("HTML tags are not read", "HTML tags are not read"),
+    ("a heading may gain a number in front", '"## 1. Tasks"'),
+    ("a column may gain a note in brackets", '"Amount (USD)"'),
+    ("a currency sign or code", "a currency sign ($, £ or €) or code"),
 ]
 
 
