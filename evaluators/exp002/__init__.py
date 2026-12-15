@@ -25,8 +25,9 @@ this package reads a file and how a rule is written is in
   standing instructions every agent gets.
 
 The project files, ``team.yaml`` and the reference workspaces are in
-``evaluators/experiments/EXP-002/``; ``docs/experiments/EXP-002-project.md``
-says what they hold.
+``evaluators/experiments/EXP-002/``. ``docs/experiments/EXP-002-project.md``
+says what a project file holds, and ``docs/experiments/EXP-002-instructions.md``
+what the standing instructions hold.
 
 Nothing here imports the agents' runtime, calls a model or reads a clock.
 The same files always give the same answers.

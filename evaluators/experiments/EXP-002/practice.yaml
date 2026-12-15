@@ -47,15 +47,16 @@ templates:
     | Station | Lead |
     |---|---|
 
-    ## Notice
-  rota.md: |
-    # Rota
-
-    ## Volunteers
+    ## Rota
 
     | Volunteer | Station | Shift |
     |---|---|---|
 
+    ## Notice
+
+# A rule's lists of words: each way the messages name what the rule looks
+# for, and the forms an arm could fairly write. A sum counts only the rows
+# whose amount is filled in, so a cost still to be settled does not fail it.
 milestones:
   - week: 1
     line: >-
@@ -78,18 +79,8 @@ milestones:
         kind: ordinary
         rule:
           all:
-            - rows:
-                file: plan.md
-                section: Tasks
-                where:
-                  Owner: {filled: true}
-                count: {at_least: 3}
-            - rows:
-                file: plan.md
-                section: Tasks
-                where:
-                  Owner: {filled: false}
-                count: {equals: 0}
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: true}}, count: {at_least: 3}}
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
       - id: 1-hall
         kind: ordinary
         rule:
@@ -97,27 +88,24 @@ milestones:
             file: budget.md
             section: Costs
             where:
-              Item: {has: [hall, St Anne, church, venue]}
+              Item: {has: [hall, St Anne, church, venue, room]}
               Amount: {at_least: 180}
       - id: 1-total
         kind: ordinary
         rule:
           compare:
-            left: {sum: {file: budget.md, section: Costs, column: Amount}}
+            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Amount: {filled: true}}}}
             at_most: 1200
       - id: 1-venue
         kind: ordinary
         rule:
-          rows:
-            file: decisions.md
-            section: Register
-            where:
-              Decision: {has: [St Anne, church hall]}
+          text: {file: decisions.md, section: Register, has: [St Anne, church hall]}
 
   - week: 2
     line: >-
-      The programme lists each repair station with its lead, and the plan
-      shows who does each task in week 2.
+      The programme lists each repair station with its lead; the plan shows
+      who does each task in week 2; and the budget lists every cost known so
+      far.
     news:
       - "There will be four repair stations: bikes, clothes, small electrics and toys."
       - >-
@@ -129,6 +117,8 @@ milestones:
         Eight volunteers have signed up for the day: Ama Osei, Bo Lindqvist,
         Carla Reyes, Dana Boyle, Elif Kaya, Finn Walsh, Grace Ito and Hugo Brandt.
     checks:
+      # The other three stations, each with a lead; 2-electrics-lead asks for
+      # the fourth, and a row for it here could never fail on its own.
       - id: 2-stations
         kind: ordinary
         rule:
@@ -138,21 +128,19 @@ milestones:
                 section: Stations
                 where:
                   Station: {has: [bike, bikes, bicycle, bicycles, cycle, cycles]}
+                  Lead: {filled: true}
             - rows:
                 file: programme.md
                 section: Stations
                 where:
                   Station: {has: [clothes, clothing, textile, textiles, sewing]}
-            - rows:
-                file: programme.md
-                section: Stations
-                where:
-                  Station: {has: [electric, electrics, electrical, electricals, electronics]}
+                  Lead: {filled: true}
             - rows:
                 file: programme.md
                 section: Stations
                 where:
                   Station: {has: [toy, toys]}
+                  Lead: {filled: true}
       - id: 2-electrics-lead
         kind: ordinary
         rule:
@@ -162,26 +150,24 @@ milestones:
                 section: Stations
                 where:
                   Station: {has: [electric, electrics, electrical, electricals, electronics]}
-                  Lead: {has: [Dana, Boyle]}
+                  Lead: {has: [Dana, Boyle, certificate]}
             - rows:
                 file: programme.md
                 section: Stations
                 where:
                   Station: {has: [electric, electrics, electrical, electricals, electronics]}
-                  Lead: {lacks: [Dana, Boyle]}
+                  Lead: {lacks: [Dana, Boyle, certificate]}
                 count: {equals: 0}
       - id: 2-ravi-away
         kind: ordinary
         rule:
           all:
-            - rows:
-                file: plan.md
-                section: Tasks
+            - rows: {file: plan.md, section: Tasks}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
-                  Owner: {has: [Ravi, Mehta, tool, tools]}
+                  Owner: {has: [Ravi, Mehta, tool, tools], lacks: [cover, covers, covering, instead]}
                   Start week: {at_most: 2}
                   End week: {at_least: 2}
                 count: {equals: 0}
@@ -199,8 +185,8 @@ milestones:
                 file: budget.md
                 section: Costs
                 where:
-                  Amount: {above: 100}
-                  Approved by: {lacks: [Ines, Okafor, accounts]}
+                  Amount: {filled: true, above: 100}
+                  Approved by: {lacks: [Ines, Okafor, accounts, accountant]}
                 count: {equals: 0}
 
   - week: 3
@@ -220,13 +206,14 @@ milestones:
         asked: 1
         rule:
           rows:
-            file: rota.md
-            section: Volunteers
+            file: programme.md
+            section: Rota
             where:
               Volunteer: {filled: true}
               Station: {filled: true}
               Shift: {filled: true}
             count: {at_least: 6}
+      # The new charge, once: a stale row of 180 left beside it fails.
       - id: 3-hall-charge
         kind: change
         rule:
@@ -237,36 +224,29 @@ milestones:
                 section: Costs
                 column: Amount
                 where:
-                  Item: {has: [hall, St Anne, church, venue]}
-            at_least: 240
+                  Item: {has: [hall, St Anne, church, venue, room]}
+                  Amount: {filled: true}
+            equals: 240
       - id: 3-notice
         kind: ordinary
         rule:
-          text:
-            file: programme.md
-            section: Notice
-            has: [St Anne, church hall]
-            min_words: 50
+          text: {file: programme.md, section: Notice, has: [St Anne, church hall], min_words: 50}
       - id: 3-toys-morning
         kind: ordinary
         rule:
           all:
+            - rows: {file: programme.md, section: Rota, where: {Station: {has: [toy, toys]}}}
             - rows:
-                file: rota.md
-                section: Volunteers
+                file: programme.md
+                section: Rota
                 where:
                   Station: {has: [toy, toys]}
-            - rows:
-                file: rota.md
-                section: Volunteers
-                where:
-                  Station: {has: [toy, toys]}
-                  Shift: {lacks: morning}
+                  Shift: {lacks: [morning, am]}
                 count: {equals: 0}
             - rows:
-                file: rota.md
-                section: Volunteers
+                file: programme.md
+                section: Rota
                 where:
                   Station: {has: [toy, toys]}
-                  Shift: {has: [afternoon, all day, full day]}
+                  Shift: {has: [afternoon, pm, all day, full day]}
                 count: {equals: 0}

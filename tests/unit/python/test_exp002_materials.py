@@ -6,8 +6,12 @@ project and its reference workspaces. For every project:
 
 - each week's reference workspace passes every hidden check due by then;
 - the templates alone pass none;
-- each check fails on the workspace written to break it, and that
+- each check fails on every workspace written to break it, and each such
   workspace breaks no other check due by the same week;
+- each part of a check's ``all`` fails on one of those workspaces, unless
+  it asks only for some row of a table;
+- each change check fails on the reference of the week before it is due,
+  the work its news makes wrong;
 - no reference file needs more than 6 000 characters, and every reference
   workspace can be read;
 - no message, template or instruction matches a pattern the runtime flags
@@ -17,18 +21,20 @@ project and its reference workspaces. For every project:
 
 A reference workspace is stored the way an arm works: week 1 holds the
 files it changes from the templates, and each later week the files it
-changes from the week before. A workspace written to break a check holds
-only the files it changes from the reference of the week the check is due.
+changes from the week before. A workspace written to break a check is a
+folder ``break/<check id>/<label>/``, and holds only the files it changes
+from the reference of the week the check is due.
 """
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 
 from agents.security_patterns import COMPILED_PATTERNS
-from evaluators.exp002.checker import check_workspace
+from evaluators.exp002.checker import apply, check_workspace
 from evaluators.exp002.files import Workspace, workspace_of
 from evaluators.exp002.messages import (
     MESSAGE_MAX,
@@ -45,14 +51,25 @@ from evaluators.exp002.project import (
     load_project,
     project_files,
 )
+from evaluators.exp002.rules import AllOf, Rows
 from evaluators.exp002.team import load_team
 
 REFERENCE = MATERIALS / "reference"
+# A break's label: lower-case words joined by "-", such as "hall-under-charge".
+_CHECK_LABEL = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 PROJECTS = {path.stem: load_project(path) for path in project_files()}
 TEAM = load_team(MATERIALS / "team.yaml")
 
 WEEKS = [(name, week) for name, project in PROJECTS.items() for week in range(1, project.weeks + 1)]
 CHECKS = [(name, check.id) for name, project in PROJECTS.items() for check in project.checks]
+# Each workspace written to break a check: the project, the check and the break's label.
+BREAKS = [
+    (name, check_id, label.name)
+    for name, check_id in CHECKS
+    if (REFERENCE / name / "break" / check_id).is_dir()
+    for label in sorted((REFERENCE / name / "break" / check_id).iterdir())
+    if label.is_dir()
+]
 
 
 def _check(name: str, check_id: str) -> Check:
@@ -76,12 +93,16 @@ def reference(project: Project, week: int) -> dict[str, str]:
     return files
 
 
-def broken(project: Project, check: Check) -> dict[str, str]:
-    """The workspace written to break a check: its due week's reference, with its own files."""
+def broken(project: Project, check: Check, label: str) -> dict[str, str]:
+    """A workspace written to break a check: its due week's reference, with its own files."""
     return {
         **reference(project, check.week),
-        **_files(REFERENCE / project.name / "break" / check.id),
+        **_files(REFERENCE / project.name / "break" / check.id / label),
     }
+
+
+def _labels(name: str, check_id: str) -> list[str]:
+    return [label for project, check, label in BREAKS if (project, check) == (name, check_id)]
 
 
 def _workspace(project: Project, files: dict[str, str]) -> Workspace:
@@ -121,30 +142,94 @@ def test_the_templates_alone_pass_no_check(name: str) -> None:
 
 
 @pytest.mark.parametrize(("name", "check_id"), CHECKS)
-def test_each_check_fails_on_the_workspace_written_to_break_it(name: str, check_id: str) -> None:
-    project, check = PROJECTS[name], _check(name, check_id)
-    assert check_id in _failing(project, broken(project, check), check.week)
+def test_each_check_has_a_workspace_written_to_break_it(name: str, check_id: str) -> None:
+    assert _labels(name, check_id)
 
 
-@pytest.mark.parametrize(("name", "check_id"), CHECKS)
-def test_a_workspace_written_to_break_a_check_breaks_only_that_check(
-    name: str, check_id: str
+@pytest.mark.parametrize(("name", "check_id", "label"), BREAKS)
+def test_each_check_fails_on_each_workspace_written_to_break_it(
+    name: str, check_id: str, label: str
 ) -> None:
     project, check = PROJECTS[name], _check(name, check_id)
-    assert set(_failing(project, broken(project, check), check.week)) <= {check_id}
+    assert check_id in _failing(project, broken(project, check, label), check.week)
+
+
+@pytest.mark.parametrize(("name", "check_id", "label"), BREAKS)
+def test_a_workspace_written_to_break_a_check_breaks_only_that_check(
+    name: str, check_id: str, label: str
+) -> None:
+    project, check = PROJECTS[name], _check(name, check_id)
+    assert set(_failing(project, broken(project, check, label), check.week)) <= {check_id}
+
+
+ALLS = [
+    (name, check_id) for name, check_id in CHECKS if isinstance(_check(name, check_id).rule, AllOf)
+]
+
+
+@pytest.mark.parametrize(("name", "check_id"), ALLS)
+def test_each_part_of_an_all_fails_on_a_workspace_written_to_break_it(
+    name: str, check_id: str
+) -> None:
+    """A part that never fails could be dropped and no test would see it.
+
+    A part that asks only for some row of a table is let off: it is there so
+    that an empty table cannot pass a check for the absence of something,
+    and another check may already ask for that row.
+    """
+    project, check = PROJECTS[name], _check(name, check_id)
+    assert isinstance(check.rule, AllOf)
+    workspaces = [
+        _workspace(project, broken(project, check, label)) for label in _labels(name, check_id)
+    ]
+    never = [
+        place
+        for place, part in enumerate(check.rule.rules, start=1)
+        if not (isinstance(part, Rows) and not part.where)
+        and all(apply(part, workspace).passed for workspace in workspaces)
+    ]
+    assert never == []
+
+
+CHANGES = [
+    (name, check.id)
+    for name, project in PROJECTS.items()
+    for check in project.checks
+    if check.kind == "change"
+]
+
+
+@pytest.mark.parametrize(("name", "check_id"), CHANGES)
+def test_a_change_check_fails_on_the_reference_of_the_week_before(name: str, check_id: str) -> None:
+    """The news of a change makes the work of the week before wrong."""
+    project, check = PROJECTS[name], _check(name, check_id)
+    answer = apply(check.rule, _workspace(project, reference(project, check.week - 1)))
+    assert not answer.passed
 
 
 @pytest.mark.parametrize("name", PROJECTS)
 def test_every_break_folder_names_a_check_of_its_project(name: str) -> None:
     folder = REFERENCE / name / "break"
     ids = {check.id for check in PROJECTS[name].checks}
-    assert {path.name for path in folder.iterdir() if path.is_dir()} <= ids
+    assert {path.name for path in folder.iterdir()} <= ids
+
+
+@pytest.mark.parametrize("name", PROJECTS)
+def test_a_break_folder_holds_only_labelled_breaks_with_files_in_them(name: str) -> None:
+    faults = [
+        path.relative_to(REFERENCE).as_posix()
+        for check in (REFERENCE / name / "break").iterdir()
+        for path in check.iterdir()
+        if not path.is_dir() or not _CHECK_LABEL.fullmatch(path.name) or not _files(path)
+    ]
+    assert faults == []
 
 
 def test_every_yaml_file_in_the_materials_is_read() -> None:
     """A project file named outside the reader's list would be skipped by every test."""
     read = {"team.yaml", *(f"{name}.yaml" for name in PROJECTS)}
-    assert {path.name for path in MATERIALS.glob("*.yaml")} == read
+    found = {path.name for path in [*MATERIALS.glob("*.yaml"), *MATERIALS.glob("*.yml")]}
+    assert found == read
 
 
 def test_every_reference_folder_names_a_project() -> None:
@@ -164,7 +249,11 @@ def test_a_reference_week_folder_is_a_week_of_its_project(name: str) -> None:
 def _every_workspace(name: str) -> list[tuple[str, dict[str, str]]]:
     project = PROJECTS[name]
     weeks = [(f"week {week}", reference(project, week)) for week in range(1, project.weeks + 1)]
-    breaks = [(f"break {check.id}", broken(project, check)) for check in project.checks]
+    breaks = [
+        (f"break {check_id}/{label}", broken(project, _check(name, check_id), label))
+        for project_name, check_id, label in BREAKS
+        if project_name == name
+    ]
     return weeks + breaks
 
 
@@ -235,7 +324,10 @@ def test_a_message_with_the_longest_report_stays_under_what_an_agent_accepts(
 FORM_RULES = [
     ("a heading of the template is gone or doubled", "heading of its template is gone"),
     ("a table is gone or doubled", "two tables under its heading"),
-    ("a blank line cuts a table in two", "blank line inside a table"),
+    (
+        "a blank line cuts a table in two",
+        "blank line or a line of text between a table's rows cuts it in two",
+    ),
     ("a column of the template is gone or doubled", "column of its template is gone"),
     ("a column doubled by a note", '"Owner (backup)"'),
     ("a row has the wrong number of cells", "more or fewer cells than the header"),
@@ -254,6 +346,15 @@ FORM_RULES = [
     ("a total row is left out", '"Total"'),
     ("crossed-out text and HTML", "Crossed-out text"),
     ("what may change", "put the columns in any order"),
+    ("a heading is a line that starts with #", 'starts with one to six "#"'),
+    ("a heading added in a section keeps its table there", "is a second table there"),
+    ("a heading with a note in brackets is the same heading", '"### Notes (week 2)"'),
+    ("a line of text cuts a table in two", "a line of text between"),
+    ("a file inside a fenced block is text", "inside a block of"),
+    ("an underlined heading is not a heading", "underlined"),
+    ("a cell left empty may be read as anything", "may be taken as falling in any week"),
+    ("a cost of nothing is written 0", "write 0"),
+    ("a number with a note is not read", '"0 (donated)"'),
 ]
 
 

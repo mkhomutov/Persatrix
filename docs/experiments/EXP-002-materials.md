@@ -25,7 +25,7 @@ later PR that says what changed and why, and from then on not at all
 | PR | What it holds | What it fixes when it merges |
 |---|---|---|
 | 1 ([#1183](https://github.com/mkhomutov/Persatrix/pull/1183)) | The checker, `evaluators/exp002/`: how a workspace file is read, what a hidden check's rule may say, the strict reader for a project file's YAML, and the script that applies rules to a workspace. Its tests write small workspaces of their own. Nothing in it reaches an agent | The [frozen choices](EXP-002-checker.md#frozen-choices) of the checker |
-| 2 ([#1187](https://github.com/mkhomutov/Persatrix/pull/1187)) | The project file's reader, which refuses a file that breaks a rule of part 2 §1; the layout of the operator's messages; `team.yaml` with the standing instructions; the practice project, `practice.yaml`, and its reference workspaces | The project file's shape, the message layout, the standing instructions, the workspace's path, the practice project: the [frozen choices](EXP-002-project.md#frozen-choices) of its page |
+| 2 ([#1187](https://github.com/mkhomutov/Persatrix/pull/1187)) | The project file's reader, which refuses a file that breaks a rule of part 2 §1; the layout of the operator's messages; `team.yaml` with the standing instructions; the practice project, `practice.yaml`, and its reference workspaces | The project file's shape, the message layout, the standing instructions, the workspace's path, the practice project: the frozen choices of [its page](EXP-002-project.md#frozen-choices) and of [the standing instructions'](EXP-002-instructions.md#frozen-choices) |
 | 3 | `team.yaml` gains the agents, their duties and each arm's settings | The agents' names, the duties' wording, the settings as written |
 | 4 to 8 | Scored projects 1 to 5, one a PR: `project-N.yaml` with its 32 hidden checks, and `reference/project-N/`, a workspace for each week and one written to break each check | That project |
 
@@ -87,6 +87,17 @@ an instruction.
 - Each check's workspace written to break it breaks only that check, and at
   least one project's set includes one written in a spelling the rule did
   not foresee, so that the checks' wording is tested, not only their logic.
+- A check may have several such workspaces, each a folder
+  `break/<check id>/<label>/`. Each part of a check's `all` fails on one of
+  them, unless it asks only for some row of a table, so that no part could
+  be dropped unseen.
+- A sum counts only the rows whose column is filled in, so that a cost
+  still to be settled, written TBD, fails nothing.
+- A word for a role that an agent of arm S holds (the lead, the planner,
+  the treasurer, the checker) is never taken to name a person of the story.
+- A deferred request's table is in the template of a document a
+  milestone's line names: the workspace holds no other, and the reader
+  refuses a template no line names.
 
 ## What the harness must do with the checker
 
@@ -135,8 +146,9 @@ which part 2 §3 already counts.
 - [EXP-002 checker](EXP-002-checker.md) — how a file is read, what a rule
   may say, and the checker's frozen choices.
 - [EXP-002 project files](EXP-002-project.md) — what a project file holds,
-  the messages, the standing instructions, the practice project and PR 2's
-  frozen choices.
+  the messages, the practice project and its reference workspaces.
+- [EXP-002 standing instructions](EXP-002-instructions.md) — what every
+  agent is told, and where each rule of the file formats is stated.
 - [EXP-002 pre-registration](EXP-002-preregistration.md) — the goal, the
   arms and the files the materials hold;
   [part 2](EXP-002-preregistration-run.md) — the rules the materials follow

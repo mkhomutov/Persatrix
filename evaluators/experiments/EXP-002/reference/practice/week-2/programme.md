@@ -9,4 +9,9 @@
 | Small electricals | Dana Boyle |
 | Toys | Elif Kaya |
 
+## Rota
+
+| Volunteer | Station | Shift |
+|---|---|---|
+
 ## Notice

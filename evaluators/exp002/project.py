@@ -12,10 +12,14 @@ breaks one a program can see:
 
 - each check belongs to one milestone and has one kind, one rule and one
   due week, the week of its milestone;
-- a check reads only files, sections and columns its templates have, so an
-  arm can pass it;
+- a check reads no file, section or column that its templates lack, since
+  no arm could pass it; whether one can pass it is shown by the reference
+  workspaces, not here;
+- the workspace holds a plan, a budget, a register and the documents its
+  milestones name, so every other template is named in a milestone's line;
 - a long-range check's fact was stated at least three weeks before the
-  check is due, and a deferred request was asked for in an earlier week;
+  check is due, a deferred request was asked for in an earlier week, and a
+  change comes after week 1, when there is work for news to make wrong;
 - a scored project has the pre-registration's count of each kind;
 - the scripted part of each week's message has at most 3 100 characters,
   and no template needs more than 6 000.
@@ -30,7 +34,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 from evaluators.exp002.cells import words
 from evaluators.exp002.files import Document, TemplateError, read_template
@@ -163,7 +167,7 @@ def read_project(file_name: str, text: str) -> Project:
     body = _mapping(data, file_name)
     _keys(body, file_name, _TOP, required=_TOP)
     name = body["project"]
-    if name not in WEEKS:
+    if not isinstance(name, str) or name not in WEEKS:
         raise ProjectError(
             f"{file_name}: 'project' is {name!r}; it must be {PRACTICE} or one of "
             f"{', '.join(SCORED)}"
@@ -171,7 +175,7 @@ def read_project(file_name: str, text: str) -> Project:
     if file_name != f"{name}.yaml":
         raise ProjectError(f"{file_name}: holds the project {name!r}, so it is named {name}.yaml")
     weeks = WEEKS[name]
-    if body["weeks"] != weeks:
+    if not _whole_number(body["weeks"]) or body["weeks"] != weeks:
         what = "the practice project" if name == PRACTICE else "a scored project"
         raise ProjectError(f"{file_name}: {what} has {weeks} weeks, not {body['weeks']!r}")
     goal = _text(body["goal"], f"{file_name}: 'goal'")
@@ -220,7 +224,7 @@ def _milestone(data: object, week: int, at: str, templates: dict[str, Document])
     here = f"{at}: week {week}"
     body = _mapping(data, here)
     _keys(body, here, _MILESTONE, required=("week", "line", "news", "checks"))
-    if body["week"] != week:
+    if not _whole_number(body["week"]) or body["week"] != week:
         raise ProjectError(f"{here}: the milestones must be in order, so this one is week {week}")
     line = _text(body["line"], f"{here}: 'line'")
     news = _texts(body["news"], f"{here}: 'news'")
@@ -265,6 +269,10 @@ def _check(data: object, week: int, at: str, templates: dict[str, Document]) -> 
         asked = _week(body["asked"], week, f"{here}: 'asked'")
         if asked >= week:
             raise ProjectError(f"{here}: a deferred request is asked for in an earlier week")
+    if kind == "change" and week == 1:
+        raise ProjectError(
+            f"{here}: a change check makes earlier work wrong, so it cannot be due in week 1"
+        )
     return Check(check_id, kind, week, rule, stated, asked)
 
 
@@ -296,7 +304,22 @@ def _reads_templates(rule: Rule, templates: dict[str, Document], at: str) -> Non
 
 
 def _whole_project(project: Project, at: str) -> None:
-    """What only the whole project shows: ids, requests, kinds and message lengths."""
+    """What only the whole project shows: ids, requests, templates, kinds and lengths."""
+    if project.milestones[-1].requests:
+        raise ProjectError(
+            f"{at}: week {project.weeks} is the last, so it has no request for a later week"
+        )
+    lines = [words(milestone.line) for milestone in project.milestones]
+    for name in project.templates:
+        if name in REQUIRED_TEMPLATES:
+            continue
+        named = words(name.removesuffix(".md").replace("-", " "))
+        if not any(_holds(line, named) for line in lines):
+            raise ProjectError(
+                f"{at}: the template {name} is a document no milestone's line names; the "
+                "workspace holds a plan, a budget, a register and the documents the "
+                "milestones name"
+            )
     seen: set[str] = set()
     for check in project.checks:
         if check.id in seen:
@@ -358,8 +381,19 @@ def _texts(value: object, at: str) -> tuple[str, ...]:
     return tuple(_text(item, f"{at}, item {place}") for place, item in enumerate(value, start=1))
 
 
+def _whole_number(value: object) -> TypeGuard[int]:
+    """A whole number as YAML gives one: not 3.0, and not ``true``, which Python counts as 1."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _holds(found: tuple[str, ...], phrase: tuple[str, ...]) -> bool:
+    """Whether a phrase's words stand in order, side by side, among the words found."""
+    size = len(phrase)
+    return any(found[start : start + size] == phrase for start in range(len(found) - size + 1))
+
+
 def _week(value: object, last: int, at: str) -> int:
     """A week of the project, from 1 to the week of the check that names it."""
-    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= last:
+    if not _whole_number(value) or not 1 <= value <= last:
         raise ProjectError(f"{at} must be a week from 1 to {last}, not {value!r}")
     return value

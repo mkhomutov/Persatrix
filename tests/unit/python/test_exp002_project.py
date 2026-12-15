@@ -11,7 +11,6 @@ scored project, or a week whose scripted message is too long.
 
 from __future__ import annotations
 
-import copy
 from typing import Any
 
 import pytest
@@ -444,8 +443,60 @@ def test_kinds_are_not_counted_in_the_practice_project() -> None:
     assert _read(data).checks[8].kind == "change"
 
 
-def test_the_reader_does_not_change_the_data_it_is_given() -> None:
-    data = scored()
-    before = copy.deepcopy(data)
-    _read(data)
-    assert data == before
+def test_a_change_check_in_week_1_is_refused() -> None:
+    """News that makes earlier work wrong cannot come before any work."""
+    data = practice()
+    data["milestones"][0]["checks"][0] = _check("1-a", "change")
+    _refused(data, "1-a", "change", "week 1")
+
+
+def test_a_request_in_the_last_week_is_refused() -> None:
+    """The message would offer "Requests for later weeks" when none follow."""
+    data = practice()
+    data["milestones"][2]["requests"] = ["Please send a thank-you note."]
+    _refused(data, "week 3", "request")
+
+
+# ── Types the YAML could give ──────────────────────────────────────────
+
+
+def test_a_number_of_weeks_written_as_a_decimal_is_refused() -> None:
+    _refused({**practice(), "weeks": 3.0}, "3 weeks")
+
+
+def test_a_week_written_as_true_is_refused() -> None:
+    data = practice()
+    data["milestones"][0]["week"] = True
+    _refused(data, "week 1")
+
+
+def test_a_project_name_that_is_not_text_is_refused() -> None:
+    _refused({**practice(), "project": ["practice"]}, "'project'", name="practice.yaml")
+
+
+# ── Templates and the documents the milestones name ───────────────────
+
+ROTA = "# Rota\n\n## Volunteers\n\n| Volunteer | Shift |\n|---|---|\n"
+
+
+def test_a_template_no_milestone_names_is_refused() -> None:
+    """Part 1, §1: a plan, a budget, a register and the documents the milestones name."""
+    data = practice()
+    data["templates"]["rota.md"] = ROTA
+    _refused(data, "rota.md", "milestone")
+
+
+def test_a_template_a_milestone_names_is_accepted() -> None:
+    data = practice()
+    data["templates"]["rota.md"] = ROTA
+    data["milestones"][1]["line"] = "The rota names a volunteer for each shift."
+    assert "rota.md" in _read(data).templates
+
+
+def test_a_template_with_a_name_of_two_words_is_named_by_both_in_order() -> None:
+    data = practice()
+    data["templates"]["risk-register.md"] = ROTA.replace("Rota", "Risks")
+    data["milestones"][1]["line"] = "The risk register lists each risk."
+    assert "risk-register.md" in _read(data).templates
+    data["milestones"][1]["line"] = "The register lists each risk."
+    _refused(data, "risk-register.md")
