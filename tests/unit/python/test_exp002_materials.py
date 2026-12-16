@@ -338,7 +338,10 @@ def test_a_message_with_the_longest_report_stays_under_what_an_agent_accepts(
 # who is meant, and O not. So a scored project does not use these words at
 # all, whatever they mean there. The practice project, never scored, calls
 # whoever runs a repair station its lead; it names each of them by name.
-_ROLE_WORD = re.compile(rf"\b(?:{'|'.join(duty.role for duty in TEAM.duties)})s?\b", re.IGNORECASE)
+# An underscore is no part of a word here, so that "_treasurer_" is found.
+_ROLE_WORD = re.compile(
+    rf"(?<![^\W_])(?:{'|'.join(duty.role for duty in TEAM.duties)})s?(?![^\W_])", re.IGNORECASE
+)
 _ROLE_WORDS_LEFT = {"practice": {"lead"}}
 
 
@@ -355,7 +358,9 @@ def test_no_story_uses_a_word_for_a_role_of_arm_s(name: str) -> None:
     assert found == _ROLE_WORDS_LEFT.get(name, set())
 
 
-@pytest.mark.parametrize("text", ["Ask the treasurer.", "| Lead |", "Two planners came."])
+@pytest.mark.parametrize(
+    "text", ["Ask the treasurer.", "Ask the _treasurer_.", "| Lead |", "Two planners came."]
+)
 def test_the_role_word_check_finds_a_role_word(text: str) -> None:
     assert _ROLE_WORD.search(text)
 

@@ -87,17 +87,6 @@ def _sections(agent: Agent, *only: str) -> list[str]:
     )
 
 
-def _entry(agent: Agent) -> dict[str, Any]:
-    """The agent's whole entry in ``agents.yaml``, but for where its memory is kept."""
-    return {
-        "id": agent.id,
-        "name": agent.name,
-        "role": agent.role,
-        "persona": TEAM.persona(agent),
-        **copy.deepcopy(TEAM.settings["agent"]),
-    }
-
-
 # ── Who works in each arm ──────────────────────────────────────────────
 
 
@@ -184,6 +173,15 @@ def test_the_rest_of_who_an_agent_is_differs_only_in_its_name_and_role(agent: Ag
 
     assert rest(agent) == rest(O_AGENT)
     assert len(rest(agent)) == len(_sections(agent)) - 1
+
+
+def test_each_agents_entry_is_a_copy_of_its_own() -> None:
+    """The harness adds each agent's own memory store to its entry."""
+    entries = [TEAM.entry(agent) for agent in AGENTS]
+    for entry in entries:
+        entry["memory"]["db_path"] = entry["id"]
+    assert [entry["memory"]["db_path"] for entry in entries] == [agent.id for agent in AGENTS]
+    assert "db_path" not in TEAM.settings["agent"]["memory"]
 
 
 @pytest.mark.parametrize("key", ["tools", "settings", "standing_instructions", "duties"])
@@ -556,8 +554,8 @@ def _shipped(name: str) -> dict[str, Any]:
     return loaded
 
 
-def test_the_products_schemas_accept_every_setting(tmp_path: Path) -> None:
-    """The check ``make validate`` makes, on both arms' agents and channels."""
+def test_the_products_schemas_accept_the_agents_channels_models_and_limits(tmp_path: Path) -> None:
+    """The check ``make validate`` makes. The other settings have no schema."""
     optimization = _shipped("optimization.yaml")
     prices = {"input_per_1m_tokens": 2.0, "output_per_1m_tokens": 10.0}
     optimization["models"]["aliases"] = {
@@ -568,7 +566,7 @@ def test_the_products_schemas_accept_every_setting(tmp_path: Path) -> None:
     written = {
         "agents.yaml": {
             "schema_version": _shipped("agents.yaml")["schema_version"],
-            "agents": [_entry(agent) for agent in AGENTS],
+            "agents": [TEAM.entry(agent) for agent in AGENTS],
         },
         "channels.yaml": {
             "channels": [
@@ -625,8 +623,9 @@ def test_the_permissions_left_out_are_the_three_the_pre_registration_rules_out()
     """A new permission in the product fails here, so that someone decides on it.
 
     The pre-registration gives both arms the commitment tools if the build has
-    them: when theirs arrive, add them to ``settings.agent`` and ``settings.py``.
-    For any other, add it to the set below.
+    them: if theirs arrive before the last practice run, add them to
+    ``settings.agent`` and ``settings.py``. After it the arms run without them
+    and the settings stay as they are: add them to the set below, as for any other.
     """
     gate = PermissionGate(TEAM.settings["agent"]["permissions"])
     assert {name for name in GRANTABLE_PERMISSIONS if not gate.check(name)} == {

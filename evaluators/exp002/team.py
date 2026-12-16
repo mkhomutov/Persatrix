@@ -17,6 +17,7 @@ or different from what :mod:`evaluators.exp002.settings` holds.
 
 from __future__ import annotations
 
+import copy
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -107,6 +108,20 @@ class Team:
             "title": agent.role,
             "background": "\n\n".join([*words, self.standing_instructions]),
             "behavior": {},
+        }
+
+    def entry(self, agent: Agent) -> dict[str, Any]:
+        """The agent's entry in ``agents.yaml``, but for where its memory is kept.
+
+        Each entry is a copy of its own, so that what the harness adds to one
+        agent's, such as its memory store, does not reach another's.
+        """
+        return {
+            "id": agent.id,
+            "name": agent.name,
+            "role": agent.role,
+            "persona": self.persona(agent),
+            **copy.deepcopy(self.settings["agent"]),
         }
 
 

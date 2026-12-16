@@ -67,15 +67,22 @@ The words follow four rules:
   authority between its members. The lead sets out the work; nothing makes
   another agent follow.
 
-An agent's prompt then holds, in this order: its name; its title and role,
-which are the names of its duties; its background, which is its duties'
-words and then the [standing instructions](EXP-002-instructions.md); and how
-it behaves, which is the product's default for every agent. The words go in
-the background because that is the product's field for who an agent is, and
-because the `instructions` field that other agents have is refused for a
-persona agent. Of all this, a bid is given only the name and the role. Every agent's
-prompt also lists the channel's members by name and role, so S's agents know
-who the lead is.
+Of an agent's prompt, `team.yaml` sets these parts, in this order: its name;
+its title and role, which are the names of its duties; its background, which
+is its duties' words and then the
+[standing instructions](EXP-002-instructions.md); and how it behaves, which
+is the product's default for every agent. The words go in the background
+because that is the product's field for who an agent is, and because the
+`instructions` field that other agents have is refused for a persona agent.
+Of all this, a bid is given only the name and the role. Every agent's prompt
+also lists the channel's members by name and role, so S's agents know who
+the lead is.
+
+The product adds the rest by the same rules in both arms: that the agent is
+not the user, its present state, the date, what it remembers, and fixed text
+on safety, on when and how to reply, on its notes, on speaking as a
+colleague among peers, and on voting to end a discussion. So O is told how
+to vote too, though it has no discussion to end.
 
 No agent has a goal, a quirk, a field of knowledge or a timezone of its own.
 Such a line would be one more difference between the arms.
@@ -124,12 +131,14 @@ redirect an agent.
 A practice run shows the same on the prompts and tools a running agent
 sends.
 
-Other tests show that the product's own schemas accept every setting, that
-the file permissions allow the workspace and nothing beside it, and that each
-limit left as shipped is still what ships. If a change to the product moves
-such a limit before the scored run, a test fails. A change the experiment
-does not want is then seen before it is run; once the scored run has ended,
-those tests can go.
+Other tests show that the product's own schemas accept the agents, the
+channels, the models, the memory budget and the spending limits; the other
+settings have no schema, and the harness carries them out. They show too
+that the file permissions allow the workspace and nothing beside it, and
+that each limit left as shipped is still what ships. If a change to the
+product moves such a limit before the scored run, a test fails. A change the
+experiment does not want is then seen before it is run; once the scored run
+has ended, those tests can go.
 
 By hand, once, the orchestrator's own loader read both channels and accepted
 them, and a store made from them offered the floor in the order above. Both
@@ -137,9 +146,12 @@ checks used code from `internal/channels/`, with no model call.
 
 ## What the harness must do with `team.yaml`
 
-- Build each agent's entry in `agents.yaml` from its id, name and role, from
-  `Team.persona`, and from `settings.agent`. It adds only where the agent's
-  memory is kept.
+- Take each agent's entry in `agents.yaml` from `Team.entry`, which gives
+  each agent a copy of its own. It adds only where the agent's memory is
+  kept.
+- Turn the rate limiter off with `SECURITY_RATE_LIMIT_ENABLED=false` in the
+  orchestrator's environment, as EXP-001's harness did. No config file has a
+  setting for it, so `rate_limiter: "off"` written into one turns nothing off.
 - Give each session's channel a name that says nothing of the project, and
   nothing else: no description and no topic.
 - Keep the two fleet limits a channel falls back on, the token limit and the
