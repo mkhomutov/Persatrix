@@ -10,8 +10,9 @@ workspace is, the rules of the file formats, to keep each message under
 The reader is strict, as the project reader is. It refuses instructions that
 leave out the workspace's path, the closing line or the limit on a message,
 which the pre-registration says they hold; an arm whose agents or duties are
-not the pre-registration's; and any setting that is missing, unknown or
-different from what :mod:`evaluators.exp002.settings` holds.
+not the pre-registration's, or whose ids would have its agents speak in
+another order than their duties'; and any setting that is missing, unknown
+or different from what :mod:`evaluators.exp002.settings` holds.
 """
 
 from __future__ import annotations
@@ -23,10 +24,10 @@ from pathlib import Path
 from typing import Any
 
 from evaluators.exp002.messages import WORKSPACE
-from evaluators.exp002.rules import RuleError, load_yaml
+from evaluators.exp002.rules import load_yaml
 from evaluators.exp002.settings import (
+    OPERATOR,
     SETTINGS,
-    SettingError,
     channel_of_o,
     channel_of_s,
     require,
@@ -111,7 +112,11 @@ class Team:
 
 def load_team(path: Path) -> Team:
     """Read ``team.yaml`` from disk. Raises :class:`TeamError`."""
-    return read_team(path.read_text(encoding="utf-8"))
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise TeamError(f"team.yaml: is not UTF-8 text: {error}") from None
+    return read_team(text)
 
 
 def read_team(text: str) -> Team:
@@ -130,7 +135,9 @@ def read_team(text: str) -> Team:
             if ids.count(name) > 1:
                 raise TeamError(f"arms: the id {name!r} is given twice")
         require(data["settings"], SETTINGS, "settings")
-    except (RuleError, SettingError, TeamError) as error:
+    except (ValueError, RecursionError) as error:
+        # Each reader's own refusal is a ValueError. So is a number too long
+        # for Python; text nested too deep for it is a RecursionError.
         raise TeamError(f"team.yaml: {error}") from None
     return Team(
         WORKSPACE,
@@ -192,6 +199,9 @@ def _arm(key: str, data: object, duties: Mapping[str, Duty]) -> Arm:
         for place, (one, theirs) in enumerate(zip(stated, expected, strict=True), start=1)
     )
     ids = [agent.id for agent in agents]
+    if ids != sorted(ids):
+        # The product offers the floor to a new channel's members by id.
+        raise TeamError(f"{where}: the ids must be in the order of the alphabet, not {ids}")
     channel = channel_of_s(ids) if key == "S" else channel_of_o(*ids)
     require(arm["channel"], channel, f"{where}.channel")
     return Arm(agents, arm["channel"])
@@ -204,6 +214,8 @@ def _agent(
     name = agent["id"]
     if not isinstance(name, str) or not _AGENT_ID.fullmatch(name):
         raise TeamError(f"{where}: 'id' must be lower-case words joined by '-', not {name!r}")
+    if name == OPERATOR:
+        raise TeamError(f"{where}: 'id' must not be the operator's, {OPERATOR!r}")
     if agent["name"] != name.replace("-", " ").title():
         raise TeamError(f"{where}: 'name' must be the id's words, not {agent['name']!r}")
     if agent["duties"] != list(expected):

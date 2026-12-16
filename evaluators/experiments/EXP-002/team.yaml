@@ -103,8 +103,9 @@ duties:
 # config/channels.yaml writes one, but for its name: each session has a new
 # one.
 #
-# The product offers the floor to a channel's members in the order of their
-# ids, so arm S's ids run, by alphabet, in the order of the duties.
+# After the operator's message, the product offers the floor to a channel's
+# members in the order of their ids, so arm S's ids run, by alphabet, in the
+# order of the duties.
 arms:
   # One agent, alone in a channel with the operator. It answers without a
   # bid, and there is no discussion to govern.

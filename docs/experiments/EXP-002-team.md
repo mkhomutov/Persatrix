@@ -30,10 +30,13 @@ make generate-persona-nickname COUNT=5 SEED=2027
 They were then given out by alphabet, in the order the pre-registration
 names the duties, with the last for arm O. The order matters. All members of
 a new channel join at one moment, and the product then offers them the floor
-in the order of their ids, so **a nickname decides who speaks first**. Had
-the names been given out as the generator printed them, the treasurer would
-have opened every round, the checker would have looked at the work before the
-planner did any, and the lead would have spoken last.
+in the order of their ids, so **a nickname decides who speaks first** after
+each message of the operator's. Had the names been given out as the generator
+printed them, the treasurer would have come first, the checker would have
+looked at the work before the planner did any, and the lead would have come
+last. The reader refuses ids in another order. A round that an agent's own
+message starts goes the same way without that agent, and a message that
+mentions agents offers the floor to those agents only.
 
 ## What each agent is told
 
@@ -52,10 +55,11 @@ The words follow four rules:
 
 - **They are true in both arms.** They say nothing of a team, a discussion
   or a chair, which O does not have.
-- **Each file has one keeper.** Two agents that write one file at the same
-  moment lose the earlier write. The pre-registration names that tilt and
-  leaves it uncorrected; a keeper for each file only keeps the duties from
-  inviting it.
+- **Each file has one keeper.** When two agents write one file at the same
+  moment, the earlier write is lost. The pre-registration names that as a
+  tilt toward O, and corrects nothing. A keeper for each file makes it less
+  likely, which helps S, and the result has to say so. Nothing stops an agent
+  from writing a file another keeps.
 - **They do not say how to do the work well.** They name no milestone,
   request or earlier week, since such a sentence would point at what the
   hidden checks measure.
@@ -67,8 +71,9 @@ An agent's prompt then holds, in this order: its name; its title and role,
 which are the names of its duties; its background, which is its duties'
 words and then the [standing instructions](EXP-002-instructions.md); and how
 it behaves, which is the product's default for every agent. The words go in
-the background because the product gives a persona agent no other place for
-them. Of all this, a bid is given only the name and the role. Every agent's
+the background because that is the product's field for who an agent is, and
+because the `instructions` field that other agents have is refused for a
+persona agent. Of all this, a bid is given only the name and the role. Every agent's
 prompt also lists the channel's members by name and role, so S's agents know
 who the lead is.
 
@@ -84,6 +89,7 @@ config gives it, where it has one.
 |---|---|
 | One model for every call; `quality` at effort `low` with prompt caching; `fast` and `summarizer` with thinking off, no caching and the default effort | `settings.models` |
 | `file_read`, `file_write` and the built-in note tools; files in the workspace only; no shell tool, HTTP tool or verbatim channel recall | `settings.agent`: `tools` and `permissions`. A permission not listed is denied |
+| The commitment tools of [RFC 0021](../rfcs/0021-persona-temporal-awareness.md), in both arms, if the build offers them | Not written. This PR's build does not offer them, and [the list below](#what-the-harness-must-do-with-teamyaml) says what happens once one does |
 | A message window of 32 000 tokens | `settings.agent.conversation_window` |
 | Memory as shipped, the audience gate and cross-channel recall included; 1 500 tokens of it in a prompt | `settings.agent.memory`, `settings.memory_budget` |
 | S's channel: the lead its chair, bids, four votes within 8 messages, 8 rounds, depth 5, 2 000 000 tokens, 120 seconds on the floor, an empty agenda | `arms.S.channel` |
@@ -106,11 +112,13 @@ another kind is refused too, such as `1` where `true` is meant.
 ## What the tests show
 
 For [condition 10](EXP-002-preregistration-run.md#1-before-the-scored-run),
-tests render each agent's prompt with the product's own prompt code. They
-show that O's duties are S's four, word for word and in the same order; that
-every agent gets the same standing instructions; that the rest of the prompt
-differs only in the name; and that every agent's tools, permissions and
-settings are the same. The reader refuses an agent given anything of its own.
+tests compare what each agent is told with the words in the file, and render
+it with the product's own prompt code. They show that O's duties are S's
+four, word for word and in the same order; that the same standing
+instructions follow in every agent's background; and that the rest of who an
+agent is differs only in its name, title and role. The tools, the permissions
+and the other settings stand once, for every agent of both arms, and the
+reader refuses an arm or an agent given any of its own.
 No role or background matches a pattern the runtime flags as an attempt to
 redirect an agent.
 A practice run shows the same on the prompts and tools a running agent
@@ -137,6 +145,11 @@ checks used code from `internal/channels/`, with no model call.
 - Keep the two fleet limits a channel falls back on, the token limit and the
   replies each agent may post, at the shipped 0, which is no limit. O's
   channel states neither.
+- Give both arms the commitment tools if the build the runs use offers them.
+  They come with permissions of their own, which the reader refuses today. So
+  once they are on `main`, and before the last practice run, a PR adds them
+  to `settings.agent`. That carries out what the pre-registration says, and
+  changes none of it.
 - Leave what `settings.as_shipped` lists alone. It is there to be checked,
   not written into a config.
 - Read the session's numbers from `settings.session`, not keep its own.
@@ -150,8 +163,8 @@ only through a strategy review.
 
 | Choice | What is fixed, and why |
 |---|---|
-| The names | The five above, from seed 2027, given out by alphabet so that S speaks in the order lead, planner, treasurer, checker |
-| The duties' words | The text above. The lead keeps the register, the planner the plan and the other documents, the treasurer the budget; the checker keeps no file |
+| The names | The five above, from seed 2027, given out by alphabet so that the operator's message is offered to the lead, then the planner, the treasurer and the checker |
+| The duties' words | The text above. The lead keeps the register, the planner the plan and the other documents, the treasurer the budget; the checker keeps no file. One keeper for each file makes a lost write in S less likely |
 | Title and role | Both are the duties' names. The product requires a title |
 | Where the words stand | In the agent's background: its duties, a blank line between two, then the standing instructions |
 | Behaviour, goals and the rest | The product's default behaviour; no goals, quirks, knowledge or timezone |
@@ -161,6 +174,7 @@ only through a strategy review.
 | File permissions | Everything under the workspace, to read and to write, with no exception |
 | Notes | The four lines the shipped personas have, as EXP-001's arm D used: on, 500 at most, and two counts. Only the 500 changes anything an agent sees in this build |
 | Autonomy | `reactive`, with no timer, as in EXP-001: an agent acts only on a message |
+| Settings with no effect here | Not written: the retries, the time limit, the actions a tick and the idle ticks that EXP-001 gave each agent. Nothing reads them for an agent that acts only on a message |
 | The operator | The member `operator`, an observer, as in EXP-001 |
 | The channel's classification | `internal`, the shipped default, in both arms |
 | The convener | The checker. The product asks an autonomous channel for one other than the chair. It acts only on Convene or an agenda, and neither is used |

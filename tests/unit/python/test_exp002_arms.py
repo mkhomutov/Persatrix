@@ -41,7 +41,7 @@ from agents.validate import validate_config_dir
 from evaluators.exp001.panel import load_panel
 from evaluators.exp002.messages import WORKSPACE
 from evaluators.exp002.project import MATERIALS
-from evaluators.exp002.team import Agent, Team, TeamError, read_team
+from evaluators.exp002.team import Agent, Team, TeamError, load_team, read_team
 from scripts.persona_nickname_generator import ADJECTIVES, NOUNS
 
 REPO = Path(__file__).resolve().parents[3]
@@ -126,67 +126,73 @@ def test_no_agent_shares_its_id_with_a_shipped_agent_or_an_adviser_of_exp001() -
     assert taken.isdisjoint(agent.id for agent in AGENTS)
 
 
-def test_arm_ss_agents_are_offered_the_floor_in_the_order_of_their_duties() -> None:
+def _renamed(old: str, new: str) -> str:
+    """The team file with one agent's id and name changed wherever they stand."""
+    old_name, new_name = (word.replace("-", " ").title() for word in (old, new))
+    return TEXT.replace(old, new).replace(old_name, new_name)
+
+
+def test_arm_s_agents_whose_ids_are_not_in_the_order_of_their_duties_are_refused() -> None:
     """The members of a new channel all join at one moment, and the product then
     offers them the floor by id: so a nickname decides who speaks first."""
-    ids = [agent.id for agent in S_AGENTS]
-    assert ids == sorted(ids)
+    assert read_team(_renamed(S_AGENTS[0].id, "amber-seal"))
+    with pytest.raises(TeamError, match="order"):
+        read_team(_renamed(S_AGENTS[0].id, "zz-seal"))
+
+
+@pytest.mark.parametrize("agent", [O_AGENT, S_AGENTS[1]], ids=lambda agent: agent.id)
+def test_an_agent_with_the_operators_id_is_refused(agent: Agent) -> None:
+    with pytest.raises(TeamError, match="the operator's"):
+        read_team(_renamed(agent.id, "operator"))
 
 
 # ── Condition 10: the same duties, the same instructions, the same tools ─
 
 
-def _duty_words(agent: Agent) -> str:
-    """What an agent's background says before the standing instructions."""
-    background: str = TEAM.persona(agent)["background"]
-    ending = "\n\n" + TEAM.standing_instructions
-    assert background.endswith(ending)
-    return background.removesuffix(ending)
+# The duties' words and the instructions, taken from the file itself and not
+# from the code under test.
+WORDS = {agent.id: DATA["duties"][agent.role.lower()]["words"] for agent in S_AGENTS}
+WORDS[O_AGENT.id] = "\n\n".join(WORDS[agent.id] for agent in S_AGENTS)
+INSTRUCTIONS = DATA["standing_instructions"]
 
 
-def test_arm_os_duties_are_arm_ss_four_word_for_word() -> None:
-    assert _duty_words(O_AGENT) == "\n\n".join(_duty_words(agent) for agent in S_AGENTS)
-
-
-def test_the_four_duties_say_different_things() -> None:
-    assert len({_duty_words(agent) for agent in S_AGENTS}) == 4
+def test_the_file_has_four_duties_that_differ() -> None:
+    assert len({WORDS[agent.id] for agent in S_AGENTS}) == 4
 
 
 @pytest.mark.parametrize("agent", AGENTS, ids=lambda agent: agent.id)
-def test_every_agents_prompt_holds_its_duties_then_the_standing_instructions(agent: Agent) -> None:
-    (background,) = _sections(agent, "background")
-    assert background.strip() == (
-        f"Background:\n{_duty_words(agent)}\n\n{TEAM.standing_instructions}".strip()
-    )
-
-
-@pytest.mark.parametrize("agent", AGENTS, ids=lambda agent: agent.id)
-def test_an_agent_is_its_duties_and_the_instructions_and_nothing_more(agent: Agent) -> None:
+def test_an_agent_is_its_duties_word_for_word_then_the_instructions(agent: Agent) -> None:
+    """Arm O's agent has arm S's four duties in the same words and the same order."""
     assert TEAM.persona(agent) == {
         "title": agent.role,
-        "background": f"{_duty_words(agent)}\n\n{TEAM.standing_instructions}",
+        "background": f"{WORDS[agent.id]}\n\n{INSTRUCTIONS}",
         "behavior": {},
     }
 
 
+@pytest.mark.parametrize("agent", AGENTS, ids=lambda agent: agent.id)
+def test_the_runtime_puts_those_words_in_the_agents_prompt(agent: Agent) -> None:
+    (background,) = _sections(agent, "background")
+    assert background.strip() == f"Background:\n{WORDS[agent.id]}\n\n{INSTRUCTIONS}".strip()
+
+
 @pytest.mark.parametrize("agent", S_AGENTS, ids=lambda agent: agent.id)
-def test_the_rest_of_every_agents_prompt_differs_only_in_its_name(agent: Agent) -> None:
+def test_the_rest_of_who_an_agent_is_differs_only_in_its_name_and_role(agent: Agent) -> None:
     def rest(one: Agent) -> list[str]:
-        own = _sections(one, "identity", "background")
-        return [
-            section.replace(one.name, "NAME") for section in _sections(one) if section not in own
-        ]
-
-    assert rest(agent) == rest(O_AGENT) != []
-
-
-@pytest.mark.parametrize("agent", S_AGENTS, ids=lambda agent: agent.id)
-def test_every_agents_entry_differs_only_in_who_it_is(agent: Agent) -> None:
-    def rest(one: Agent) -> dict[str, Any]:
-        who = ("id", "name", "role", "persona")
-        return {key: value for key, value in _entry(one).items() if key not in who}
+        sections = [s for s in _sections(one) if s not in _sections(one, "background")]
+        return [s.replace(one.name, "NAME").replace(one.role, "ROLE") for s in sections]
 
     assert rest(agent) == rest(O_AGENT)
+    assert len(rest(agent)) == len(_sections(agent)) - 1
+
+
+@pytest.mark.parametrize("key", ["tools", "settings", "standing_instructions", "duties"])
+@pytest.mark.parametrize("arm", ["O", "S"])
+def test_an_arm_cannot_be_given_tools_settings_or_instructions_of_its_own(
+    arm: str, key: str
+) -> None:
+    with pytest.raises(TeamError, match=f"arms.{arm}: does not know '{key}'"):
+        _read(_with(("arms", arm, key), ["shell_exec"]))
 
 
 @pytest.mark.parametrize(
@@ -194,9 +200,8 @@ def test_every_agents_entry_differs_only_in_who_it_is(agent: Agent) -> None:
 )
 @pytest.mark.parametrize("arm", ["O", "S"])
 def test_an_agent_cannot_be_given_anything_of_its_own(arm: str, key: str) -> None:
-    data = _with(("arms", arm, "agents", 0, key), ["shell_exec"])
-    with pytest.raises(TeamError, match=key):
-        _read(data)
+    with pytest.raises(TeamError, match=f"does not know '{key}'"):
+        _read(_with(("arms", arm, "agents", 0, key), ["shell_exec"]))
 
 
 def test_the_page_quotes_each_duty_word_for_word() -> None:
@@ -427,6 +432,19 @@ def test_a_file_that_is_not_a_mapping_is_refused(text: str) -> None:
         read_team(text)
 
 
+@pytest.mark.parametrize("value", ["[" * 3000 + "]" * 3000, "9" * 5000], ids=["nested", "long"])
+def test_a_file_python_cannot_take_in_is_refused(value: str) -> None:
+    with pytest.raises(TeamError, match="team.yaml: "):
+        read_team(f"workspace: {value}\n")
+
+
+def test_a_file_that_is_not_utf_8_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "team.yaml"
+    path.write_bytes(b"workspace: caf\xe9\n")
+    with pytest.raises(TeamError, match="team.yaml: "):
+        load_team(path)
+
+
 @pytest.mark.parametrize("arm", ["O", "S"])
 def test_a_missing_arm_is_refused(arm: str) -> None:
     with pytest.raises(TeamError, match=f"arms: needs '{arm}'"):
@@ -463,9 +481,9 @@ def test_a_name_that_is_not_the_ids_words_is_refused() -> None:
 
 def test_two_agents_with_one_id_are_refused_even_in_different_arms() -> None:
     data = copy.deepcopy(DATA)
-    taken = data["arms"]["O"]["agents"][0]
-    data["arms"]["S"]["agents"][2].update(id=taken["id"], name=taken["name"])
-    data["arms"]["S"]["channel"]["members"][3]["id"] = taken["id"]
+    taken = S_AGENTS[2]
+    data["arms"]["O"]["agents"][0].update(id=taken.id, name=taken.name)
+    data["arms"]["O"]["channel"]["members"][1]["id"] = taken.id
     with pytest.raises(TeamError, match="twice"):
         _read(data)
 
