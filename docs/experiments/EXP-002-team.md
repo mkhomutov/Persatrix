@@ -1,6 +1,6 @@
 # EXP-002 — The team and the arms' settings
 
-> **Status**: 🚧 **In Progress** — written by PR 3 of [the materials](EXP-002-materials.md#the-prs)
+> **Status**: 🚧 **In Progress** — written by PR 3 of [the materials](EXP-002-materials.md#the-prs), [#1188](https://github.com/mkhomutov/Persatrix/pull/1188)
 > **Last updated**: 2026-12-16
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#2-the-arms), §2
 > **Code**: [`team.py`](../../evaluators/exp002/team.py), [`settings.py`](../../evaluators/exp002/settings.py) · **Materials**: [`team.yaml`](../../evaluators/experiments/EXP-002/team.yaml)
