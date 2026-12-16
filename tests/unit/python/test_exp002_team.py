@@ -1,10 +1,10 @@
 """EXP-002 team file — the standing instructions every agent gets.
 
 Materials PR 2 writes ``team.yaml`` with the workspace and the standing
-instructions; PR 3 adds the agents, their duties and each arm's settings.
-The reader refuses instructions that leave out what the pre-registration
-says they hold: where the workspace is, the closing line, and the limit on
-a message.
+instructions. The reader refuses instructions that leave out what the
+pre-registration says they hold: where the workspace is, the closing line,
+and the limit on a message. ``test_exp002_arms.py`` tests what PR 3 adds:
+the agents, their duties and each arm's settings.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import pytest
 import yaml
 
 from evaluators.exp002.messages import WORKSPACE
+from evaluators.exp002.project import MATERIALS
 from evaluators.exp002.team import CLOSING_LINE, Team, TeamError, read_team
 
 INSTRUCTIONS = (
@@ -25,7 +26,9 @@ INSTRUCTIONS = (
 
 
 def _team(**changed: Any) -> dict[str, Any]:
-    return {"workspace": WORKSPACE, "standing_instructions": INSTRUCTIONS, **changed}
+    """The team file's own agents and settings, with short instructions."""
+    data = yaml.safe_load((MATERIALS / "team.yaml").read_text(encoding="utf-8"))
+    return {**data, "standing_instructions": INSTRUCTIONS, **changed}
 
 
 def _read(data: dict[str, Any]) -> Team:

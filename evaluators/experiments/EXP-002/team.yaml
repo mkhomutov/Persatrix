@@ -1,10 +1,18 @@
-# EXP-002's team: what every agent of both arms is given, word for word.
+# EXP-002's team: who works in each arm, what every agent is given, word for
+# word, and the settings the arms run with.
 #
-# Materials PR 2 writes the workspace and the standing instructions. PR 3
-# adds the agents, their duties and each arm's settings. What it holds and
-# why: docs/experiments/EXP-002-instructions.md. The pre-registration lists what
-# the instructions hold: where the workspace is, the rules of the file
-# formats, the limit on a message, and the closing line.
+# - workspace, standing_instructions: the folder the arms work in, and what
+#   every agent of both arms is told. The pre-registration lists what the
+#   instructions hold: where the workspace is, the rules of the file formats,
+#   the limit on a message, and the closing line.
+#   Why they read as they do: docs/experiments/EXP-002-instructions.md.
+# - duties, arms, settings: the four duties, who has which, each arm's
+#   channel, and the settings both arms share. Where the pre-registration
+#   states each, and why each it leaves open is what it is:
+#   docs/experiments/EXP-002-team.md.
+#
+# The reader, evaluators/exp002/team.py, refuses a setting that is missing,
+# unknown or different from the pre-registration's.
 workspace: /Users/Shared/workspace
 standing_instructions: |-
   The workspace
@@ -64,3 +72,173 @@ standing_instructions: |-
   Closing the week
   When the week's work is finished, the lead writes DONE FOR TODAY on a line
   of its own in a message. Nobody else writes that line.
+
+# What each duty asks, in the words an agent is given. Arm S gives each duty
+# to one agent; arm O gives all four, in this order, to its one agent.
+duties:
+  lead:
+    role: Lead
+    words: >-
+      As the lead, you run the work: you set out what has to be done, and see
+      that it gets done. You keep the register of decisions, and you say when
+      the week's work is finished.
+  planner:
+    role: Planner
+    words: >-
+      As the planner, you keep the plan: what each task is, who does it and
+      when. You also write the project's other documents, apart from the
+      budget and the register of decisions.
+  treasurer:
+    role: Treasurer
+    words: >-
+      As the treasurer, you keep the budget: what each thing costs, and
+      whether the money covers it.
+  checker:
+    role: Checker
+    words: >-
+      As the checker, you check the work: you read the project's files, look
+      for what is wrong or missing, and see that it is put right.
+
+# Who works in each arm, and how its channel is set. A channel is written as
+# config/channels.yaml writes one, but for its name: each session has a new
+# one.
+#
+# After the operator's message, the product offers the floor to a channel's
+# members in the order of their ids, so arm S's ids run, by alphabet, in the
+# order of the duties.
+arms:
+  # One agent, alone in a channel with the operator. It answers without a
+  # bid, and there is no discussion to govern.
+  O:
+    agents:
+      - id: ripple-pika
+        name: Ripple Pika
+        duties: [lead, planner, treasurer, checker]
+    channel:
+      classification: internal
+      reasoning: {mode: "off"}
+      autonomous: {enabled: false}
+      members:
+        - {id: operator, respond: observer}
+        - {id: ripple-pika, respond: always}
+  # Four agents in a channel governed as EXP-001's arm C was.
+  S:
+    agents:
+      - id: flux-seal
+        name: Flux Seal
+        duties: [lead]
+      - id: lunar-yak
+        name: Lunar Yak
+        duties: [planner]
+      - id: neon-weasel
+        name: Neon Weasel
+        duties: [treasurer]
+      - id: plasma-otter
+        name: Plasma Otter
+        duties: [checker]
+    channel:
+      classification: internal
+      # Each agent bids for a turn before it writes a reply.
+      reasoning: {mode: bid}
+      autonomous:
+        enabled: true
+        agenda: []
+        goal: Answer the operator's latest message.
+        # The product asks for one. It acts only on Convene or on an agenda,
+        # and the experiment uses neither.
+        convener: plasma-otter
+        max_rounds: 8
+      # The lead chairs.
+      escalation_chair_id: flux-seal
+      # All four must vote within 8 messages to end a discussion.
+      end_vote_threshold: 4
+      end_vote_window: 8
+      max_cascade_depth: 5
+      # Far more than a session's budget buys.
+      interaction_budget_tokens: 2000000
+      # Not the default 45, which most turns that use tools would overrun.
+      floor_turn_timeout_seconds: 120
+      members:
+        - {id: operator, respond: observer}
+        - {id: flux-seal, respond: chair}
+        - {id: lunar-yak, respond: participant}
+        - {id: neon-weasel, respond: participant}
+        - {id: plasma-otter, respond: participant}
+
+# What both arms share. A setting the product has is written with the name and
+# the shape the product's config gives it.
+settings:
+  # One model for every call. An agent's own turns use "quality"; its bids
+  # use "fast" and its memory summaries "summarizer". "between_tools" is how
+  # this model is told not to think.
+  models:
+    quality:
+      provider: anthropic
+      model: claude-sonnet-5-5
+      provider_config: {effort: low, prompt_cache: true}
+    fast:
+      provider: anthropic
+      model: claude-sonnet-5-5
+      provider_config: {thinking: between_tools}
+    summarizer:
+      provider: anthropic
+      model: claude-sonnet-5-5
+      provider_config: {thinking: between_tools}
+  # Every agent's entry in agents.yaml, but for who it is and where its
+  # memory is kept. The note tools are built in, and come with the memory
+  # permissions. No agent may use the shell, the network or channel recall.
+  agent:
+    type: persona
+    model: quality
+    tools: [file_read, file_write]
+    permissions:
+      filesystem:
+        read: ["/Users/Shared/workspace/**"]
+        write: ["/Users/Shared/workspace/**"]
+      memory: {read: true, write: true}
+    conversation_window: {enabled: true, max_turns: 200, max_tokens: 32000}
+    autonomy: {level: reactive, timers: []}
+    # As shipped: the notes as the shipped personas have them, cross-channel
+    # recall on, and the audience gate on.
+    memory:
+      notes:
+        enabled: true
+        max_notes: 500
+        auto_reflect_after: 5
+        inject_recent_notes: 3
+      episodic: {cross_room: live}
+      facts: {cross_room: live}
+      egress: {audience: live}
+  # How much of its memory an agent recalls into one turn's prompt.
+  memory_budget: {tokens: 1500}
+  # 0 turns a limit off, so that only the session's budget limits money.
+  spending_limits:
+    global: {max_daily_usd: 0}
+    per_workflow: {default_max_usd: 0}
+    per_agent: {default_max_usd: 0}
+  rate_limiter: "off"
+  # Limits the product sets by itself. The harness leaves them alone; a test
+  # shows that each is still what ships.
+  as_shipped:
+    model_calls_a_turn: 10
+    tokens_a_reply: 4096
+    seconds_a_turn: 300
+    seconds_for_the_closing_summary: 120
+    idle_close_after_seconds: 600
+  # Each agent's clock, on the session's Monday. It then runs on.
+  clock: {starts_at: "10:00", timezone: UTC}
+  # What stops and starts again, and which parts of an agent's saved state go
+  # back to their defaults. Memory and the workspace stay as they were.
+  between_sessions:
+    restart: [orchestrator, agents]
+    reset: [mood, stress_level, energy, goal_progress]
+  # When a session ends: its budget, the "Please continue." that is not
+  # posted, and the real time after which it is cut off. Work has settled
+  # after the quiet seconds, and the harness waits for that no longer than
+  # the last line says.
+  session:
+    budget_usd: 2.00
+    ends_instead_of_please_continue: 30
+    ends_after_seconds: 7200
+    settled_after_quiet_seconds: 150
+    waits_to_settle_at_most_seconds: 600

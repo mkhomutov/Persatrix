@@ -284,7 +284,7 @@ Part 2, §1 lists ten conditions that tests or a practice run must show
 before any scored session. PR 2's tests show condition 2 for the practice
 project, and part of condition 5: every scripted part fits under the limit
 with the longest format report. The rest of condition 5, and the other
-conditions, need the agents, which PR 3 adds, and the harness.
+conditions, need [the agents](EXP-002-team.md), which PR 3 adds, and the harness.
 
 ## Related documentation
 

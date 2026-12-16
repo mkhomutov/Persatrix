@@ -21,13 +21,16 @@ this package reads a file and how a rule is written is in
   that breaks a rule the materials follow.
 - :mod:`evaluators.exp002.messages` lays out the operator's first message
   of each session.
-- :mod:`evaluators.exp002.team` reads ``team.yaml``: the workspace and the
-  standing instructions every agent gets.
+- :mod:`evaluators.exp002.team` reads ``team.yaml``: who works in each arm,
+  their duties, and the standing instructions every agent gets.
+- :mod:`evaluators.exp002.settings` holds the settings the pre-registration
+  fixes for the two arms, and refuses a file that states others.
 
 The project files, ``team.yaml`` and the reference workspaces are in
 ``evaluators/experiments/EXP-002/``. ``docs/experiments/EXP-002-project.md``
 says what a project file holds, and ``docs/experiments/EXP-002-instructions.md``
-what the standing instructions hold.
+what the standing instructions hold; ``docs/experiments/EXP-002-team.md`` says
+who works in each arm and where each setting comes from.
 
 Nothing here imports the agents' runtime, calls a model or reads a clock.
 The same files always give the same answers.
