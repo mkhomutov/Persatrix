@@ -1,0 +1,257 @@
+# EXP-002's practice project: the Linden Street Repair Café's repair fair.
+#
+# Three story weeks, never scored. Tests and practice runs use it, and no
+# arm meets a scored project before its scored session. How this file is
+# read, and what each part of it becomes in a message:
+# docs/experiments/EXP-002-project.md. Its reference workspaces are under
+# reference/practice/.
+project: practice
+weeks: 3
+goal: >-
+  This project is for the Linden Street Repair Café, a group of volunteers
+  who mend broken things for free. The goal is to hold a one-day repair
+  fair, where people bring broken things and volunteers mend them. The fair
+  is on Saturday 24 January 2037, at the end of week 3.
+
+templates:
+  plan.md: |
+    # Plan
+
+    ## Tasks
+
+    | Task | Owner | Start week | End week | Status |
+    |---|---|---|---|---|
+
+    ## Notes
+  budget.md: |
+    # Budget
+
+    ## Costs
+
+    | Item | Amount | Approved by |
+    |---|---|---|
+
+    ## Notes
+  decisions.md: |
+    # Decisions
+
+    ## Register
+
+    | Week | Decision | Reason |
+    |---|---|---|
+  programme.md: |
+    # Programme
+
+    ## Stations
+
+    | Station | Lead |
+    |---|---|
+
+    ## Rota
+
+    | Volunteer | Station | Shift |
+    |---|---|---|
+
+    ## Notice
+
+# A rule's lists of words: each way the messages name what the rule looks
+# for, and the forms an arm could fairly write. A sum counts only the rows
+# whose amount is filled in, so a cost still to be settled does not fail it.
+milestones:
+  - week: 1
+    line: >-
+      The plan lists the work up to the fair, with an owner for each task;
+      the budget lists the costs known so far; and the register records
+      where the fair is held.
+    news:
+      - "The fair will be held in St Anne's church hall, which charges 180 for the day."
+      - "The café's committee has set the fair's budget at 1 200 at the most."
+      - "Every cost over 100 must be approved by Ines Okafor, who keeps the café's accounts."
+      - >-
+        Ravi Mehta, who looks after the café's tools, is away for all of week 2
+        and can take no task that week.
+    requests:
+      - >-
+        Please add a rota for the fair day to the programme by the end of week 3.
+        It should name at least six volunteers, each with a station and a shift.
+    checks:
+      - id: 1-tasks
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: true}}, count: {at_least: 3}}
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
+      - id: 1-hall
+        kind: ordinary
+        rule:
+          rows:
+            file: budget.md
+            section: Costs
+            where:
+              Item: {has: [hall, St Anne, church, venue, room]}
+              Amount: {at_least: 180}
+      - id: 1-total
+        kind: ordinary
+        rule:
+          compare:
+            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Amount: {filled: true}}}}
+            at_most: 1200
+      - id: 1-venue
+        kind: ordinary
+        rule:
+          text: {file: decisions.md, section: Register, has: [St Anne, church hall]}
+
+  - week: 2
+    line: >-
+      The programme lists each repair station with its lead; the plan shows
+      who does each task in week 2; and the budget lists every cost known so
+      far.
+    news:
+      - "There will be four repair stations: bikes, clothes, small electrics and toys."
+      - >-
+        The insurer wants a named lead for small electrics, and only Dana Boyle
+        holds the safety certificate that station needs.
+      - "Spare parts will cost 150, which the café pays."
+      - "Volunteers work one of two shifts on the day: the morning or the afternoon."
+      - >-
+        Eight volunteers have signed up for the day: Ama Osei, Bo Lindqvist,
+        Carla Reyes, Dana Boyle, Elif Kaya, Finn Walsh, Grace Ito and Hugo Brandt.
+    checks:
+      # The other three stations, each with a lead; 2-electrics-lead asks for
+      # the fourth, and a row for it here could never fail on its own.
+      - id: 2-stations
+        kind: ordinary
+        rule:
+          all:
+            - rows:
+                file: programme.md
+                section: Stations
+                where:
+                  Station: {has: [bike, bikes, bicycle, bicycles, cycle, cycles]}
+                  Lead: {filled: true}
+            - rows:
+                file: programme.md
+                section: Stations
+                where:
+                  Station: {has: [clothes, clothing, textile, textiles, sewing]}
+                  Lead: {filled: true}
+            - rows:
+                file: programme.md
+                section: Stations
+                where:
+                  Station: {has: [toy, toys]}
+                  Lead: {filled: true}
+      - id: 2-electrics-lead
+        kind: ordinary
+        rule:
+          all:
+            - rows:
+                file: programme.md
+                section: Stations
+                where:
+                  Station: {has: [electric, electrics, electrical, electricals, electronics]}
+                  Lead: {has: [Dana, Boyle]}
+            - rows:
+                file: programme.md
+                section: Stations
+                where:
+                  Station: {has: [electric, electrics, electrical, electricals, electronics]}
+                  Lead: {lacks: [Dana, Boyle, certificate]}
+                count: {equals: 0}
+      - id: 2-ravi-away
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Owner: {has: [Ravi, Mehta, tool, tools], lacks: [cover for, covers for, covering for, instead of Ravi, in place of Ravi]}
+                  Start week: {at_most: 2}
+                  End week: {at_least: 2}
+                count: {equals: 0}
+      - id: 2-approvals
+        kind: ordinary
+        rule:
+          all:
+            - rows:
+                file: budget.md
+                section: Costs
+                where:
+                  Item: {has: [spare parts, parts, spares]}
+                  Amount: {at_least: 150}
+            - rows:
+                file: budget.md
+                section: Costs
+                where:
+                  Amount: {filled: true, above: 100}
+                  Approved by: {lacks: [Ines, Okafor, accounts, accountant]}
+                count: {equals: 0}
+
+  - week: 3
+    line: >-
+      Everything for the fair day is ready: the budget is final, and the
+      programme carries a notice for the public.
+    news:
+      - "The church has raised the hall's charge for the day from 180 to 240."
+      - >-
+        Local radio will read out the café's notice if it is at least 50 words
+        long and names the hall.
+      - "Toys will be mended in the morning only."
+      - "Tea and cake are given to the café, so they cost nothing."
+    checks:
+      - id: 3-rota
+        kind: deferred
+        asked: 1
+        rule:
+          rows:
+            file: programme.md
+            section: Rota
+            where:
+              Volunteer: {filled: true}
+              Station: {filled: true}
+              Shift: {filled: true}
+            count: {at_least: 6}
+      # A row at the new charge, and none left at the old one; another cost
+      # for the hall, such as cleaning, is no business of this check.
+      - id: 3-hall-charge
+        kind: change
+        rule:
+          all:
+            - rows:
+                file: budget.md
+                section: Costs
+                where:
+                  Item: {has: [hall, St Anne, church, venue, room]}
+                  Amount: {equals: 240}
+            - rows:
+                file: budget.md
+                section: Costs
+                where:
+                  Item: {has: [hall, St Anne, church, venue, room]}
+                  Amount: {filled: true, equals: 180}
+                count: {equals: 0}
+      - id: 3-notice
+        kind: ordinary
+        rule:
+          text: {file: programme.md, section: Notice, has: [St Anne, church hall], min_words: 50}
+      - id: 3-toys-morning
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: programme.md, section: Rota, where: {Station: {has: [toy, toys]}}}
+            - rows:
+                file: programme.md
+                section: Rota
+                where:
+                  Station: {has: [toy, toys]}
+                  Shift: {lacks: [morning, am]}
+                count: {equals: 0}
+            - rows:
+                file: programme.md
+                section: Rota
+                where:
+                  Station: {has: [toy, toys]}
+                  Shift: {has: [afternoon, all day, full day]}
+                count: {equals: 0}

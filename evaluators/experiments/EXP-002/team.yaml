@@ -1,0 +1,66 @@
+# EXP-002's team: what every agent of both arms is given, word for word.
+#
+# Materials PR 2 writes the workspace and the standing instructions. PR 3
+# adds the agents, their duties and each arm's settings. What it holds and
+# why: docs/experiments/EXP-002-instructions.md. The pre-registration lists what
+# the instructions hold: where the workspace is, the rules of the file
+# formats, the limit on a message, and the closing line.
+workspace: /Users/Shared/workspace
+standing_instructions: |-
+  The workspace
+  - The project's files are in the folder /Users/Shared/workspace. Read and
+    write them with full paths, such as /Users/Shared/workspace/plan.md.
+  - No tool lists the folder. The report at the start of each session names
+    the files in it, and which of them cannot be read.
+  - Each file starts as a template: its headings and its tables' column
+    names, and nothing else. Writing a file replaces all of it, so write the
+    whole file each time.
+
+  How a file is written
+  Every file is plain Markdown. A heading is a line that starts with one to
+  six "#" and a space. A file cannot be read, and nothing in it counts,
+  when:
+  - a heading of its template is gone, or appears twice, for example once
+    more as a heading you added: "### Notes (week 2)" is "Notes" again;
+  - a table of its template is gone, or there are two tables under its
+    heading. A heading you add under one of the template's, with more "#",
+    belongs to that heading, so a table under it is a second table there. A
+    blank line or a line of text between a table's rows cuts it in two;
+  - a column of its template is gone, or appears twice, as "Owner" and
+    "Owner (backup)" would;
+  - a row has more or fewer cells than the header. Write an empty cell as
+    "| |", and a bar inside a cell as "\|";
+  - the header is written again as a row;
+  - it is not UTF-8 text, or it is a link to another file.
+  You may add sections, headings and columns, and put the columns in any
+  order. A heading may change its level, gain a number in front ("## 1.
+  Tasks"), and a heading or a column may gain a note in brackets after it
+  ("Amount (USD)"). Write the file itself, not the file inside a block of
+  ``` or ~~~ marks: what stands in such a block is text, and its headings
+  are not headings. A line underlined with "---" or "===" is not a heading
+  either.
+
+  How a cell is read
+  - Write one number to a cell: digits, a currency sign ($, £ or €) or code
+    (USD, GBP or EUR) if you wish, thousands grouped by commas or by spaces
+    ("4,000" or "4 000"), and a decimal point if needed. Not read: "about
+    4000", "5-6", "4k", "10%", "4.000", "4,5", or a number with a note in
+    brackets, "0 (donated)". For something that costs nothing, write 0.
+  - Write a week as "3", "week 3", "wk 3" or "W3".
+  - Write a day with its year: "2037-02-02" or "2 February 2037". Not read:
+    "02/02/2037", or a day with no year.
+  - A cell that holds only "TBD", "TBC", "TBA", "N/A" or "NA" is empty, and a
+    row of nothing else is not a row.
+  - A row whose week, day or amount is empty or cannot be read may be taken
+    as falling in any week, on any day or at any amount.
+  - A row whose first filled cell starts with "Total", "Subtotal" or "Grand
+    total" is left out as a total, so start no item's name with those words.
+  - Crossed-out text (~~like this~~) and HTML tags are not read.
+
+  Messages
+  Keep each message you post under 4 000 characters. A longer one is
+  ignored.
+
+  Closing the week
+  When the week's work is finished, the lead writes DONE FOR TODAY on a line
+  of its own in a message. Nobody else writes that line.

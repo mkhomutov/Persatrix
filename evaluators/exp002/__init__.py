@@ -17,6 +17,17 @@ this package reads a file and how a rule is written is in
   reads a project file's YAML strictly, and a rule from what that gives.
 - :mod:`evaluators.exp002.checker` applies rules to a workspace and answers
   pass or fail for each.
+- :mod:`evaluators.exp002.project` reads a project file, and refuses one
+  that breaks a rule the materials follow.
+- :mod:`evaluators.exp002.messages` lays out the operator's first message
+  of each session.
+- :mod:`evaluators.exp002.team` reads ``team.yaml``: the workspace and the
+  standing instructions every agent gets.
+
+The project files, ``team.yaml`` and the reference workspaces are in
+``evaluators/experiments/EXP-002/``. ``docs/experiments/EXP-002-project.md``
+says what a project file holds, and ``docs/experiments/EXP-002-instructions.md``
+what the standing instructions hold.
 
 Nothing here imports the agents' runtime, calls a model or reads a clock.
 The same files always give the same answers.
