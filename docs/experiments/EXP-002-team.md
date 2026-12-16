@@ -149,7 +149,8 @@ checks used code from `internal/channels/`, with no model call.
   They come with permissions of their own, which the reader refuses today. So
   once they are on `main`, and before the last practice run, a PR adds them
   to `settings.agent`. That carries out what the pre-registration says, and
-  changes none of it.
+  changes none of it. A test fails when the product gains a permission, so
+  that their arrival is not missed.
 - Leave what `settings.as_shipped` lists alone. It is there to be checked,
   not written into a config.
 - Read the session's numbers from `settings.session`, not keep its own.

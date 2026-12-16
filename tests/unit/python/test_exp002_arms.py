@@ -621,6 +621,21 @@ def test_an_agent_may_use_its_files_and_its_notes_and_nothing_else() -> None:
     }
 
 
+def test_the_permissions_left_out_are_the_three_the_pre_registration_rules_out() -> None:
+    """A new permission in the product fails here, so that someone decides on it.
+
+    The pre-registration gives both arms the commitment tools if the build has
+    them: when theirs arrive, add them to ``settings.agent`` and ``settings.py``.
+    For any other, add it to the set below.
+    """
+    gate = PermissionGate(TEAM.settings["agent"]["permissions"])
+    assert {name for name in GRANTABLE_PERMISSIONS if not gate.check(name)} == {
+        "shell:exec",
+        "network:http",
+        "channels:recall",
+    }
+
+
 def test_the_turn_limits_left_as_shipped_are_what_ships() -> None:
     limits = TEAM.settings["as_shipped"]
     assert limits["model_calls_a_turn"] == action_loop._PERSONA_DEFAULT_MAX_LLM_CALLS
