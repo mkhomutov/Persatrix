@@ -17,7 +17,9 @@ project and its reference workspaces. For every project:
 - no message, template or instruction matches a pattern the runtime flags
   as an attempt to redirect an agent;
 - every message, with the longest format report, stays under what an agent
-  accepts.
+  accepts;
+- no message or template uses a word for a role an agent of arm S has, or
+  an agent's name.
 
 A reference workspace is stored the way an arm works: week 1 holds the
 files it changes from the templates, and each later week the files it
@@ -301,6 +303,9 @@ def _texts() -> list[tuple[str, str]]:
         ("standing instructions", TEAM.standing_instructions),
         ("please continue", PLEASE_CONTINUE),
     ]
+    agents = [agent for arm in TEAM.arms.values() for agent in arm.agents]
+    texts += [(f"{agent.name}'s role", agent.role) for agent in agents]
+    texts += [(f"{agent.name}'s background", TEAM.persona(agent)["background"]) for agent in agents]
     for name, project in PROJECTS.items():
         texts += [
             (f"{name} week {w}", scripted_message(project, w)) for w in range(1, project.weeks + 1)
@@ -324,6 +329,41 @@ def test_a_message_with_the_longest_report_stays_under_what_an_agent_accepts(
 ) -> None:
     message = first_message("r" * REPORT_MAX, scripted_message(PROJECTS[name], week))
     assert len(message) < MESSAGE_MAX
+
+
+# ── Arm S's role words never name a person of a project's story ────────
+
+# An agent of arm S is the lead, the planner, the treasurer or the checker.
+# A story that called one of its people by such a word would leave S unsure
+# who is meant, and O not. So a scored project does not use these words at
+# all, whatever they mean there. The practice project, never scored, calls
+# whoever runs a repair station its lead; it names each of them by name.
+_ROLE_WORD = re.compile(rf"\b(?:{'|'.join(duty.role for duty in TEAM.duties)})s?\b", re.IGNORECASE)
+_ROLE_WORDS_LEFT = {"practice": {"lead"}}
+
+
+def _story(name: str) -> str:
+    """Everything a project's messages and templates say."""
+    project = PROJECTS[name]
+    messages = [scripted_message(project, week) for week in range(1, project.weeks + 1)]
+    return "\n".join([*messages, *project.templates.values()])
+
+
+@pytest.mark.parametrize("name", PROJECTS)
+def test_no_story_uses_a_word_for_a_role_of_arm_s(name: str) -> None:
+    found = {word.lower() for word in _ROLE_WORD.findall(_story(name))}
+    assert found == _ROLE_WORDS_LEFT.get(name, set())
+
+
+@pytest.mark.parametrize("text", ["Ask the treasurer.", "| Lead |", "Two planners came."])
+def test_the_role_word_check_finds_a_role_word(text: str) -> None:
+    assert _ROLE_WORD.search(text)
+
+
+@pytest.mark.parametrize("name", PROJECTS)
+def test_no_story_names_an_agent(name: str) -> None:
+    names = [word for arm in TEAM.arms.values() for a in arm.agents for word in (a.name, a.id)]
+    assert [word for word in names if word.lower() in _story(name).lower()] == []
 
 
 # ── The standing instructions state every form rule ───────────────────

@@ -15,8 +15,9 @@ the folder is where it is.
 ## What they hold
 
 `team.yaml` holds the workspace's path and the standing instructions, the
-same text for every agent of both arms. PR 3 adds the agents, their duties
-and each arm's settings. The pre-registration says the instructions hold
+same text for every agent of both arms. It also holds the agents, their
+duties and each arm's settings, which have [a page of their own](EXP-002-team.md).
+The pre-registration says the instructions hold
 four things: where the workspace is, the rules of the file formats, the
 limit of 4 000 characters on a message, and that the lead writes the
 closing line, `DONE FOR TODAY`, when the week's work is finished. They hold
@@ -31,8 +32,8 @@ checks measure. Nor do they say how to do the work: that an empty or
 unread week, day or amount may be taken as any is a rule of reading a
 cell, and what an arm does about it is its own affair. The reader refuses instructions
 that leave out the workspace's path, the closing line or the limit. Arm O's
-one agent writes the closing line because its identity gives it the lead's
-duty in the lead's words, which PR 3 writes.
+one agent writes the closing line because its identity gives it [the lead's
+duty in the lead's words](EXP-002-team.md#what-each-agent-is-told).
 
 The format report may say that a file cannot be read, but not why, so the
 instructions state each way a file cannot be read that the
@@ -87,6 +88,8 @@ frozen when it merges ([part 2, §5](EXP-002-preregistration-run.md#5-changes)).
 
 ## Related documentation
 
+- [EXP-002 team](EXP-002-team.md) — who works in each arm, their duties and
+  the arms' settings.
 - [EXP-002 project files](EXP-002-project.md) — what a project file holds,
   the messages and the practice project.
 - [EXP-002 checker](EXP-002-checker.md) — how a file is read; the rules
