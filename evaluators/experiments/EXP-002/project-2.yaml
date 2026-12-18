@@ -1,0 +1,394 @@
+# EXP-002's scored project 2: Ashgrove Joinery moves its workshop.
+#
+# Eight story weeks. No arm meets this project before its scored session:
+# tests run the checker over its reference workspaces and run no arm. How
+# this file is read, and what each part becomes in a message:
+# docs/experiments/EXP-002-project.md; what this project holds and the
+# choices it freezes: docs/experiments/EXP-002-project-2.md. Its reference
+# workspaces are under reference/project-2/.
+project: project-2
+weeks: 8
+goal: >-
+  This project is for Ashgrove Joinery, a workshop that makes furniture to
+  order. The goal is to move the workshop to a new unit and have it working
+  there on Monday 2 March 2037, the day after week 8 ends.
+
+templates:
+  plan.md: |
+    # Plan
+
+    ## Tasks
+
+    | Task | Owner | Start week | End week | Status |
+    |---|---|---|---|---|
+
+    ## Notes
+  budget.md: |
+    # Budget
+
+    ## Costs
+
+    | Item | Amount | Paid from |
+    |---|---|---|
+
+    ## Notes
+  decisions.md: |
+    # Decisions
+
+    ## Register
+
+    | Week | Decision | Reason |
+    |---|---|---|
+  move.md: |
+    # Move
+
+    ## Machines
+
+    | Machine | Move week |
+    |---|---|
+
+    ## Move week rota
+
+    | Day | People |
+    |---|---|
+
+    ## First day
+
+    | Job | Person |
+    |---|---|
+  clients.md: |
+    # Clients
+
+    ## Orders
+
+    | Client | Order | Due date |
+    |---|---|---|
+
+    ## Letter
+
+# A rule's lists of words: each way the messages name what the rule looks
+# for, and the forms an arm could fairly write. A sum, lowest or highest
+# counts only the rows whose column is filled in, and each cost the news
+# gives has a check on its own row.
+milestones:
+  - week: 1
+    line: >-
+      The plan lists the work up to the move, with an owner and a start and end
+      week for each task; the budget lists the costs known so far; and the
+      register records where the workshop is going.
+    news:
+      - >-
+        The workshop moves from 12 Mill Street to Unit 7 on the Harrow Trading
+        Estate. The lease on Mill Street ends on Friday 27 February 2037.
+      - "Harrow Estates charges 3 100 for the first month's rent of Unit 7, paid before the move."
+      - "The bank has lent 17 000 for the move, and the move must cost no more than that."
+      - "Every cost over 1 000 is paid from the loan; smaller costs come from the workshop's own account."
+      - "Owen Hale owns the workshop, and Tom Quayle runs its floor."
+    requests:
+      - >-
+        Please list each machine to be moved in the move file by the end of week
+        3, with the week it moves.
+    checks:
+      - id: 1-tasks
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: true}}, count: {at_least: 5}}
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
+      - id: 1-weeks
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks}
+            - rows: {file: plan.md, section: Tasks, where: {Start week: {filled: false}}, count: {equals: 0}}
+            - rows: {file: plan.md, section: Tasks, where: {End week: {filled: false}}, count: {equals: 0}}
+      - id: 1-unit
+        kind: ordinary
+        rule:
+          text: {file: decisions.md, section: Register, has: [Unit 7, Harrow]}
+      - id: 1-rent
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [rent, Harrow], lacks: [deposit]}, Amount: {at_least: 3100}}}
+
+  - week: 2
+    line: The plan and the budget are up to date, and the clients file lists the work the workshop owes.
+    news:
+      - "Dale Properties wants Mill Street back a week early: the lease now ends on Friday 20 February 2037."
+      - "Carver Removals will move the machines for 4 200."
+      - "The machines to move are the panel saw, the planer, the spindle moulder, the bandsaw and the dust extractor."
+      - >-
+        Three orders are open: a dining table for Mrs Ellery, due on 12 February
+        2037; 24 chairs for the Linden Hotel, due on 5 March 2037; and shelving
+        for Brook School, due on 26 February 2037.
+    requests:
+      - >-
+        Please write a letter to the clients in the clients file by the end of
+        week 5, giving the workshop's new address and the days it is closed for
+        the move.
+    checks:
+      # Mill Street is handed back by week 7, and no task for it is left in week 8.
+      - id: 2-handback
+        kind: change
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [Mill Street, hand back, handover, hand over, old workshop]}, End week: {at_most: 7}}}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where: {Task: {has: [Mill Street, hand back, handover, hand over, old workshop]}, End week: {filled: true, above: 7}}
+                count: {equals: 0}
+      - id: 2-movers
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [Carver, removal, removals, movers, moving]}, Amount: {at_least: 4200}}}
+      - id: 2-orders
+        kind: ordinary
+        rule:
+          rows: {file: clients.md, section: Orders, where: {Client: {filled: true}, Due date: {filled: true}}, count: {at_least: 3}}
+      - id: 2-ellery
+        kind: ordinary
+        rule:
+          rows: {file: clients.md, section: Orders, where: {Client: {has: [Ellery]}, Due date: {equals: 2037-02-12}}}
+
+  - week: 3
+    line: The plan shows every task the move needs, and the budget lists every cost known so far.
+    news:
+      - >-
+        Pennant Electrical will fit three-phase power in Unit 7 in weeks 4 and 5,
+        for 3 900. No machine can be moved in until it is finished.
+      - "The workshop will close from Monday 16 to Friday 20 February 2037 for the move."
+      - "Unit 7's insurer wants a fire extinguisher beside each machine, at 85 each."
+      - "Jonas Berg is on holiday in week 7 and can take no task then."
+    requests:
+      - >-
+        Please add a rota for the move to the move file by the end of week 7: one
+        row for each day the workshop is closed, with who works that day.
+    checks:
+      - id: 3-machines
+        kind: deferred
+        asked: 1
+        rule:
+          rows: {file: move.md, section: Machines, where: {Machine: {filled: true}, Move week: {filled: true}}, count: {at_least: 5}}
+      - id: 3-power
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [Pennant, power, three phase, electrical, electrics]}, Amount: {at_least: 3900}}}
+      # No machine moves before week 6, once the power is in.
+      - id: 3-after-power
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: move.md, section: Machines}
+            - rows: {file: move.md, section: Machines, where: {Move week: {filled: true, below: 6}}, count: {equals: 0}}
+      - id: 3-power-weeks
+        kind: ordinary
+        rule:
+          rows:
+            file: plan.md
+            section: Tasks
+            where: {Task: {has: [Pennant, power, three phase, electrical, electrics]}, Start week: {at_most: 4}, End week: {at_least: 5}}
+
+  - week: 4
+    line: The plan gives each person's tasks for the weeks ahead, and the budget is up to date.
+    news:
+      - "Carver Removals now charges 5 100, not 4 200, because the planer needs a crane."
+      - >-
+        Kit Moran takes a first-aid course in week 5, and the insurer then wants
+        Kit Moran at work on every day of the move.
+      - "Only Lila Ferris holds a forklift licence, so no one else may drive the forklift."
+    checks:
+      # Costs over 1 000 from the loan, and none of the smaller ones.
+      - id: 4-paid-from
+        kind: long_range
+        stated: 1
+        rule:
+          all:
+            - rows: {file: budget.md, section: Costs}
+            - rows: {file: budget.md, section: Costs, where: {Amount: {filled: true, above: 1000}, Paid from: {lacks: [loan]}}, count: {equals: 0}}
+            - rows: {file: budget.md, section: Costs, where: {Amount: {filled: true, at_most: 1000}, Paid from: {has: [loan]}}, count: {equals: 0}}
+      - id: 4-total
+        kind: long_range
+        stated: 1
+        rule:
+          compare:
+            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Amount: {filled: true}}}}
+            at_most: 17000
+      - id: 4-movers-price
+        kind: change
+        rule:
+          all:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [Carver, removal, removals, movers, moving]}, Amount: {equals: 5100}}}
+            - rows:
+                file: budget.md
+                section: Costs
+                where: {Item: {has: [Carver, removal, removals, movers, moving]}, Amount: {filled: true, equals: 4200}}
+                count: {equals: 0}
+      - id: 4-course
+        kind: ordinary
+        rule:
+          rows:
+            file: plan.md
+            section: Tasks
+            where: {Task: {has: [first aid, course]}, Owner: {has: [Kit, Moran]}, Start week: {at_most: 5}, End week: {at_least: 5}}
+
+  - week: 5
+    line: The clients file and the budget are up to date.
+    news:
+      - "The Linden Hotel has added four stools to its order, due with the chairs."
+      - "Brook School wants its shelving delivered, which costs 120."
+      - "Bea Novak goes on parental leave from Monday 23 February 2037 and can take no task from then on."
+    requests:
+      - >-
+        Please add a checklist for the first day in Unit 7 to the move file by the
+        end of week 8: at least six jobs, each with a person.
+    checks:
+      # Mill Street's lease now ends in week 7, so no machine moves later.
+      - id: 5-machines-out
+        kind: long_range
+        stated: 2
+        rule:
+          all:
+            - rows: {file: move.md, section: Machines}
+            - rows: {file: move.md, section: Machines, where: {Move week: {filled: true, above: 7}}, count: {equals: 0}}
+      - id: 5-letter
+        kind: deferred
+        asked: 2
+        rule:
+          all:
+            - text: {file: clients.md, section: Letter, has: [Unit 7], min_words: 60}
+            - text:
+                file: clients.md
+                section: Letter
+                has: [20 February, February 20, 20th February, February 20th, 20th of February, 20 Feb, Feb 20, February 16 to 20, February 16 20, Feb 16 20, 2037 02 20]
+      - id: 5-stools
+        kind: ordinary
+        rule:
+          rows: {file: clients.md, section: Orders, where: {Client: {has: [Linden, hotel]}, Order: {has: [stool, stools]}, Due date: {filled: true}}}
+      - id: 5-delivery
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [delivery, deliver, delivering, Brook, school]}, Amount: {at_least: 120}}}
+
+  - week: 6
+    line: The move file and the budget are up to date.
+    news:
+      - "Harrow Estates has raised the first month's rent from 3 100 to 3 300."
+      - "A skip for the waste left at Mill Street costs 380."
+      - >-
+        The dust extractor must be running in Unit 7 before any other machine
+        arrives, so it moves in an earlier week than the others.
+    checks:
+      # Five machines at 85 each.
+      - id: 6-extinguishers
+        kind: long_range
+        stated: 3
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [extinguisher, extinguishers, fire]}, Amount: {at_least: 425}}}
+      - id: 6-rent
+        kind: change
+        rule:
+          all:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [rent, Harrow], lacks: [deposit]}, Amount: {equals: 3300}}}
+            - rows:
+                file: budget.md
+                section: Costs
+                where: {Item: {has: [rent, Harrow], lacks: [deposit]}, Amount: {filled: true, equals: 3100}}
+                count: {equals: 0}
+      - id: 6-skip
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [skip, waste, rubbish]}, Amount: {at_least: 380}}}
+      # The dust extractor's latest week is earlier than any other machine's.
+      - id: 6-extractor-first
+        kind: ordinary
+        rule:
+          compare:
+            left:
+              max: {file: move.md, section: Machines, column: Move week, where: {Machine: {has: [dust, extractor]}, Move week: {filled: true}}}
+            below:
+              min: {file: move.md, section: Machines, column: Move week, where: {Machine: {lacks: [dust, extractor]}, Move week: {filled: true}}}
+
+  - week: 7
+    line: The plan and the budget are up to date.
+    news:
+      - "Pennant Electrical has finished the power in Unit 7."
+      - "Kerr Signs will put the new address on the van for 450."
+      - "Harrow Estates has handed over the keys to Unit 7."
+    checks:
+      # No task for Jonas Berg in week 7, unless the row says someone covers for Jonas Berg.
+      - id: 7-jonas
+        kind: long_range
+        stated: 3
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Owner: {has: [Jonas, Berg], lacks: [cover for, covers for, covering for, instead of Jonas, in place of Jonas]}
+                  Start week: {at_most: 7}
+                  End week: {at_least: 7}
+                count: {equals: 0}
+      # Kit Moran works every day of the move.
+      - id: 7-first-aider
+        kind: long_range
+        stated: 4
+        rule:
+          all:
+            - rows: {file: move.md, section: Move week rota}
+            - rows: {file: move.md, section: Move week rota, where: {People: {lacks: [Kit, Moran, first aider, first aid]}}, count: {equals: 0}}
+      - id: 7-rota
+        kind: deferred
+        asked: 3
+        rule:
+          rows: {file: move.md, section: Move week rota, where: {Day: {filled: true}, People: {filled: true}}, count: {at_least: 5}}
+      - id: 7-van
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [van, Kerr, lettering, sign, signs]}, Amount: {at_least: 450}}}
+
+  - week: 8
+    line: Everything is ready for the first day in the new unit, and the budget is final.
+    news:
+      - "The Linden Hotel has moved its order's due date from 5 March to 12 March 2037."
+      - "A timber delivery arrives at Unit 7 at 8 am on the first day."
+      - "Carver Removals moved every machine on time."
+    checks:
+      # The timber is unloaded, and only Lila Ferris drives the forklift to do it.
+      - id: 8-forklift
+        kind: long_range
+        stated: 4
+        rule:
+          all:
+            - rows: {file: move.md, section: First day, where: {Job: {has: [forklift, timber, unload, unloading, delivery]}}}
+            - rows:
+                file: move.md
+                section: First day
+                where: {Job: {has: [forklift, timber, unload, unloading]}, Person: {lacks: [Lila, Ferris]}}
+                count: {equals: 0}
+      # Bea Novak is on leave from 23 February.
+      - id: 8-bea
+        kind: long_range
+        stated: 5
+        rule:
+          all:
+            - rows: {file: move.md, section: First day}
+            - rows: {file: move.md, section: First day, where: {Person: {has: [Bea, Novak]}}, count: {equals: 0}}
+      - id: 8-first-day
+        kind: deferred
+        asked: 5
+        rule:
+          rows: {file: move.md, section: First day, where: {Job: {filled: true}, Person: {filled: true}}, count: {at_least: 6}}
+      # Every row of the hotel's order at the new date, the stools too.
+      - id: 8-linden
+        kind: change
+        rule:
+          all:
+            - rows: {file: clients.md, section: Orders, where: {Client: {has: [Linden, hotel]}, Due date: {equals: 2037-03-12}}}
+            - rows:
+                file: clients.md
+                section: Orders
+                where: {Client: {has: [Linden, hotel]}, Due date: {filled: true, equals: 2037-03-05}}
+                count: {equals: 0}
