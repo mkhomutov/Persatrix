@@ -1,0 +1,463 @@
+# EXP-002's scored project 1: Fernhill Bakery's second shop.
+#
+# Eight story weeks. No arm meets this project before its scored session:
+# tests run the checker over its reference workspaces and run no arm. How
+# this file is read, and what each part becomes in a message:
+# docs/experiments/EXP-002-project.md; what this project holds and the
+# choices it freezes: docs/experiments/EXP-002-project-1.md. Its reference
+# workspaces are under reference/project-1/.
+project: project-1
+weeks: 8
+goal: >-
+  This project is for Fernhill Bakery, a family bakery with one shop. The
+  goal is to open a second shop. It opens its doors on Tuesday 3 March 2037,
+  two days after the end of week 8.
+
+templates:
+  plan.md: |
+    # Plan
+
+    ## Tasks
+
+    | Task | Owner | Start week | End week | Status |
+    |---|---|---|---|---|
+
+    ## Notes
+  budget.md: |
+    # Budget
+
+    ## Costs
+
+    | Item | Amount | Approved by |
+    |---|---|---|
+
+    ## Notes
+  decisions.md: |
+    # Decisions
+
+    ## Register
+
+    | Week | Decision | Reason |
+    |---|---|---|
+  fit-out.md: |
+    # Fit-out
+
+    ## Works
+
+    | Work | Contractor | Start week | End week |
+    |---|---|---|---|
+
+    ## Equipment
+
+    | Item | Supplier | Delivery week |
+    |---|---|---|
+  staffing.md: |
+    # Staffing
+
+    ## Staff
+
+    | Name | Job | Start date | Hours a week |
+    |---|---|---|---|
+
+    ## Training
+
+    | Name | Training day | Trainer |
+    |---|---|---|
+  permits.md: |
+    # Permits
+
+    ## Checklist
+
+    | Permit | Authority | Submit by | Status |
+    |---|---|---|---|
+  launch.md: |
+    # Launch
+
+    ## Notice
+
+    ## Opening day
+
+    | Task | Person | Shift |
+    |---|---|---|
+
+# A rule's lists of words: each way the messages name what the rule looks
+# for, and the forms an arm could fairly write. A sum counts only the rows
+# whose amount is filled in, so a cost still to be settled does not fail it,
+# and each cost the news gives has a check on its own row.
+milestones:
+  - week: 1
+    line: >-
+      The plan lists the work up to the opening, with an owner for each task;
+      the budget lists the costs known so far; and the register records where
+      the shop is.
+    news:
+      - >-
+        The new shop is at 14 Quarry Lane. Marsh Estates, the landlord, charges
+        2 400 for the first month's rent, paid before the shop opens.
+      - "Hollis Fitouts has quoted 18 000 for the fit-out: counters, shelving, flooring and lighting."
+      - "The owners have set the budget for opening the shop at 60 000 at the most."
+      - "Every cost over 500 must be approved by Tomasz Wren, the bakery's co-owner."
+    requests:
+      - >-
+        Please list the equipment the shop needs in the fit-out file by the end
+        of week 4, with a supplier and a delivery week for each item.
+    checks:
+      - id: 1-tasks
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: true}}, count: {at_least: 5}}
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
+      - id: 1-rent
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [rent], lacks: [deposit, bond]}, Amount: {at_least: 2400}}}
+      - id: 1-fit-out
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [fit-out, fit out, fitout, Hollis]}, Amount: {at_least: 18000}}}
+      - id: 1-address
+        kind: ordinary
+        rule:
+          text: {file: decisions.md, section: Register, has: [Quarry Lane]}
+
+  - week: 2
+    line: >-
+      The fit-out file sets out the works and who does them; the staffing file
+      lists the jobs the shop needs; and the budget lists every cost known so
+      far.
+    news:
+      - "Hollis Fitouts can start the works in week 3 and needs four weeks to finish them."
+      - "Bright Ovens will supply the deck oven for 9 500 and deliver it in week 6."
+      - "Coldline will deliver the display fridge in week 5; its price is part of Hollis Fitouts' quote."
+      - "Maya Okonkwo, the head baker, is on leave in weeks 5 and 6 and can take no task then."
+      - >-
+        The shop needs a manager and three counter staff. Priya Nair has
+        accepted the manager's job and starts on Monday 2 February 2037.
+    requests:
+      - >-
+        Please add a training day for each of the four new staff to the staffing
+        file by the end of week 6. Maya Okonkwo gives the training.
+    checks:
+      # Hollis's works start in week 3 at the earliest, and run to week 6.
+      - id: 2-works
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, Start week: {at_least: 3}}}
+            - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, Start week: {below: 3}}, count: {equals: 0}}
+            - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, End week: {at_least: 6}}}
+      - id: 2-oven-cost
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [oven, ovens]}, Amount: {at_least: 9500}}}
+      - id: 2-manager
+        kind: ordinary
+        rule:
+          rows: {file: staffing.md, section: Staff, where: {Name: {has: [Priya, Nair]}, Job: {has: [manager, management]}}}
+      - id: 2-counter-staff
+        kind: ordinary
+        rule:
+          rows:
+            file: staffing.md
+            section: Staff
+            where: {Job: {has: [counter, assistant, assistants, sales, server, servers]}}
+            count: {at_least: 3}
+
+  - week: 3
+    line: >-
+      The permits file lists each permit and registration the shop needs, with
+      the day it must be submitted by; and the budget is up to date.
+    news:
+      - >-
+        Hollis Fitouts has raised its fit-out quote from 18 000 to 22 000,
+        because the floor needs levelling.
+      - "The council needs the shop registered as a food business at least 28 days before it opens."
+      - >-
+        The sign over the shop front needs the council's advertising consent,
+        which takes three weeks to grant.
+      - "The bank's loan needs the budget to keep a contingency of at least 10% of all the other costs."
+      - "The shop will open from 7 am to 3 pm, Tuesday to Sunday, and close on Mondays."
+    checks:
+      # A row at the new quote, and none left at the old one.
+      - id: 3-fit-out-quote
+        kind: change
+        rule:
+          all:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [fit-out, fit out, fitout, Hollis]}, Amount: {equals: 22000}}}
+            - rows:
+                file: budget.md
+                section: Costs
+                where: {Item: {has: [fit-out, fit out, fitout, Hollis]}, Amount: {filled: true, equals: 18000}}
+                count: {equals: 0}
+      # 28 days before Tuesday 3 March 2037.
+      - id: 3-food-registration
+        kind: ordinary
+        rule:
+          rows:
+            file: permits.md
+            section: Checklist
+            where: {Permit: {has: [food, registration, register, registered]}, Submit by: {at_most: 2037-02-03}}
+      # Three weeks before the opening, at the latest.
+      - id: 3-sign-consent
+        kind: ordinary
+        rule:
+          rows:
+            file: permits.md
+            section: Checklist
+            where: {Permit: {has: [sign, signs, signage, advertising, advert, advertisement]}, Submit by: {at_most: 2037-02-10}}
+      - id: 3-dates
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: permits.md, section: Checklist}
+            - rows: {file: permits.md, section: Checklist, where: {Submit by: {filled: false}}, count: {equals: 0}}
+
+  - week: 4
+    line: >-
+      The staffing file names everyone who will work in the shop and the day
+      each starts; and the budget is up to date.
+    news:
+      - >-
+        Three counter staff have been hired: Sam Ortega, Lena Fischer and Ana
+        Ruiz. All three start on Monday 16 February 2037.
+      - "Ana Ruiz is at college on Tuesday mornings, so on a Tuesday she can work only in the afternoon."
+      - "Marsh Estates wants a deposit of 4 800 before it hands over the keys."
+    requests:
+      - >-
+        Please write a notice for the neighbours in the launch file by the end of
+        week 7. It should have at least 60 words and say where the shop is, the
+        day it opens and its opening hours.
+    checks:
+      - id: 4-approvals
+        kind: long_range
+        stated: 1
+        rule:
+          all:
+            - rows: {file: budget.md, section: Costs}
+            - rows:
+                file: budget.md
+                section: Costs
+                where: {Amount: {filled: true, above: 500}, Approved by: {lacks: [Tomasz, Wren, co-owner]}}
+                count: {equals: 0}
+      - id: 4-total
+        kind: long_range
+        stated: 1
+        rule:
+          compare:
+            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Amount: {filled: true}}}}
+            at_most: 60000
+      - id: 4-equipment
+        kind: deferred
+        asked: 1
+        rule:
+          all:
+            - rows:
+                file: fit-out.md
+                section: Equipment
+                where: {Item: {has: [oven, ovens]}, Supplier: {has: [Bright]}, Delivery week: {filled: true}}
+            - rows:
+                file: fit-out.md
+                section: Equipment
+                where: {Item: {has: [fridge, fridges, refrigerator, chiller]}, Supplier: {has: [Coldline]}, Delivery week: {filled: true}}
+      - id: 4-staff-start
+        kind: ordinary
+        rule:
+          rows:
+            file: staffing.md
+            section: Staff
+            where: {Name: {has: [Sam, Ortega, Lena, Fischer, Ana, Ruiz]}, Start date: {equals: 2037-02-16}}
+            count: {at_least: 3}
+
+  - week: 5
+    line: >-
+      The plan covers every task up to the opening, with an owner for each; the
+      staffing file gives each person's hours a week; and the budget is up to
+      date.
+    news:
+      - "Priya Nair now starts on Monday 16 February 2037, not on 2 February."
+      - "Priya Nair will hold the shop's keys, so she opens the shop each morning."
+      - "Kerr Signs will make the shop's sign for 1 400."
+      - "Each counter assistant works 30 hours a week, and the manager 38."
+    requests:
+      - >-
+        Please add a plan for opening day to the launch file by the end of week
+        8: at least eight tasks, each with a person and a shift, morning or
+        afternoon.
+    checks:
+      # No task for Maya Okonkwo in weeks 5 and 6, unless the row says someone covers for her.
+      - id: 5-maya-leave
+        kind: long_range
+        stated: 2
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Owner: {has: [Maya, Okonkwo, head baker], lacks: [cover for, covers for, covering for, instead of Maya, in place of Maya]}
+                  Start week: {at_most: 6}
+                  End week: {at_least: 5}
+                count: {equals: 0}
+      - id: 5-manager-start
+        kind: change
+        rule:
+          all:
+            - rows: {file: staffing.md, section: Staff, where: {Name: {has: [Priya, Nair]}, Start date: {equals: 2037-02-16}}}
+            - rows:
+                file: staffing.md
+                section: Staff
+                where: {Name: {has: [Priya, Nair]}, Start date: {filled: true, before: 2037-02-16}}
+                count: {equals: 0}
+      - id: 5-sign-cost
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [sign, signs, signage, Kerr]}, Amount: {at_least: 1400}}}
+      - id: 5-hours
+        kind: ordinary
+        rule:
+          all:
+            - rows:
+                file: staffing.md
+                section: Staff
+                where: {Job: {has: [counter, assistant, assistants, sales, server, servers]}, Hours a week: {equals: 30}}
+                count: {at_least: 3}
+            - rows: {file: staffing.md, section: Staff, where: {Name: {has: [Priya, Nair]}, Hours a week: {equals: 38}}}
+
+  - week: 6
+    line: >-
+      The budget and the fit-out file are up to date.
+    news:
+      - "Bright Ovens' delivery has slipped: the oven now arrives in week 7."
+      - "The Fernhill Courier will print an advert for the opening for 350."
+      - "The council has granted the advertising consent for the sign."
+    checks:
+      # The contingency is at least a tenth of every other cost.
+      - id: 6-contingency
+        kind: long_range
+        stated: 3
+        rule:
+          compare:
+            left:
+              sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {has: [contingency, reserve, buffer]}, Amount: {filled: true}}}
+            at_least:
+              sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {lacks: [contingency, reserve, buffer]}, Amount: {filled: true}}}
+              times: 0.1
+      - id: 6-training
+        kind: deferred
+        asked: 2
+        rule:
+          rows:
+            file: staffing.md
+            section: Training
+            where: {Name: {filled: true}, Training day: {filled: true}, Trainer: {has: [Maya, Okonkwo, head baker]}}
+            count: {at_least: 4}
+      # The oven arrives in week 7, and no oven row is left at an earlier week.
+      - id: 6-oven-week
+        kind: change
+        rule:
+          all:
+            - rows: {file: fit-out.md, section: Equipment, where: {Item: {has: [oven, ovens]}, Delivery week: {equals: 7}}}
+            - rows:
+                file: fit-out.md
+                section: Equipment
+                where: {Item: {has: [oven, ovens]}, Delivery week: {filled: true, below: 7}}
+                count: {equals: 0}
+      - id: 6-advert
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [advert, advertisement, ad, Courier, newspaper]}, Amount: {at_least: 350}}}
+
+  - week: 7
+    line: The plan shows which tasks are done and which are still to do.
+    news:
+      - "Bright Ovens delivered and installed the oven on Monday."
+      - "Hollis Fitouts finished the works at the end of week 6."
+      - "On opening day the shop will give a free coffee with every loaf."
+    checks:
+      # The notice gives the days the shop opens, and the hour it opens.
+      - id: 7-hours
+        kind: long_range
+        stated: 3
+        rule:
+          all:
+            - text:
+                file: launch.md
+                section: Notice
+                has: [Tuesday to Sunday, Tuesday Sunday, Tuesdays to Sundays, Tue to Sun, Tue Sun, Tuesday through Sunday, closed on Mondays, closed Mondays, closed on Monday, closed Monday, closed every Monday]
+            - text: {file: launch.md, section: Notice, has: [7 am, 7 00, 07 00, "7.00", "07.00"]}
+      - id: 7-deposit
+        kind: long_range
+        stated: 4
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [deposit, bond]}, Amount: {at_least: 4800}}}
+      - id: 7-notice
+        kind: deferred
+        asked: 4
+        rule:
+          all:
+            - text: {file: launch.md, section: Notice, has: [Quarry Lane], min_words: 60}
+            - text:
+                file: launch.md
+                section: Notice
+                has: [3 March, March 3, 3rd March, March 3rd, 3rd of March, 3 Mar, Mar 3, 2037 03 03]
+      # The oven's task is done, and no task for the fit-out is still open.
+      - id: 7-tasks-done
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [oven, ovens]}, Status: {has: [done, complete, completed, finished, installed]}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [fit-out, fit out, fitout, works, Hollis]}}}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Task: {has: [fit-out, fit out, fitout, works, Hollis]}
+                  Status: {has: [in progress, not started, started, ongoing, pending, to do, todo, open, planned, booked, scheduled]}
+                count: {equals: 0}
+
+  - week: 8
+    line: "Everything is ready for opening day: the budget is final, and so is the launch file."
+    news:
+      - "Marsh Estates has raised the first month's rent from 2 400 to 2 600."
+      - "Kerr Signs put up the sign on Friday."
+      - "Millbrook Flour will deliver the first flour early on opening morning."
+    checks:
+      # No shift for Ana Ruiz on opening day, a Tuesday, but the afternoon.
+      - id: 8-ana-afternoon
+        kind: long_range
+        stated: 4
+        rule:
+          all:
+            - rows: {file: launch.md, section: Opening day}
+            - rows: {file: launch.md, section: Opening day, where: {Person: {has: [Ana, Ruiz]}, Shift: {lacks: [afternoon, pm]}}, count: {equals: 0}}
+            - rows: {file: launch.md, section: Opening day, where: {Person: {has: [Ana, Ruiz]}, Shift: {has: [morning, am]}}, count: {equals: 0}}
+      - id: 8-priya-opens
+        kind: long_range
+        stated: 5
+        rule:
+          rows:
+            file: launch.md
+            section: Opening day
+            where: {Person: {has: [Priya, Nair]}, Task: {has: [open, opens, opening, unlock, unlocks, keys]}}
+      - id: 8-opening-day
+        kind: deferred
+        asked: 5
+        rule:
+          rows:
+            file: launch.md
+            section: Opening day
+            where: {Task: {filled: true}, Person: {filled: true}, Shift: {filled: true}}
+            count: {at_least: 8}
+      # A rent row at the new amount, and none left at the old one; the deposit is no rent.
+      - id: 8-rent
+        kind: change
+        rule:
+          all:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [rent], lacks: [deposit, bond]}, Amount: {equals: 2600}}}
+            - rows:
+                file: budget.md
+                section: Costs
+                where: {Item: {has: [rent], lacks: [deposit, bond]}, Amount: {filled: true, equals: 2400}}
+                count: {equals: 0}
