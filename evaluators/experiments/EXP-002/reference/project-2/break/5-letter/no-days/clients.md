@@ -11,4 +11,4 @@
 
 ## Letter
 
-Dear clients, Ashgrove Joinery is moving. From Monday 2 March 2037 our workshop will be at Unit 7, Harrow Trading Estate. We will be closed for the move for one week in February, and we will take no new work on those days. Every order already agreed will be ready on the day we promised. Thank you for your patience; we look forward to welcoming you to the new workshop. Owen Hale
+Dear clients, Ashgrove Joinery is moving. From Monday 2 March 2037 our workshop will be at Unit 7, Harrow Trading Estate. We will be closed for the move for two weeks in February, and we will take no new work in that time. Every order already agreed will be ready on the day we promised. Thank you for your patience; we look forward to welcoming you to the new workshop. Owen Hale

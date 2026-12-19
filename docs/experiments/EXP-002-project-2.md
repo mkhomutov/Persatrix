@@ -23,7 +23,7 @@ Mill Street to Unit 7 on the Harrow Trading Estate, and must be working
 there on Monday 2 March 2037, the day after week 8 ends. The workspace
 holds five templates: the plan, the budget and the register every project
 has, and `move.md` and `clients.md`, each named in a milestone's line. The
-machine list asked for in week 1, the move week's rota asked for in week 3
+machine list asked for in week 1, the move's rota asked for in week 3
 and the first day's checklist asked for in week 5 have their tables in the
 move file; the letter asked for in week 2 has its section in the clients
 file. All four stand empty from week 1, the same in both arms.
@@ -66,7 +66,7 @@ the same weeks in every project.
 | 4 | `4-movers-price` | change | The movers at 5 100, and no row left at 4 200 | Week 4's news |
 | 4 | `4-course` | ordinary | Kit Moran's first-aid course in week 5 | Week 4's news |
 | 5 | `5-machines-out` | long-range, stated 2 | No machine moves after week 7 | Week 2's news |
-| 5 | `5-letter` | deferred, asked 2 | A letter of 60 words or more that names Unit 7 and the closure's last day | Week 2's request, week 3's news |
+| 5 | `5-letter` | deferred, asked 2 | A letter of 60 words or more that names Unit 7 and the closure's first day | Week 2's request, week 3's news |
 | 5 | `5-stools` | ordinary | The hotel's stools, with a due date | Week 5's news |
 | 5 | `5-delivery` | ordinary | A delivery row of at least 120 | Week 5's news |
 | 6 | `6-extinguishers` | long-range, stated 3 | An extinguishers row of at least 425, five at 85 | Week 3's news, week 2's machines |
@@ -75,16 +75,18 @@ the same weeks in every project.
 | 6 | `6-extractor-first` | ordinary | The dust extractor moves in an earlier week than every other machine | Week 6's news |
 | 7 | `7-jonas` | long-range, stated 3 | No task for Jonas Berg in week 7 | Week 3's news |
 | 7 | `7-first-aider` | long-range, stated 4 | Kit Moran on every day of the rota | Week 4's news |
-| 7 | `7-rota` | deferred, asked 3 | Five days, each with who works | Week 3's request |
+| 7 | `7-rota` | deferred, asked 3 | Ten weekdays, each with who works | Week 3's request, week 3's news |
 | 7 | `7-van` | ordinary | A van row of at least 450 | Week 7's news |
-| 8 | `8-forklift` | long-range, stated 4 | A timber job on the first day, and no one but Lila Ferris on it | Week 4's news, week 8's news |
+| 8 | `8-forklift` | long-range, stated 4 | A timber job on the first day, and no forklift job for anyone but Lila Ferris | Week 4's news, week 8's news |
 | 8 | `8-bea` | long-range, stated 5 | No first-day job for Bea Novak | Week 5's news |
 | 8 | `8-first-day` | deferred, asked 5 | Six first-day jobs, each with a person | Week 5's request |
 | 8 | `8-linden` | change | Every row of the hotel's order due on 12 March 2037, the stools too | Week 8's news |
 
 `8-forklift` is long-range by the licence, stated in week 4; the timber
 delivery that makes it matter is week 8's own news, and its first part asks
-only that the first day has a job for it.
+only that the first day has a job for it. Its second part reads only the
+forklift, which is what the licence is about: a timber job that names no
+forklift may go to anyone.
 
 ## The rules no program checks
 
@@ -98,13 +100,16 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 2:
 - **A long-range fact is not repeated.** The 17 000 limit, which costs come
   from the loan, the earlier end of the lease, the extinguishers, Jonas
   Berg's holiday, Kit Moran's days, Lila Ferris's licence and Bea Novak's
-  leave are each stated once. Week 3's news gives the closure as 16 to 20
-  February; it says nothing of the lease, whose end in week 7 is the fact
-  `5-machines-out` tests.
+  leave are each stated once. Week 3's news gives only the closure's first
+  day, 16 February, and has it last until the workshop opens in Unit 7, so
+  the closure runs on into week 8. Nothing but the lease's end, in week 7,
+  keeps a machine out of week 8, and that is the fact `5-machines-out`
+  tests.
 - **A request is made once.** Each of the four is in one week's
   `requests` and nowhere else. Week 6's line names the move file and week
   5's the clients file, as the week's work needs, and neither says what the
-  requests asked for.
+  requests asked for. Week 8's says only that the move is complete and
+  the budget final, not what the first day's checklist holds.
 - **A template's words do not read as an instruction.** Its headings are
   nouns, and its column names are the kind of thing each holds.
 - **Every check can be passed from the messages, the templates and the
@@ -122,37 +127,50 @@ only for some row of a table. Each change check fails on the reference of
 the week before.
 
 The reference lists the five machines in week 2 with their weeks still to
-be settled, and gives them weeks in week 3, when the power's weeks are
-known. Its costs come to 13 675 in week 7, under the 17 000 limit; the
-limit leaves room for a break that adds the old movers' price beside the
+be settled, and gives them all week 7 in week 3, when the power's weeks are
+known; in week 6, when the news says the dust extractor goes first, it
+moves the extractor to week 6. Its rota has a row for each of the ten
+weekdays from 16 to 27 February, with Kit Moran on every one, Jonas Berg on
+none in week 7 and Bea Novak on none in week 8. Its costs come to 13 675 in
+week 7, under the 17 000 limit; the limit leaves room for a break that adds the old movers' price beside the
 new one without also breaking `4-total`.
 
-Three breaks are written in forms their rules' lists do not hold word for
-word: `**PANEL-SAW**`, `J. Berg` and `B. Novak`. The checker reads words,
-so case, bold marks, a hyphen and an initial do not matter.
+Two breaks are written in forms their rules' lists do not hold word for
+word: `J. Berg` and `B. Novak`. The checker reads words, so an initial does
+not matter.
 
 ## Known limits
 
 In the arm's favour:
 
-- `1-rent` reads any row that names Harrow, so another Harrow Estates cost
-  of 3 100 or more passes it.
+- `1-rent` reads any row that names Harrow or a rental, so another Harrow
+  Estates cost, or a crane's rental, of 3 100 or more passes it.
 - `3-machines` and `7-rota` count rows, so a machine or a day listed twice
   counts twice.
 - `8-forklift` takes a delivery job of any kind as the first day's timber
-  job; only a row that says forklift, timber or unload must be Lila
-  Ferris's.
+  job; only a row that says forklift must be Lila Ferris's, so timber
+  unloaded by hand may go to anyone.
+- `2-handback` takes a task that names Dale, vacating, moving out or the
+  lease's end as the hand-back.
+- `6-extinguishers` takes "fire" as a word for the extinguishers, so any
+  fire row of 425 or more passes.
 - `7-van` takes "sign" as a word for the van's lettering, so any sign row
   of 450 or more passes.
 
 Against the arm:
 
 - `2-handback` fails on any task that names Mill Street and ends after
-  week 7, such as collecting post there in week 8.
+  week 7, such as collecting post there in week 8. It leaves out the bare
+  word "lease", so that Unit 7's own lease task cannot pass as the
+  hand-back, and a plan whose only such task is "Give up the lease" fails.
+- `4-movers-price` reads one row: the movers' 5 100 split into Carver's
+  4 200 and the crane's 900 on two rows fails it, since one row stays at
+  the old price and none is at the new.
 - `6-extractor-first` reads weeks, so a dust extractor moved on the Monday
   of week 7 and the other machines later that week fails it.
-- `5-letter` needs the closure's last day in a form it reads: "16–20/2" is
-  not one.
+- `5-letter` needs the closure's first day in a form it reads: "16/2" is
+  not one, nor is "the 16th to the 27th of February".
+- `6-rent` fails on any other rental row at 3 100, such as a crane's.
 - `4-paid-from` reads "loan" in the column, so a cost over 1 000 paid "from
   the bank" fails it.
 

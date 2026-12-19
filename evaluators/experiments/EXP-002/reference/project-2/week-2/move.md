@@ -10,7 +10,7 @@
 | Bandsaw | TBD |
 | Dust extractor | TBD |
 
-## Move week rota
+## Move rota
 
 | Day | People |
 |---|---|

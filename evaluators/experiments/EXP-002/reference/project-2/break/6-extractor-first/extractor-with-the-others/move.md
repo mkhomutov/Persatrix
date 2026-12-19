@@ -10,7 +10,7 @@
 | Spindle moulder | 7 |
 | Bandsaw | 7 |
 
-## Move week rota
+## Move rota
 
 | Day | People |
 |---|---|

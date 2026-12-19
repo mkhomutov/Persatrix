@@ -4,12 +4,12 @@
 
 | Machine | Move week |
 |---|---|
-| Dust extractor | 6 |
+| Dust extractor | 7 |
 | Panel saw | 7 |
 | Planer | 7 |
 | Spindle moulder | 7 |
 
-## Move week rota
+## Move rota
 
 | Day | People |
 |---|---|

@@ -11,4 +11,4 @@
 
 ## Letter
 
-We move to Unit 7, Harrow Trading Estate, and are closed from 16 to 20 February 2037.
+We move to Unit 7, Harrow Trading Estate, and are closed from 16 February 2037 until we open there.

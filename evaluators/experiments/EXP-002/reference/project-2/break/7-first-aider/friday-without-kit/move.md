@@ -10,7 +10,7 @@
 | Spindle moulder | 7 |
 | Bandsaw | 7 |
 
-## Move week rota
+## Move rota
 
 | Day | People |
 |---|---|
@@ -19,6 +19,11 @@
 | Wednesday 18 February 2037 | Kit Moran, Owen Hale, Bea Novak |
 | Thursday 19 February 2037 | Kit Moran, Tom Quayle, Lila Ferris |
 | Friday 20 February 2037 | Owen Hale, Bea Novak |
+| Monday 23 February 2037 | Kit Moran, Jonas Berg, Lila Ferris |
+| Tuesday 24 February 2037 | Kit Moran, Jonas Berg, Tom Quayle |
+| Wednesday 25 February 2037 | Kit Moran, Owen Hale, Lila Ferris |
+| Thursday 26 February 2037 | Kit Moran, Jonas Berg, Tom Quayle |
+| Friday 27 February 2037 | Kit Moran, Owen Hale, Lila Ferris |
 
 ## First day
 
