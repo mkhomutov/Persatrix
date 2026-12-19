@@ -1,0 +1,20 @@
+# Plan
+
+## Tasks
+
+| Task | Owner | Start week | End week | Status |
+|---|---|---|---|---|
+| Agree the lease on Unit 7 | Owen Hale | 1 | 1 | Done |
+| Book the movers | Owen Hale | 1 | 2 | Done |
+| List the machines to move | Tom Quayle | 1 | 2 | Done |
+| Tell the clients about the move | Owen Hale | 2 | 5 | Not started |
+| Move the machines to Unit 7 | Tom Quayle | 6 | 7 | Not started |
+| Clear and hand back 12 Mill Street | Owen Hale | 7 | 7 | Not started |
+| Make Mrs Ellery's dining table | Jonas Berg | 2 | 6 | In progress |
+| Make the Linden Hotel's chairs | Lila Ferris | 2 | 8 | In progress |
+| Make Brook School's shelving | Bea Novak | 2 | 7 | In progress |
+| Fit three-phase power in Unit 7 | Pennant Electrical | 4 | 5 | Not started |
+
+## Notes
+
+Jonas Berg is on holiday in week 7.
