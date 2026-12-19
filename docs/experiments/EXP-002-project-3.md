@@ -45,7 +45,8 @@ for a role an agent of arm S has.
 Each week has four checks. The kinds add up as the pre-registration asks:
 8 long-range, 2 of them due in week 4; 4 deferred; 4 change; 16 ordinary.
 The change checks fall in weeks 2, 3, 5 and 7, and the deferred ones in
-weeks 3, 4, 6 and 8, so they sit in other weeks than in projects 1 and 2.
+weeks 3, 4, 6 and 8: a different set of weeks from either project 1 or
+project 2.
 
 | Week | Check | Kind | What it asks | What it rests on |
 |---|---|---|---|---|
