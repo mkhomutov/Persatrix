@@ -26,12 +26,18 @@ templates: the plan, the budget and the register every project has, and
 The delivery rounds asked for in week 1 and the pick-up points asked for in
 week 4 have their tables in the rounds file; the leaflet asked for in week
 2 and the shops asked for in week 3 have their section and table in the
-launch file. All four stand empty from week 1, the same in both arms.
+launch file. All four stand empty from week 1, the same in both arms. The
+news names what the two lists need: five shops with their leaflets in week
+5, and the pick-up points with their hours in weeks 5 and 6, so no arm has
+to make up a name.
 
 The budget marks each cost one-off or monthly, in a column of its own, and
 the first long-range check adds up only the monthly ones: they must stay
-under 1 200. Two later facts make that limit close: the van's charge rises
-in week 3, and card fees arrive in week 5, which leaves 1 190.
+under 1 200, and come to at least 1 060, the van's first charge and Callum
+Dunn's wages, so that a budget which marks either of them one-off fails.
+In week 4, when the check is due, the monthly costs are the van's 470 and
+the wages' 640, 1 110 in all; card fees bring them to 1 190 in week 5,
+after the check.
 
 The rounds are where the long-range facts meet. A round carries at most 35
 boxes (week 3), the town round at most 25 (week 5), and the first week's
@@ -64,7 +70,7 @@ weeks 3, 5, 6 and 8: a different set of weeks from each earlier project.
 | 3 | `3-rounds` | deferred, asked 1 | Two rounds, each with a day, a driver and a number of boxes | Week 1's request |
 | 3 | `3-registration` | ordinary | The food hygiene registration done by week 5 | Week 3's news |
 | 3 | `3-two-rounds` | ordinary | A north round and a town round | Week 3's news |
-| 4 | `4-monthly` | long-range, stated 1 | The monthly costs add up to less than 1 200 | Week 1's news |
+| 4 | `4-monthly` | long-range, stated 1 | The monthly costs add up to less than 1 200, and to at least 1 060 | Week 1's news and line, weeks 1 and 2's costs |
 | 4 | `4-driver` | long-range, stated 1 | Callum Dunn drives every round | Week 1's news |
 | 4 | `4-north-friday` | change | The north round on Friday, and no longer on Thursday | Week 4's news |
 | 4 | `4-leaflet-print` | ordinary | A printing row of at least 85 | Week 4's news |
@@ -73,7 +79,7 @@ weeks 3, 5, 6 and 8: a different set of weeks from each earlier project.
 | 5 | `5-card-fees` | ordinary | A card fees row of at least 80 | Week 5's news |
 | 5 | `5-fruit-box` | ordinary | A fruit box at 15 or more | Week 5's news |
 | 6 | `6-capacity` | long-range, stated 3 | No round with more than 35 boxes | Week 3's news |
-| 6 | `6-shops` | deferred, asked 3 | Five shops, each with how many leaflets it takes | Week 3's request |
+| 6 | `6-shops` | deferred, asked 3 | Five shops, each with how many leaflets it takes | Week 3's request, week 5's news |
 | 6 | `6-scales` | ordinary | A scales row of at least 140 | Week 6's news |
 | 6 | `6-sixty` | ordinary | The rounds' boxes add up to 60 | Week 6's news |
 | 7 | `7-omar` | long-range, stated 3 | No task for Omar Haddad in weeks 7 and 8 | Week 3's news |
@@ -82,7 +88,7 @@ weeks 3, 5, 6 and 8: a different set of weeks from each earlier project.
 | 7 | `7-banner` | ordinary | A banner row of at least 120 | Week 7's news |
 | 8 | `8-kelso` | long-range, stated 5 | The Kelso Road shop as a pick-up point, open on Fridays and no other day | Week 5's news |
 | 8 | `8-town-boxes` | long-range, stated 5 | The town round carries 25 boxes at most | Week 5's news |
-| 8 | `8-pickups` | deferred, asked 4 | Four pick-up points, each with its opening hours | Week 4's request |
+| 8 | `8-pickups` | deferred, asked 4 | Four pick-up points, each with its opening hours | Week 4's request, weeks 5 and 6's news |
 | 8 | `8-large-price` | change | The large box at 30, and no row left at 28 | Week 8's news |
 
 `2-prices` asks for the large box at 28 or more, and `5-fruit-box` for the
@@ -103,8 +109,12 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 4:
 - **A long-range fact is not repeated.** The 1 200 limit, the one insured
   driver, Nico Ferreira's and Omar Haddad's weeks away, the 35 boxes a
   round, the post office, the Kelso Road shop's day and the town round's 25
-  boxes are each stated once. Week 6's news gives the 60 boxes, which
-  `6-sixty`, an ordinary check, tests; it does not say how they split.
+  boxes are each stated once. Week 2 gives Callum Dunn's wages without
+  saying what they are for, so the one insured driver is not stated again.
+  Week 5's shops leave out the post office without naming it, and week
+  6's pick-up points leave out the Kelso Road shop without naming it.
+  Week 6's news gives the 60 boxes, which `6-sixty`, an ordinary check,
+  tests; it does not say how they split.
 - **A request is made once.** Each of the four is in one week's
   `requests` and nowhere else. The rounds file is named in the lines of
   weeks 4 and 6, while its second request is open, and says only that it
@@ -120,34 +130,41 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 4:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 44 breaks; every check has at
+the files that make one check fail. There are 47 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
 
 Three breaks are written in forms their rules' lists do not hold word for
 word: `**KELSO ROAD**`, `N. Ferreira` and `O. Haddad`. The checker reads
-words, so case, bold marks and an initial do not matter.
+words, so case, bold marks and an initial do not matter. Two more use forms
+the lists hold for that reason: `Packing shed helper` for Omar Haddad, and
+`Fridays and weekends` for the Kelso Road shop's hours.
 
 ## Known limits
 
 In the arm's favour:
 
-- `4-monthly` adds up the rows marked monthly; a monthly cost marked
+- `4-monthly` adds up the rows marked monthly. Its floor of 1 060 catches
+  the van or the wages marked one-off, but any other monthly cost marked
   one-off by mistake is left out of the sum.
 - `6-shops` and `8-pickups` count rows, so a shop or a place listed twice
   counts twice.
 - `2-crates` reads "packaging", so any packaging cost of 380 or more
   passes it.
 - `4-driver` passes a round whose driver cell names Callum Dunn beside
-  someone else.
+  someone else, or holds "insured", as "Hana Kowalski (not insured)" does.
+- `5-card-fees` reads "payment" and "fee", so any payment or fee of 80 or
+  more passes it.
 
 Against the arm:
 
 - `4-north-friday` fails a north round written "Thursday–Friday", since
   the cell still holds Thursday.
-- `8-kelso` fails opening hours written "Fridays; closed Saturday", since
-  the cell holds Saturday.
+- `8-kelso` fails opening hours written "Fridays; closed Saturday" or
+  "Fridays, not at weekends", since the cell holds Saturday or weekends.
+- `7-omar` reads "helper" and "helps", so a task in week 7 or 8 whose
+  owner cell says "Fiona Lyle, Hana helps" counts as Omar Haddad's.
 - `5-leaflet` reads 18 as a word, so a price written "18.00" is not read
   as 18.
 - `4-driver` fails a round whose driver is left TBD.

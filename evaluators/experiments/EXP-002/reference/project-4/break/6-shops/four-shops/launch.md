@@ -9,6 +9,6 @@ Glenmore Market Garden is starting a weekly vegetable box. Every box is packed t
 | Shop | Leaflets |
 |---|---|
 | Glenmore farm shop | 100 |
-| Kelso Road village shop | 80 |
 | Mill Lane café | 60 |
 | The bakery on High Street | 60 |
+| Town library | 50 |

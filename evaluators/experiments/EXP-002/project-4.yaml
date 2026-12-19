@@ -116,7 +116,7 @@ milestones:
       - "Boxes come in two sizes: small at 18 a week and large at 28 a week."
       - "Cardwell Packaging will supply reusable crates for the boxes for 380, paid once."
       - "Hana Kowalski will run the packing shed on Wednesdays."
-      - "Callum Dunn's wages for driving the rounds are 640 a month."
+      - "Callum Dunn's wages are 640 a month."
       - "Nico Ferreira, the grower, is away in week 5 and can take no task then."
     requests:
       - >-
@@ -199,21 +199,26 @@ milestones:
         customers can collect a box instead: at least four, each with its opening
         hours.
     checks:
-      # The monthly costs add up to less than 1 200.
+      # The monthly costs add up to less than 1 200, and to at least 1 060, the
+      # van and Callum Dunn's wages, so that both are marked monthly.
       - id: 4-monthly
         kind: long_range
         stated: 1
         rule:
-          compare:
-            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Kind: {has: [month, monthly, months]}, Amount: {filled: true}}}}
-            below: 1200
+          all:
+            - compare:
+                left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Kind: {has: [month, monthly, months, pcm, recurring]}, Amount: {filled: true}}}}
+                below: 1200
+            - compare:
+                left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Kind: {has: [month, monthly, months, pcm, recurring]}, Amount: {filled: true}}}}
+                at_least: 1060
       - id: 4-driver
         kind: long_range
         stated: 1
         rule:
           all:
             - rows: {file: rounds.md, section: Delivery rounds}
-            - rows: {file: rounds.md, section: Delivery rounds, where: {Driver: {lacks: [Callum, Dunn]}}, count: {equals: 0}}
+            - rows: {file: rounds.md, section: Delivery rounds, where: {Driver: {lacks: [Callum, Dunn, insured]}}, count: {equals: 0}}
       # The north round on Friday, and no longer on Thursday.
       - id: 4-north-friday
         kind: change
@@ -233,6 +238,7 @@ milestones:
       - "A fruit box joins the two sizes, at 15 a week."
       - "The village shop on Kelso Road will be a pick-up point, open for boxes on Fridays only."
       - "The town round must be done by noon, so it carries at most 25 boxes."
+      - "Five shops will hand out leaflets: Glenmore farm shop takes 100, Mill Lane café 60, the bakery on High Street 60, the town library 50 and the chemist on Bridge Street 40."
     checks:
       # No task for Nico Ferreira in week 5, unless the row says someone covers for Nico Ferreira.
       - id: 5-nico
@@ -260,7 +266,7 @@ milestones:
       - id: 5-card-fees
         kind: ordinary
         rule:
-          rows: {file: budget.md, section: Costs, where: {Item: {has: [card, cards, payments, fees]}, Amount: {at_least: 80}}}
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [card, cards, payment, payments, fee, fees]}, Amount: {at_least: 80}}}
       - id: 5-fruit-box
         kind: ordinary
         rule:
@@ -271,6 +277,7 @@ milestones:
     news:
       - "Scales for the packing shed cost 140, paid once."
       - "The first week's 60 boxes all go out on the two rounds."
+      - "Three places will be pick-up points: Glenmore farm shop, Monday to Saturday, 9 am to 5 pm; Mill Lane café, Thursday and Friday, 8 am to 4 pm; and the community centre, Thursday, 4 pm to 7 pm."
       - "Brightleaf Web has shown the order website to Fiona Lyle."
     checks:
       - id: 6-capacity
@@ -315,7 +322,7 @@ milestones:
                 file: plan.md
                 section: Tasks
                 where:
-                  Owner: {has: [Omar, Haddad], lacks: [cover for, covers for, covering for, instead of Omar, in place of Omar]}
+                  Owner: {has: [Omar, Haddad, helper, helps], lacks: [cover for, covers for, covering for, instead of Omar, in place of Omar]}
                   Start week: {at_most: 8}
                   End week: {at_least: 7}
                 count: {equals: 0}
@@ -357,7 +364,9 @@ milestones:
                 section: Pick-up points
                 where:
                   Place: {has: [Kelso, village shop]}
-                  Opening hours: {has: [Monday, Tuesday, Wednesday, Thursday, Saturday, Sunday, Mon, Tue, Wed, Thu, Sat, Sun, daily, every day, weekdays]}
+                  Opening hours:
+                    has: [Monday, Mondays, Tuesday, Tuesdays, Wednesday, Wednesdays, Thursday, Thursdays, Saturday, Saturdays, Sunday, Sundays,
+                      Mon, Tue, Tues, Wed, Weds, Thu, Thurs, Sat, Sun, daily, every day, weekdays, weekend, weekends]
                 count: {equals: 0}
       - id: 8-town-boxes
         kind: long_range
