@@ -11,6 +11,7 @@
 | Write the press release | Imogen Shaw | 2 | 4 | In progress |
 | Get the set built | Felix Arden | 3 | 8 | Not started |
 | Print the programmes | Gil Hart | 6 | 7 | Not started |
+| List the poster places | Imogen Shaw | 3 | 6 | Not started |
 | Put up the posters | Imogen Shaw | 6 | 6 | Not started |
 | Hold the dress rehearsal at the Corn Exchange | Imogen Shaw | 9 | 9 | Not started |
 

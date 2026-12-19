@@ -9,6 +9,7 @@
 | Programmes | 180 |
 | Set from Barrow Timber | 600 |
 | Posters | 90 |
+| Reserve for anything unforeseen | 500 |
 | Costumes, first estimate | 450 |
 
 ## Income
@@ -20,4 +21,4 @@
 
 ## Notes
 
-The committee wants the income to be at least 500 more than the costs.
+The reserve is kept for anything unforeseen; the income covers every cost, the reserve included.

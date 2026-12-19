@@ -8,7 +8,7 @@
 | Mayor | Ezra Cole |
 | Widow | Mina Sato |
 | Sailor | Teo Lindgren |
-| Child | Ada Quinn |
+| Child | Ada Quinn, replacing Pip Dalton |
 | Child (first cast) | **P. DALTON** |
 
 ## Crew

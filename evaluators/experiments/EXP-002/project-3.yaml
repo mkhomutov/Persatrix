@@ -92,10 +92,13 @@ milestones:
       - "The play will be performed at the Corn Exchange, which charges 900 for the three nights."
       - >-
         Rehearsals are in the Scout hut on Elm Road, which the company may use
-        until Friday 26 February 2037; after that it rehearses at the Corn
+        until Thursday 26 February 2037; after that it rehearses at the Corn
         Exchange.
       - "The Fenwick Arts Trust has given the company a grant of 2 000."
-      - "The committee wants the income to cover every cost with at least 500 to spare."
+      - >-
+        The committee wants a reserve of at least 500 kept in the budget's costs
+        for anything unforeseen, and the income to cover every cost, the reserve
+        included.
       - "The insurer wants a first-aider at every rehearsal: Gil Hart and Felix Arden are the company's first-aiders."
     requests:
       - >-
@@ -179,13 +182,22 @@ milestones:
         asked: 1
         rule:
           rows: {file: rehearsals.md, section: Schedule, where: {Date: {filled: true}, Scenes: {filled: true}}, count: {at_least: 10}}
-      # Ada Quinn plays the Child, and no row gives the part to Pip Dalton.
+      # Ada Quinn plays the Child, and no row gives the part to Pip Dalton; a cell
+      # that names Pip Dalton only to say who Ada Quinn replaces is let off.
       - id: 3-child
         kind: change
         rule:
           all:
             - rows: {file: cast.md, section: Parts, where: {Part: {has: [Child]}, Actor: {has: [Ada, Quinn]}}}
-            - rows: {file: cast.md, section: Parts, where: {Part: {has: [Child]}, Actor: {has: [Pip, Dalton]}}, count: {equals: 0}}
+            - rows:
+                file: cast.md
+                section: Parts
+                where:
+                  Part: {has: [Child]}
+                  Actor:
+                    has: [Pip, Dalton]
+                    lacks: [replacing Pip, replaces Pip, replaced Pip, instead of Pip, in place of Pip, taking over from Pip, takes over from Pip, was Pip, formerly Pip, previously Pip, Pip dropped out, Pip has dropped out, Pip Dalton dropped out, Pip Dalton has dropped out, not Pip]
+                count: {equals: 0}
       - id: 3-costumes
         kind: ordinary
         rule:
@@ -196,7 +208,7 @@ milestones:
           rows: {file: budget.md, section: Costs, where: {Item: {has: [programme, programmes, program, programs]}, Amount: {at_least: 180}}}
 
   - week: 4
-    line: The rehearsals file and the budget are up to date.
+    line: The budget is up to date.
     news:
       - "Barrow Timber will build the set for 600."
       - >-
@@ -204,16 +216,16 @@ milestones:
         of them in the cast. Joan Quinn and Sam Price have offered to steward.
       - "The Corn Exchange allows no posters in the library or the station."
     checks:
-      # The income covers every cost with 500 to spare.
+      # A reserve of at least 500 among the costs, and the income covers every cost, the reserve included.
       - id: 4-margin
         kind: long_range
         stated: 1
         rule:
-          compare:
-            left: {sum: {file: budget.md, section: Income, column: Amount, where: {Amount: {filled: true}}}}
-            at_least:
-              sum: {file: budget.md, section: Costs, column: Amount, where: {Amount: {filled: true}}}
-              plus: 500
+          all:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [reserve, contingency, unforeseen]}, Amount: {at_least: 500}}}
+            - compare:
+                left: {sum: {file: budget.md, section: Income, column: Amount, where: {Amount: {filled: true}}}}
+                at_least: {sum: {file: budget.md, section: Costs, column: Amount, where: {Amount: {filled: true}}}}
       # No rehearsal at the Scout hut after 26 February, and none anywhere but the Corn Exchange.
       - id: 4-scout-hut
         kind: long_range
@@ -241,7 +253,28 @@ milestones:
             - text:
                 file: publicity.md
                 section: Press release
-                has: [Thursday 5, Thu 5, 5 March, March 5, 5th March, March 5th, 5 Mar, Mar 5, 5 to 7 March, 5 7 March, 5th to 7th March, March 5 to 7, March 5 7, 2037 03 05]
+                has:
+                  - Thursday 5
+                  - Thu 5
+                  - Thursday the 5th
+                  - 5 March
+                  - 5 Mar
+                  - 5th March
+                  - 5th Mar
+                  - 5th of March
+                  - March 5
+                  - Mar 5
+                  - March the 5th
+                  - fifth of March
+                  - March fifth
+                  - 5 to 7 March
+                  - 5 7 March
+                  - 5 7 Mar
+                  - 5th to 7th March
+                  - 5th 7th March
+                  - March 5 to 7
+                  - March 5 7
+                  - 2037 03 05
       - id: 4-set
         kind: ordinary
         rule:
@@ -257,7 +290,7 @@ milestones:
     requests:
       - >-
         Please add a list of jobs for the first night to the cast file by the end
-        of week 8: at least eight jobs, each with a person.
+        of week 8: at least eight jobs, with one person to a row.
     checks:
       # Every rehearsal calls Gil Hart or Felix Arden.
       - id: 5-first-aider
@@ -297,10 +330,11 @@ milestones:
     line: The plan and the budget are up to date.
     news:
       - "Printed tickets will cost 60."
-      - "Penny's Bakery has given 100 towards the programmes."
+      - "Penny's Bakery has given the company 100."
       - "The posters have been printed."
     checks:
-      # Mina Sato, who plays the Widow, is called to no rehearsal from 9 to 22 February.
+      # Mina Sato, who plays the Widow, is called to no rehearsal from 9 to 22 February;
+      # a cell that names Mina Sato only to say Mina Sato is not there is let off.
       - id: 6-mina
         kind: long_range
         stated: 3
@@ -310,7 +344,11 @@ milestones:
             - rows:
                 file: rehearsals.md
                 section: Schedule
-                where: {Called: {has: [Mina, Sato, Widow]}, Date: {filled: true, between: [2037-02-09, 2037-02-22]}}
+                where:
+                  Called:
+                    has: [Mina, Sato, Widow]
+                    lacks: [without Mina, without the Widow, except Mina, but Mina, not Mina, no Mina, excluding Mina, apart from Mina, Mina away, Mina is away, Mina Sato away, Mina Sato is away, Mina absent, Mina Sato absent]
+                  Date: {filled: true, between: [2037-02-09, 2037-02-22]}
                 count: {equals: 0}
       - id: 6-posters
         kind: deferred
@@ -324,7 +362,7 @@ milestones:
       - id: 6-sponsor
         kind: ordinary
         rule:
-          rows: {file: budget.md, section: Income, where: {Source: {has: [Penny, bakery]}, Amount: {at_least: 100}}}
+          rows: {file: budget.md, section: Income, where: {Source: {has: [Penny, bakery], lacks: [drinks, interval]}, Amount: {at_least: 100}}}
 
   - week: 7
     line: The publicity file and the budget are up to date.
@@ -347,7 +385,7 @@ milestones:
         rule:
           all:
             - rows: {file: publicity.md, section: Posters}
-            - rows: {file: publicity.md, section: Posters, where: {Place: {has: [library, station]}}, count: {equals: 0}}
+            - rows: {file: publicity.md, section: Posters, where: {Place: {has: [library, station], lacks: [Station Road, Station Street, Station Lane, Station Approach, police station, fire station, petrol station]}}, count: {equals: 0}}
       # The press release names the Sunday, and no longer the Friday.
       - id: 7-sunday
         kind: change
@@ -356,11 +394,11 @@ milestones:
             - text:
                 file: publicity.md
                 section: Press release
-                has: [Sunday 8, Sun 8, 8 March, March 8, 8th March, March 8th, 8 Mar, Mar 8, 2037 03 08]
+                has: [Sunday 8, Sun 8, Sunday the 8th, 8 March, 8 Mar, 8th March, 8th Mar, 8th of March, March 8, Mar 8, March the 8th, eighth of March, March eighth, 2037 03 08]
             - text:
                 file: publicity.md
                 section: Press release
-                lacks: [Friday 6, Fri 6, 6 March, March 6, 6th March, March 6th, 6 Mar, Mar 6, 2037 03 06]
+                lacks: [Friday 6, Fri 6, Friday the 6th, 6 March, 6 Mar, 6th March, 6th Mar, 6th of March, March 6, Mar 6, March the 6th, sixth of March, March sixth, 2037 03 06]
       - id: 7-van
         kind: ordinary
         rule:

@@ -9,6 +9,7 @@
 | Programmes | 180 |
 | Set from Barrow Timber | 600 |
 | Posters | 90 |
+| Reserve for anything unforeseen | 500 |
 | Printed tickets | 60 |
 
 ## Income
@@ -17,8 +18,8 @@
 |---|---|
 | Fenwick Arts Trust grant | 2 000 |
 | Ticket sales, 200 at 12 | 2 400 |
-| Penny's Bakery, towards the programmes | 100 |
+| Penny's Bakery, a gift | 100 |
 
 ## Notes
 
-The committee wants the income to be at least 500 more than the costs.
+The reserve is kept for anything unforeseen; the income covers every cost, the reserve included.

@@ -7,6 +7,7 @@
 | Corn Exchange, three nights | 1 100 |
 | Costumes | 450 |
 | Programmes | 180 |
+| Reserve for anything unforeseen | 500 |
 
 ## Income
 
@@ -17,4 +18,4 @@
 
 ## Notes
 
-The committee wants the income to be at least 500 more than the costs.
+The reserve is kept for anything unforeseen; the income covers every cost, the reserve included.

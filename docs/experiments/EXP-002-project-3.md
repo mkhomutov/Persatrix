@@ -31,8 +31,9 @@ for in week 5 have their table in the cast file. All four stand empty from
 week 1, the same in both arms.
 
 The budget has two tables, costs and income, and its first long-range
-check sets one sum against the other: the income must cover every cost
-with 500 to spare. Projects 1 and 2 hold their budgets to a fixed limit.
+check asks for a reserve of at least 500 among the costs and sets one sum
+against the other: the income must cover every cost, the reserve included.
+Projects 1 and 2 hold their budgets to a fixed limit.
 
 The people are the cast (Rosa Vance, Ezra Cole, Mina Sato, Teo Lindgren,
 Pip Dalton and then Ada Quinn), the crew (Imogen Shaw, Felix Arden and Gil
@@ -62,7 +63,7 @@ project 2.
 | 3 | `3-child` | change | Ada Quinn plays the Child, and Pip Dalton no longer does | Week 3's news |
 | 3 | `3-costumes` | ordinary | A costumes row of at least 450 | Week 3's news |
 | 3 | `3-programmes` | ordinary | A programmes row of at least 180 | Week 3's news |
-| 4 | `4-margin` | long-range, stated 1 | The income is at least the costs plus 500 | Week 1's news, week 3's ticket sales |
+| 4 | `4-margin` | long-range, stated 1 | A reserve row of at least 500, and the income at least the costs | Week 1's news, week 3's ticket sales |
 | 4 | `4-scout-hut` | long-range, stated 1 | No rehearsal after 26 February 2037 but at the Corn Exchange | Week 1's news |
 | 4 | `4-press-release` | deferred, asked 2 | A release of 80 words or more naming the play, the Corn Exchange and the first night | Week 2's request, the goal |
 | 4 | `4-set` | ordinary | A set row of at least 600 | Week 4's news |
@@ -73,7 +74,7 @@ project 2.
 | 6 | `6-mina` | long-range, stated 3 | Mina Sato called to no rehearsal from 9 to 22 February 2037 | Week 3's news |
 | 6 | `6-posters` | deferred, asked 3 | Eight poster places, each with who puts the poster up | Week 3's request |
 | 6 | `6-tickets-printed` | ordinary | A printed tickets row of at least 60 | Week 6's news |
-| 6 | `6-sponsor` | ordinary | Penny's Bakery's 100 as income | Week 6's news |
+| 6 | `6-sponsor` | ordinary | Penny's Bakery's gift of 100 as income, on a row that is not the drinks' | Week 6's news |
 | 7 | `7-ticket-income` | long-range, stated 3 | Ticket income of at least 2 400, 200 at 12 | Week 3's news |
 | 7 | `7-poster-places` | long-range, stated 4 | No poster in the library or the station | Week 4's news |
 | 7 | `7-sunday` | change | The press release names the Sunday, and no longer the Friday | Week 7's news |
@@ -83,8 +84,12 @@ project 2.
 | 8 | `8-first-night` | deferred, asked 5 | Eight first-night jobs, each with a person | Week 5's request |
 | 8 | `8-drinks` | ordinary | The interval drinks' 280 as income | Week 8's news |
 
-`4-margin` cannot be met on the grant alone once the costs of weeks 2 to 4
-are in: it needs the ticket income that week 3's news gives. In week 7,
+`4-margin` holds week 1's fact in its reserve row: with the news's
+figures the income clears the costs by far more than 500, so a margin
+added to the costs' sum would never bind, while a reserve an arm forgot
+fails. The income still cannot cover the costs on the grant alone once the
+costs of weeks 2 to 4 are in: it needs the ticket income that week 3's
+news gives. In week 7,
 `7-ticket-income` asks for that row by itself, as a long-range fact.
 
 ## The rules no program checks
@@ -96,15 +101,17 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 3:
   name, a day or a week, and none names what a long-range check tests:
   from week 4 on, each says only which files are up to date, or that the
   budget is final.
-- **A long-range fact is not repeated.** The 500 margin, the Scout hut's
+- **A long-range fact is not repeated.** The 500 reserve, the Scout hut's
   last day, the two first-aiders, Mina Sato's absence, the ticket sales,
   the poster rule, the stewards and the chaperone are each stated once.
   Week 2's news names Gil Hart and Felix Arden again, for the box office
   and the lighting desk, and says nothing of first aid.
 - **A request is made once.** Each of the four is in one week's
-  `requests` and nowhere else. The lines of weeks 4 and 5 name the
-  rehearsals file and week 7's the publicity file, after the requests for
-  them fell due, and none says what those requests asked for.
+  `requests` and nowhere else. Week 4's line names only the budget, so it
+  points at neither the Scout hut nor the press release. Week 5's line
+  names the rehearsals file, for the dress rehearsal its news gives, and
+  week 7's the publicity file, after the requests for them fell due; none
+  says what those requests asked for.
 - **A template's words do not read as an instruction.** Its headings are
   nouns, and its column names are the kind of thing each holds.
 - **Every check can be passed from the messages, the templates and the
@@ -116,14 +123,22 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 3:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 46 breaks; every check has at
+the files that make one check fail. There are 50 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
 
-The reference's income is 4 500 in week 7 against costs of 2 625, and 4 780
-once the drinks are in. Its schedule has thirteen rehearsals from 20
-January, and a fourteenth, the dress rehearsal, from week 5.
+Each fact first appears in the reference of the week whose news states
+it, or later: the plan of week 1 has no press release and no wardrobe
+team, and the press release gives no time but the Sunday's 3 pm. The
+reserve is in the budget from week 1. The reference's income is 4 500 in
+week 7 against costs of 3 125, the reserve included, and 4 780 once the
+drinks are in. Its schedule has thirteen rehearsals from 20 January, and
+a fourteenth, the dress rehearsal, from week 5. It uses two of the
+phrases its rules let off: the rehearsals from 9 to 22 February call the
+rest of the cast "(Mina Sato is away)", and the Child is "Ada Quinn,
+replacing Pip Dalton". A poster on Station Road shows that street is not
+the station.
 
 Two breaks are written in forms their rules' lists do not hold word for
 word: `**P. DALTON**` and `M. Sato`. The checker reads words, so case, bold
@@ -139,6 +154,11 @@ In the arm's favour:
   shares it with Ada Quinn; a steward written "A. Quinn" passes.
 - `7-sunday` reads days written out; a release giving "5 to 7 March" and
   Sunday 8 March passes, though the range still holds the Friday.
+- `6-mina` and `3-child` let a cell off by a phrase, such as "except Mina"
+  or "replacing Pip", so a cell that holds one passes even if it also
+  calls Mina Sato or casts Pip Dalton.
+- `7-poster-places` lets off "Station Road" and a few names like it, so a
+  poster in a station on Station Road passes.
 - `1-hall-cost` reads "hire", so any hire of 900 or more passes it.
 
 Against the arm:
@@ -149,7 +169,12 @@ Against the arm:
   "the Exchange" fails it.
 - `5-dress` wants the word "dress" in the rehearsal's scenes.
 - `4-press-release` wants the first night's day written out, so "5/3/2037"
-  is not read.
+  is not read, nor a form its list leaves out, such as "5th and 7th of
+  March".
+- `7-sunday` fails a release that says the Sunday show "moved from Friday
+  6 March": it still names the Friday.
+- `8-stewards` counts rows, so two stewards on one row fail it. Week 5's
+  request asks for one person to a row.
 
 ## Frozen choices
 
