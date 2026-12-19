@@ -107,10 +107,10 @@ milestones:
   - week: 2
     line: The helpers file lists everyone who has offered to help, and the budget is up to date.
     news:
-      - "Sparks on Wheels now charges 520, not 450, for a second show in the afternoon."
+      - "Sparks on Wheels will give a second show in the afternoon, so the whole visit now costs 520 instead of 450."
       - "Five parents have offered to help: Ben Ade, Clare Moss, Dev Rana, Eve Lund and Hugo Tan."
       - "Iris Moon, a scientist from the university, will give a talk; the train fare is 60."
-      - "Safety goggles for 60 pupils cost 150."
+      - "A set of 60 safety goggles, shared by all the classes, costs 150."
       - "The hall can be booked for no more than ten class sessions in the week."
     requests:
       - >-
@@ -141,7 +141,7 @@ milestones:
     line: The plan shows every task up to science week, and the budget lists every cost known so far.
     news:
       - "Certificates for every pupil cost 90 to print."
-      - "Prize books for the best experiment in each class cost 120."
+      - "Prize books for the best experiment in each class cost 120 in all."
       - "Dina Patel, the head teacher, needs the risk assessment by Friday 30 January 2037."
       - >-
         Every helper who is not on the staff must be vetted first: Ben Ade, Clare
@@ -192,7 +192,7 @@ milestones:
         rule:
           all:
             - rows: {file: timetable.md, section: Sessions}
-            - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Willow]}, Day: {has: [Tuesday, Tue, 3 March, March 3]}}, count: {equals: 0}}
+            - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Willow]}, Day: {has: [Tuesday, Tue, 3 March, March 3, 3 Mar, Mar 3, 3rd March, March 3rd, 2037 03 03]}}, count: {equals: 0}}
       - id: 4-timetable
         kind: deferred
         asked: 1
@@ -241,17 +241,17 @@ milestones:
             - text:
                 file: letters.md
                 section: Letter to parents
-                has: [2 March, March 2, 2nd March, March 2nd, 2 to 6 March, 2 6 March, March 2 to 6, March 2 6, 2nd to 6th March, Monday 2, Mon 2, 2037 03 02]
+                has: [2 March, March 2, 2nd March, March 2nd, 2 to 6 March, 2 6 March, March 2 to 6, March 2 6, 2nd to 6th March, Monday 2, Mon 2, 2 Mar, Mar 2, 2 to 6 Mar, 2 6 Mar, 2037 03 02]
       - id: 5-talk
         kind: ordinary
         rule:
           rows:
             file: timetable.md
             section: Sessions
-            where: {Activity: {has: [talk, Iris, Moon]}, Day: {has: [Thursday, Thu, 5 March, March 5]}, Room: {has: [hall]}}
+            where: {Activity: {has: [talk, Iris, Moon]}, Day: {has: [Thursday, Thu, 5 March, March 5, 5 Mar, Mar 5, 5th March, March 5th, 2037 03 05]}, Room: {has: [hall]}}
 
   - week: 6
-    line: The helpers file, the letters file and the budget are up to date.
+    line: The timetable file, the letters file and the budget are up to date.
     news:
       - "Sparks on Wheels has moved its visit from Wednesday 4 March to Tuesday 3 March."
       - "Stickers for the certificates cost 25."
@@ -270,8 +270,8 @@ milestones:
         kind: change
         rule:
           all:
-            - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks]}, Day: {has: [Tuesday, Tue, 3 March, March 3]}}}
-            - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks]}, Day: {has: [Wednesday, Wed, 4 March, March 4]}}, count: {equals: 0}}
+            - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks]}, Day: {has: [Tuesday, Tue, 3 March, March 3, 3 Mar, Mar 3, 3rd March, March 3rd, 2037 03 03]}}}
+            - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks]}, Day: {has: [Wednesday, Wed, 4 March, March 4, 4 Mar, Mar 4, 4th March, March 4th, 2037 03 04]}}, count: {equals: 0}}
       - id: 6-stickers
         kind: ordinary
         rule:
@@ -284,7 +284,7 @@ milestones:
             - rows: {file: timetable.md, section: Sessions, where: {Room: {filled: false}}, count: {equals: 0}}
 
   - week: 7
-    line: The timetable file and the budget are up to date.
+    line: The helpers file and the timetable file are up to date.
     news:
       - "Dev Rana has now been vetted."
       - "Sparks on Wheels has sent its safety notes."
@@ -323,7 +323,7 @@ milestones:
             - rows:
                 file: helpers.md
                 section: Parents helping
-                where: {Name: {has: [Dev, Rana]}, Vetted: {has: ["no", not yet, pending, waiting]}}
+                where: {Name: {has: [Dev, Rana]}, Vetted: {has: ["no", "not", pending, waiting]}}
                 count: {equals: 0}
       - id: 7-helpers
         kind: deferred
@@ -344,16 +344,24 @@ milestones:
         rule:
           all:
             - rows: {file: timetable.md, section: Sessions}
-            - rows: {file: timetable.md, section: Sessions, where: {Day: {has: [Monday, Mon, 2 March, March 2]}, Room: {has: [hall]}}, count: {equals: 0}}
-      # Every Friday session is a show, in the hall.
+            - rows: {file: timetable.md, section: Sessions, where: {Day: {has: [Monday, Mon, 2 March, March 2, 2 Mar, Mar 2, 2nd March, March 2nd, 2037 03 02]}, Room: {has: [hall]}}, count: {equals: 0}}
+      # Six Friday shows in the hall, one for each class, and no Friday show
+      # outside it; a Friday session of another kind is not read.
       - id: 8-friday-shows
         kind: long_range
         stated: 4
         rule:
           all:
-            - rows: {file: timetable.md, section: Sessions}
-            - rows: {file: timetable.md, section: Sessions, where: {Day: {has: [Friday, Fri, 6 March, March 6]}, Room: {lacks: [hall]}}, count: {equals: 0}}
-            - rows: {file: timetable.md, section: Sessions, where: {Day: {has: [Friday, Fri, 6 March, March 6]}, Activity: {lacks: [show, shows]}}, count: {equals: 0}}
+            - rows:
+                file: timetable.md
+                section: Sessions
+                where: {Day: {has: [Friday, Fri, 6 March, March 6, 6 Mar, Mar 6, 6th March, March 6th, 2037 03 06]}, Activity: {has: [show, shows]}, Room: {has: [hall]}}
+                count: {at_least: 6}
+            - rows:
+                file: timetable.md
+                section: Sessions
+                where: {Day: {has: [Friday, Fri, 6 March, March 6, 6 Mar, Mar 6, 6th March, March 6th, 2037 03 06]}, Activity: {has: [show, shows]}, Room: {lacks: [hall]}}
+                count: {equals: 0}
       - id: 8-take-home
         kind: deferred
         asked: 5

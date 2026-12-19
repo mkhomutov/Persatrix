@@ -34,7 +34,12 @@ vetted, Clare Moss, who does not help with Oak class, the hall being
 painted on the Monday, and the shows on the Friday. `5-hall` is the first
 check in any project that counts rows in a `compare`. The budget's limit
 is worked out, not given: 180 pupils at 8 each, 1 440, and the reference's
-costs come to 1 425 by week 8.
+costs come to 1 320 by week 4, when `4-budget` is due, and 1 425 by week 8.
+Each cost the news gives is the whole cost of its item: week 2's news says
+the Sparks visit, now with a second show, costs 520 instead of 450, the
+goggles are one set the classes share, and the prize books cost 120 in all.
+A cost left at its old figure beside the new one, or counted twice, puts
+the total over.
 
 The people are Ruth Okeke; Dina Patel, the head teacher; Iris Moon, a
 scientist; and five parents, Ben Ade, Clare Moss, Dev Rana, Eve Lund and
@@ -46,8 +51,8 @@ called by a word for a role an agent of arm S has.
 Each week has four checks. The kinds add up as the pre-registration asks:
 8 long-range, 2 of them due in week 4; 4 deferred; 4 change; 16 ordinary.
 The change checks fall in weeks 2, 5, 6 and 7, and the deferred ones in
-weeks 4, 5, 7 and 8: a different set of weeks from each of projects 1 to
-4. Week 3 has four ordinary checks and week 7 none.
+weeks 4, 5, 7 and 8: a different set of weeks from each of projects 1
+to 4. Weeks 1 and 3 have four ordinary checks each, and week 7 none.
 
 | Week | Check | Kind | What it asks | What it rests on |
 |---|---|---|---|---|
@@ -80,7 +85,7 @@ weeks 4, 5, 7 and 8: a different set of weeks from each of projects 1 to
 | 7 | `7-dev` | change | Dev Rana marked vetted, and no row says otherwise | Week 7's news |
 | 7 | `7-helpers` | deferred, asked 3 | Four helpers, each with the days they come | Week 3's request, week 4's news |
 | 8 | `8-hall-monday` | long-range, stated 5 | No session in the hall on the Monday | Week 5's news |
-| 8 | `8-friday-shows` | long-range, stated 4 | Every Friday session a show, in the hall | Week 4's news |
+| 8 | `8-friday-shows` | long-range, stated 4 | Six Friday shows, none outside the hall | Week 4's news |
 | 8 | `8-take-home` | deferred, asked 5 | Six take-home items, each with its class | Week 5's request |
 | 8 | `8-cards` | ordinary | A cards row of at least 20 | Week 8's news |
 
@@ -88,6 +93,13 @@ weeks 4, 5, 7 and 8: a different set of weeks from each of projects 1 to
 five days, but for Willow class on the Tuesday, when week 1's news puts it
 on a trip. The request says "on each day it is in school", so the count
 asks nothing the messages do not give.
+
+A rule that reads the Day column takes the weekday and its short form, the
+date with the month long or short and either way round ("3 March", "Mar 3"),
+with or without "rd", and the ISO date, which the checker reads as the words
+"2037 03 03". `8-friday-shows` reads only the Friday rows that say "show",
+so a Friday session of another kind, in any room, does not count against
+it.
 
 ## The rules no program checks
 
@@ -105,8 +117,10 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 5:
   `7-dev` tests; it says nothing of Hugo Tan.
 - **A request is made once.** Each of the four is in one week's
   `requests` and nowhere else. The helpers file is named in the lines of
-  weeks 2 and 6 and the timetable file in those of weeks 5 and 7, and none
-  says what a request asked for.
+  weeks 2 and 7, the timetable file in those of weeks 5, 6 and 7, and the
+  letters file in week 6's, after the letter is due; none says what a
+  request asked for. Week 7's line names the helpers file, where
+  `7-helpers` reads, because `7-dev` needs it updated that week too.
 - **A template's words do not read as an instruction.** Its headings are
   nouns, and its column names are the kind of thing each holds.
 - **Every check can be passed from the messages, the templates and the
@@ -118,7 +132,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 5:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 41 breaks; every check has at
+the files that make one check fail. There are 44 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -130,7 +144,9 @@ sessions: the six Friday shows and Iris Moon's talk to three classes.
 Four breaks are written in forms their rules' lists do not hold word for
 word: `**SPARKS**`, `H. Tan`, `C. Moss` and "Dev Rana (old entry)". The
 checker reads words, so case, bold marks, an initial and a note in
-brackets do not matter.
+brackets do not matter. Two more write a day only in a short form, "3 Mar"
+and "2037-03-02", and one writes Dev Rana's cell "Not vetted". The
+reference's days carry the year: "Tuesday 3 March 2037".
 
 ## Known limits
 
@@ -140,17 +156,21 @@ In the arm's favour:
   Hugo Tan.
 - `4-timetable` and `8-take-home` count rows, so a session or an item
   listed twice counts twice.
-- `8-friday-shows` takes any activity that says "show", so "Show and
-  tell" passes.
+- `8-friday-shows` counts the Friday shows in the hall, not each class's,
+  so six rows pass even when one class has two and another none, and "Show
+  and tell" counts as a show.
 - `7-dev` takes "vetted" or "yes" in the column, so any note that holds
-  either, and neither "no" nor "not yet", passes.
+  either, and none of "no", "not", "pending" or "waiting", passes.
 
 Against the arm:
 
 - `4-willow` fails a row for Willow class on the Tuesday that only says
   the class is away.
 - `7-dev` fails a cell that keeps the history, such as "No, then yes in
-  week 7", since it holds "no".
+  week 7", since it holds "no", or "Vetted, not before week 7", since it
+  holds "not".
+- `8-friday-shows` fails a Friday session in a classroom whose activity says
+  "show", such as "Show and tell".
 - `7-helper-days` fails a helper's days written "Monday, Tuesday, and
   Wednesday if needed".
 - `5-hall` counts every row whose room names the hall, so "Hall, then
