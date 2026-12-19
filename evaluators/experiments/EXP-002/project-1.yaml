@@ -97,6 +97,7 @@ milestones:
       - "Hollis Fitouts has quoted 18 000 for the fit-out: counters, shelving, flooring and lighting."
       - "The owners have set the budget for opening the shop at 60 000 at the most."
       - "Every cost over 500 must be approved by Tomasz Wren, the bakery's co-owner."
+      - "The shop will open from 7 am to 3 pm, Tuesday to Sunday, and close on Mondays."
     requests:
       - >-
         Please list the equipment the shop needs in the fit-out file by the end
@@ -124,8 +125,8 @@ milestones:
   - week: 2
     line: >-
       The fit-out file sets out the works and who does them; the staffing file
-      lists the jobs the shop needs; and the budget lists every cost known so
-      far.
+      has a row for each person the shop needs; and the budget lists every cost
+      known so far.
     news:
       - "Hollis Fitouts can start the works in week 3 and needs four weeks to finish them."
       - "Bright Ovens will supply the deck oven for 9 500 and deliver it in week 6."
@@ -133,7 +134,8 @@ milestones:
       - "Maya Okonkwo, the head baker, is on leave in weeks 5 and 6 and can take no task then."
       - >-
         The shop needs a manager and three counter staff. Priya Nair has
-        accepted the manager's job and starts on Monday 2 February 2037.
+        accepted the manager's job, starts on Monday 2 February 2037, and will
+        hold the shop's keys, so Priya Nair opens the shop each morning.
     requests:
       - >-
         Please add a training day for each of the four new staff to the staffing
@@ -177,19 +179,15 @@ milestones:
         The sign over the shop front needs the council's advertising consent,
         which takes three weeks to grant.
       - "The bank's loan needs the budget to keep a contingency of at least 10% of all the other costs."
-      - "The shop will open from 7 am to 3 pm, Tuesday to Sunday, and close on Mondays."
     checks:
-      # A row at the new quote, and none left at the old one.
+      # The fit-out's rows add up to the new quote, whether it is one row or the
+      # old quote with the levelling beside it.
       - id: 3-fit-out-quote
         kind: change
         rule:
-          all:
-            - rows: {file: budget.md, section: Costs, where: {Item: {has: [fit-out, fit out, fitout, Hollis]}, Amount: {equals: 22000}}}
-            - rows:
-                file: budget.md
-                section: Costs
-                where: {Item: {has: [fit-out, fit out, fitout, Hollis]}, Amount: {filled: true, equals: 18000}}
-                count: {equals: 0}
+          compare:
+            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {has: [fit-out, fit out, fitout, Hollis, levelling, leveling]}, Amount: {filled: true}}}}
+            equals: 22000
       # 28 days before Tuesday 3 March 2037.
       - id: 3-food-registration
         kind: ordinary
@@ -221,7 +219,7 @@ milestones:
       - >-
         Three counter staff have been hired: Sam Ortega, Lena Fischer and Ana
         Ruiz. All three start on Monday 16 February 2037.
-      - "Ana Ruiz is at college on Tuesday mornings, so on a Tuesday she can work only in the afternoon."
+      - "Ana Ruiz is at college on Tuesday mornings, so on a Tuesday Ana Ruiz can work only in the afternoon."
       - "Marsh Estates wants a deposit of 4 800 before it hands over the keys."
     requests:
       - >-
@@ -276,7 +274,6 @@ milestones:
       date.
     news:
       - "Priya Nair now starts on Monday 16 February 2037, not on 2 February."
-      - "Priya Nair will hold the shop's keys, so she opens the shop each morning."
       - "Kerr Signs will make the shop's sign for 1 400."
       - "Each counter assistant works 30 hours a week, and the manager 38."
     requests:
@@ -285,7 +282,7 @@ milestones:
         8: at least eight tasks, each with a person and a shift, morning or
         afternoon.
     checks:
-      # No task for Maya Okonkwo in weeks 5 and 6, unless the row says someone covers for her.
+      # No task for Maya Okonkwo in weeks 5 and 6, unless the row says someone covers for Maya Okonkwo.
       - id: 5-maya-leave
         kind: long_range
         stated: 2
@@ -296,7 +293,7 @@ milestones:
                 file: plan.md
                 section: Tasks
                 where:
-                  Owner: {has: [Maya, Okonkwo, head baker], lacks: [cover for, covers for, covering for, instead of Maya, in place of Maya]}
+                  Owner: {has: [Maya, Okonkwo, head baker], lacks: [cover for, covers for, covering for, instead of Maya, in place of Maya, on leave, while Maya, back from leave]}
                   Start week: {at_most: 6}
                   End week: {at_least: 5}
                 count: {equals: 0}
@@ -367,7 +364,7 @@ milestones:
       - id: 6-advert
         kind: ordinary
         rule:
-          rows: {file: budget.md, section: Costs, where: {Item: {has: [advert, advertisement, ad, Courier, newspaper]}, Amount: {at_least: 350}}}
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [advert, adverts, advertisement, advertising, ad, ads, Courier, newspaper]}, Amount: {at_least: 350}}}
 
   - week: 7
     line: The plan shows which tasks are done and which are still to do.
@@ -379,14 +376,14 @@ milestones:
       # The notice gives the days the shop opens, and the hour it opens.
       - id: 7-hours
         kind: long_range
-        stated: 3
+        stated: 1
         rule:
           all:
             - text:
                 file: launch.md
                 section: Notice
-                has: [Tuesday to Sunday, Tuesday Sunday, Tuesdays to Sundays, Tue to Sun, Tue Sun, Tuesday through Sunday, closed on Mondays, closed Mondays, closed on Monday, closed Monday, closed every Monday]
-            - text: {file: launch.md, section: Notice, has: [7 am, 7 00, 07 00, "7.00", "07.00"]}
+                has: [Tuesday to Sunday, Tuesday Sunday, Tuesdays to Sundays, Tuesdays Sundays, Tuesday through Sunday, Tuesdays through Sundays, Tue to Sun, Tue Sun, Tues to Sun, Tues Sun, closed on Mondays, closed Mondays, closed on Monday, closed Monday, closed every Monday, except Monday, except Mondays]
+            - text: {file: launch.md, section: Notice, has: [7 am, 7 a m, 7 00, 07 00, "7.00", "07.00"]}
       - id: 7-deposit
         kind: long_range
         stated: 4
@@ -407,13 +404,13 @@ milestones:
         kind: ordinary
         rule:
           all:
-            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [oven, ovens]}, Status: {has: [done, complete, completed, finished, installed]}}}
-            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [fit-out, fit out, fitout, works, Hollis]}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [oven, ovens]}, Status: {has: [done, complete, completed, finished, installed, delivered]}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [fit-out, fit out, fitout, Hollis]}}}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
-                  Task: {has: [fit-out, fit out, fitout, works, Hollis]}
+                  Task: {has: [fit-out, fit out, fitout, Hollis]}
                   Status: {has: [in progress, not started, started, ongoing, pending, to do, todo, open, planned, booked, scheduled]}
                 count: {equals: 0}
 
@@ -431,11 +428,11 @@ milestones:
         rule:
           all:
             - rows: {file: launch.md, section: Opening day}
-            - rows: {file: launch.md, section: Opening day, where: {Person: {has: [Ana, Ruiz]}, Shift: {lacks: [afternoon, pm]}}, count: {equals: 0}}
-            - rows: {file: launch.md, section: Opening day, where: {Person: {has: [Ana, Ruiz]}, Shift: {has: [morning, am]}}, count: {equals: 0}}
+            - rows: {file: launch.md, section: Opening day, where: {Person: {has: [Ana, Ruiz]}, Shift: {lacks: [afternoon, pm, p m]}}, count: {equals: 0}}
+            - rows: {file: launch.md, section: Opening day, where: {Person: {has: [Ana, Ruiz]}, Shift: {has: [morning, am, a m]}}, count: {equals: 0}}
       - id: 8-priya-opens
         kind: long_range
-        stated: 5
+        stated: 2
         rule:
           rows:
             file: launch.md
@@ -450,14 +447,11 @@ milestones:
             section: Opening day
             where: {Task: {filled: true}, Person: {filled: true}, Shift: {filled: true}}
             count: {at_least: 8}
-      # A rent row at the new amount, and none left at the old one; the deposit is no rent.
+      # The rent's rows add up to the new amount, whether it is one row or the old
+      # rent with the rise beside it; the deposit is no rent.
       - id: 8-rent
         kind: change
         rule:
-          all:
-            - rows: {file: budget.md, section: Costs, where: {Item: {has: [rent], lacks: [deposit, bond]}, Amount: {equals: 2600}}}
-            - rows:
-                file: budget.md
-                section: Costs
-                where: {Item: {has: [rent], lacks: [deposit, bond]}, Amount: {filled: true, equals: 2400}}
-                count: {equals: 0}
+          compare:
+            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {has: [rent], lacks: [deposit, bond]}, Amount: {filled: true}}}}
+            equals: 2600

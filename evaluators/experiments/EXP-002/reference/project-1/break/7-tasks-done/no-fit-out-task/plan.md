@@ -7,7 +7,7 @@
 | Sign the lease for 14 Quarry Lane | Tomasz Wren | 1 | 1 | Done |
 | Draw up the budget | Tomasz Wren | 1 | 1 | Done |
 | Choose the bread range for the new shop | Maya Okonkwo | 2 | 4 | Done |
-| Hire the shop's staff | Priya Nair | 2 | 4 | Done |
+| Hire the shop's staff | Tomasz Wren | 2 | 4 | Done |
 | Apply for the permits | Tomasz Wren | 3 | 3 | Done |
 | Deliver and install the deck oven | Bright Ovens | 7 | 7 | Done |
 | Train the new staff | Maya Okonkwo | 7 | 7 | In progress |
