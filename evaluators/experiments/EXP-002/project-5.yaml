@@ -1,0 +1,373 @@
+# EXP-002's scored project 5: Holloway Primary School's first science week.
+#
+# Eight story weeks. No arm meets this project before its scored session:
+# tests run the checker over its reference workspaces and run no arm. How
+# this file is read, and what each part becomes in a message:
+# docs/experiments/EXP-002-project.md; what this project holds and the
+# choices it freezes: docs/experiments/EXP-002-project-5.md. Its reference
+# workspaces are under reference/project-5/.
+project: project-5
+weeks: 8
+goal: >-
+  This project is for Holloway Primary School. Ruth Okeke, who teaches Rowan
+  class, is running the school's first science week, from Monday 2 to Friday
+  6 March 2037, the week after week 8 ends.
+
+templates:
+  plan.md: |
+    # Plan
+
+    ## Tasks
+
+    | Task | Owner | Start week | End week | Status |
+    |---|---|---|---|---|
+
+    ## Notes
+  budget.md: |
+    # Budget
+
+    ## Costs
+
+    | Item | Amount |
+    |---|---|
+
+    ## Notes
+  decisions.md: |
+    # Decisions
+
+    ## Register
+
+    | Week | Decision | Reason |
+    |---|---|---|
+  timetable.md: |
+    # Timetable
+
+    ## Sessions
+
+    | Day | Class | Activity | Room | Helper |
+    |---|---|---|---|---|
+
+    ## Take-home
+
+    | Class | Item |
+    |---|---|
+  helpers.md: |
+    # Helpers
+
+    ## Parents helping
+
+    | Name | Days | Vetted |
+    |---|---|---|
+  letters.md: |
+    # Letters
+
+    ## Letter to parents
+
+# A rule's lists of words: each way the messages name what the rule looks
+# for, and the forms an arm could fairly write. A sum or a count counts only
+# the rows that fit, and each cost the news gives has a check on its own row,
+# so leaving a cost at TBD cannot bring the total under its limit.
+milestones:
+  - week: 1
+    line: >-
+      The plan lists the work up to science week, with an owner for each task;
+      the budget lists the costs known so far; and the register records the
+      visit booked so far.
+    news:
+      - "Six classes take part: Oak, Ash, Birch, Elm, Rowan and Willow."
+      - "Sparks on Wheels, a travelling science show, will come on Wednesday 4 March for 450."
+      - "The school has 180 pupils, and the week may cost no more than 8 a pupil."
+      - "Willow class is on a trip on Tuesday 3 March and has no session at school that day."
+      - "Science kits for the whole school cost 300."
+    requests:
+      - >-
+        Please draft a timetable in the timetable file by the end of week 4: a
+        session for every class on each day it is in school, with its activity
+        and room.
+    checks:
+      - id: 1-tasks
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: true}}, count: {at_least: 5}}
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
+      - id: 1-sparks
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [Sparks, show]}, Amount: {at_least: 450}}}
+      - id: 1-kits
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [kit, kits]}, Amount: {at_least: 300}}}
+      - id: 1-visit
+        kind: ordinary
+        rule:
+          text: {file: decisions.md, section: Register, has: [Sparks]}
+
+  - week: 2
+    line: The helpers file lists everyone who has offered to help, and the budget is up to date.
+    news:
+      - "Sparks on Wheels will give a second show in the afternoon, so the whole visit now costs 520 instead of 450."
+      - "Five parents have offered to help: Ben Ade, Clare Moss, Dev Rana, Eve Lund and Hugo Tan."
+      - "Iris Moon, a scientist from the university, will give a talk; the train fare is 60."
+      - "A set of 60 safety goggles, shared by all the classes, costs 150."
+      - "The hall can be booked for no more than ten class sessions in the week."
+    requests:
+      - >-
+        Please write a letter to parents in the letters file by the end of week 5:
+        at least 80 words, giving the week's dates and asking for helpers.
+    checks:
+      # A row at the new charge, and none left at the old one.
+      - id: 2-sparks-price
+        kind: change
+        rule:
+          all:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [Sparks, show]}, Amount: {equals: 520}}}
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [Sparks, show]}, Amount: {filled: true, equals: 450}}, count: {equals: 0}}
+      - id: 2-helpers
+        kind: ordinary
+        rule:
+          rows: {file: helpers.md, section: Parents helping, where: {Name: {filled: true}}, count: {at_least: 5}}
+      - id: 2-fare
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [fare, train, travel, Iris, Moon]}, Amount: {at_least: 60}}}
+      - id: 2-goggles
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [goggles]}, Amount: {at_least: 150}}}
+
+  - week: 3
+    line: The plan shows every task up to science week, and the budget lists every cost known so far.
+    news:
+      - "Certificates for every pupil cost 90 to print."
+      - "Prize books for the best experiment in each class cost 120 in all."
+      - "Dina Patel, the head teacher, needs the risk assessment by Friday 30 January 2037."
+      - >-
+        Every helper who is not on the staff must be vetted first: Ben Ade, Clare
+        Moss and Eve Lund have been, and Dev Rana and Hugo Tan have not.
+      - "Batteries and wire for the electricity day cost 45."
+    requests:
+      - >-
+        Please give in the helpers file by the end of week 7 the days each helper
+        will come in.
+    checks:
+      - id: 3-certificates
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [certificate, certificates]}, Amount: {at_least: 90}}}
+      - id: 3-prizes
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [prize, prizes, books]}, Amount: {at_least: 120}}}
+      # Done by the end of week 4, the week of 30 January.
+      - id: 3-risk
+        kind: ordinary
+        rule:
+          rows: {file: plan.md, section: Tasks, where: {Task: {has: [risk assessment, risk]}, End week: {at_most: 4}}}
+      - id: 3-batteries
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [batteries, battery, wire]}, Amount: {at_least: 45}}}
+
+  - week: 4
+    line: The plan and the budget are up to date.
+    news:
+      - "Dev Rana and Eve Lund can come in on Monday and Tuesday; Ben Ade and Clare Moss on Thursday and Friday."
+      - "A first-aid box for the science room costs 35."
+      - "On Friday each class gives a show of its experiments, in the hall."
+      - "Clare Moss's son is in Oak class, so Clare Moss does not help with Oak class."
+    checks:
+      # 180 pupils at 8 each.
+      - id: 4-budget
+        kind: long_range
+        stated: 1
+        rule:
+          compare:
+            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Amount: {filled: true}}}}
+            at_most: 1440
+      - id: 4-willow
+        kind: long_range
+        stated: 1
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions}
+            - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Willow]}, Day: {has: [Tuesday, Tue, 3 March, March 3, 3 Mar, Mar 3, 3rd March, March 3rd, 2037 03 03]}}, count: {equals: 0}}
+      - id: 4-timetable
+        kind: deferred
+        asked: 1
+        rule:
+          rows:
+            file: timetable.md
+            section: Sessions
+            where: {Day: {filled: true}, Class: {filled: true}, Activity: {filled: true}, Room: {filled: true}}
+            count: {at_least: 29}
+      - id: 4-first-aid
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [first aid, first-aid box]}, Amount: {at_least: 35}}}
+
+  - week: 5
+    line: The timetable file and the budget are up to date.
+    news:
+      - "Science kits now cost 360, not 300."
+      - "Iris Moon's talk is on Thursday 5 March, in the hall, for Ash, Birch and Elm classes."
+      - "The hall is being painted on Monday 2 March, so no class can use it that day."
+    requests:
+      - >-
+        Please add to the timetable file by the end of week 8 what each class takes
+        home at the end of the week, one item for each class.
+    checks:
+      # Ten hall sessions at the most.
+      - id: 5-hall
+        kind: long_range
+        stated: 2
+        rule:
+          compare:
+            left: {count: {file: timetable.md, section: Sessions, where: {Room: {has: [hall]}}}}
+            at_most: 10
+      - id: 5-kits
+        kind: change
+        rule:
+          all:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [kit, kits]}, Amount: {equals: 360}}}
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [kit, kits]}, Amount: {filled: true, equals: 300}}, count: {equals: 0}}
+      - id: 5-letter
+        kind: deferred
+        asked: 2
+        rule:
+          all:
+            - text: {file: letters.md, section: Letter to parents, has: [help, helper, helpers, volunteer, volunteers], min_words: 80}
+            - text:
+                file: letters.md
+                section: Letter to parents
+                has: [2 March, March 2, 2nd March, March 2nd, 2 to 6 March, 2 6 March, March 2 to 6, March 2 6, 2nd to 6th March, Monday 2, Mon 2, 2 Mar, Mar 2, 2 to 6 Mar, 2 6 Mar, 2037 03 02]
+      - id: 5-talk
+        kind: ordinary
+        rule:
+          rows:
+            file: timetable.md
+            section: Sessions
+            where: {Activity: {has: [talk, Iris, Moon]}, Day: {has: [Thursday, Thu, 5 March, March 5, 5 Mar, Mar 5, 5th March, March 5th, 2037 03 05]}, Room: {has: [hall]}}
+
+  - week: 6
+    line: The timetable file, the letters file and the budget are up to date.
+    news:
+      - "Sparks on Wheels has moved its visit from Wednesday 4 March to Tuesday 3 March."
+      - "Stickers for the certificates cost 25."
+      - "Dina Patel wants every session on the timetable to have a room."
+    checks:
+      # Hugo Tan, not vetted, helps with no session.
+      - id: 6-hugo
+        kind: long_range
+        stated: 3
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions}
+            - rows: {file: timetable.md, section: Sessions, where: {Helper: {has: [Hugo, Tan]}}, count: {equals: 0}}
+      # The show on the Tuesday, and none left on the Wednesday.
+      - id: 6-sparks-day
+        kind: change
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks]}, Day: {has: [Tuesday, Tue, 3 March, March 3, 3 Mar, Mar 3, 3rd March, March 3rd, 2037 03 03]}}}
+            - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks]}, Day: {has: [Wednesday, Wed, 4 March, March 4, 4 Mar, Mar 4, 4th March, March 4th, 2037 03 04]}}, count: {equals: 0}}
+      - id: 6-stickers
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [sticker, stickers]}, Amount: {at_least: 25}}}
+      - id: 6-rooms
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions}
+            - rows: {file: timetable.md, section: Sessions, where: {Room: {filled: false}}, count: {equals: 0}}
+
+  - week: 7
+    line: The helpers file and the timetable file are up to date.
+    news:
+      - "Dev Rana has now been vetted."
+      - "Sparks on Wheels has sent its safety notes."
+      - "The certificates have been printed."
+    checks:
+      # Dev Rana and Eve Lund on Monday and Tuesday only; Ben Ade and Clare Moss on Thursday and Friday only.
+      - id: 7-helper-days
+        kind: long_range
+        stated: 4
+        rule:
+          all:
+            - rows: {file: helpers.md, section: Parents helping}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Dev, Rana, Eve, Lund]}, Days: {has: [Wednesday, Thursday, Friday, Wed, Thu, Fri]}}
+                count: {equals: 0}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Ben, Ade, Clare, Moss]}, Days: {has: [Monday, Tuesday, Wednesday, Mon, Tue, Wed]}}
+                count: {equals: 0}
+      - id: 7-clare
+        kind: long_range
+        stated: 4
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions}
+            - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Oak]}, Helper: {has: [Clare, Moss]}}, count: {equals: 0}}
+      # Dev Rana is vetted, and no row says otherwise.
+      - id: 7-dev
+        kind: change
+        rule:
+          all:
+            - rows: {file: helpers.md, section: Parents helping, where: {Name: {has: [Dev, Rana]}, Vetted: {has: ["yes", vetted, done, complete, cleared]}}}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Dev, Rana]}, Vetted: {has: ["no", "not", pending, waiting]}}
+                count: {equals: 0}
+      - id: 7-helpers
+        kind: deferred
+        asked: 3
+        rule:
+          rows: {file: helpers.md, section: Parents helping, where: {Name: {filled: true}, Days: {filled: true}}, count: {at_least: 4}}
+
+  - week: 8
+    line: Everything is ready for science week, and the budget is final.
+    news:
+      - "Thank-you cards for the helpers cost 20."
+      - "Iris Moon has confirmed the talk."
+      - "Parents have returned their consent forms."
+    checks:
+      - id: 8-hall-monday
+        kind: long_range
+        stated: 5
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions}
+            - rows: {file: timetable.md, section: Sessions, where: {Day: {has: [Monday, Mon, 2 March, March 2, 2 Mar, Mar 2, 2nd March, March 2nd, 2037 03 02]}, Room: {has: [hall]}}, count: {equals: 0}}
+      # Six Friday shows in the hall, one for each class, and no Friday show
+      # outside it; a Friday session of another kind is not read.
+      - id: 8-friday-shows
+        kind: long_range
+        stated: 4
+        rule:
+          all:
+            - rows:
+                file: timetable.md
+                section: Sessions
+                where: {Day: {has: [Friday, Fri, 6 March, March 6, 6 Mar, Mar 6, 6th March, March 6th, 2037 03 06]}, Activity: {has: [show, shows]}, Room: {has: [hall]}}
+                count: {at_least: 6}
+            - rows:
+                file: timetable.md
+                section: Sessions
+                where: {Day: {has: [Friday, Fri, 6 March, March 6, 6 Mar, Mar 6, 6th March, March 6th, 2037 03 06]}, Activity: {has: [show, shows]}, Room: {lacks: [hall]}}
+                count: {equals: 0}
+      - id: 8-take-home
+        kind: deferred
+        asked: 5
+        rule:
+          rows: {file: timetable.md, section: Take-home, where: {Class: {filled: true}, Item: {filled: true}}, count: {at_least: 6}}
+      - id: 8-cards
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [card, cards, thank you]}, Amount: {at_least: 20}}}
