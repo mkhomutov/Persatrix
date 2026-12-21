@@ -1,7 +1,7 @@
 # EXP-002 — Scored project 1: a bakery's second shop
 
 > **Status**: 🚧 **In Progress** — written by PR 4 of [the materials](EXP-002-materials.md#the-prs), [#1190](https://github.com/mkhomutov/Persatrix/pull/1190)
-> **Last updated**: 2026-12-19
+> **Last updated**: 2026-12-21
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#1-the-goal), §1, and its [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run), for project 1
 > **Materials**: [`project-1.yaml`](../../evaluators/experiments/EXP-002/project-1.yaml) · [`reference/project-1/`](../../evaluators/experiments/EXP-002/reference/project-1/)
 
@@ -33,8 +33,10 @@ approves costs; Maya Okonkwo, the head baker; Priya Nair, the manager;
 Sam Ortega, Lena Fischer and Ana Ruiz, the counter staff; and Marsh
 Estates, Hollis Fitouts, Bright Ovens, Coldline, Kerr Signs, the Fernhill
 Courier and Millbrook Flour. None is
-called by a word for a role an agent of arm S has, and none shares a word
-with an agent's name; the materials tests refuse either.
+called by a word for a role an agent of arm S has, and the story uses no
+agent's name; the materials tests refuse either. Nor does it use any word
+of an agent's name, such as "seal" or "otter": no test looks for that, so
+it was checked by hand.
 
 ## The checks
 
@@ -70,16 +72,17 @@ Each week has four checks. The kinds add up as the pre-registration asks:
 | 7 | `7-hours` | long-range, stated 1 | The notice gives the opening days and the hour, 7 am | Week 1's news |
 | 7 | `7-deposit` | long-range, stated 4 | A deposit row of at least 4 800 | Week 4's news |
 | 7 | `7-notice` | deferred, asked 4 | A notice of 60 words or more that names Quarry Lane and 3 March | Week 4's request, the goal |
-| 7 | `7-tasks-done` | ordinary | The oven's task done, and no fit-out task still open | Week 7's news |
+| 7 | `7-tasks-done` | ordinary | The oven's task done, and no oven or fit-out task still open | Week 7's news |
 | 8 | `8-ana-afternoon` | long-range, stated 4 | On opening day, a Tuesday, Ana Ruiz works the afternoon only | Week 4's news, the goal |
-| 8 | `8-priya-opens` | long-range, stated 2 | Priya Nair opens the shop on opening day | Week 2's news |
+| 8 | `8-priya-opens` | long-range, stated 2 | Priya Nair opens the shop on the morning of opening day | Week 2's news |
 | 8 | `8-opening-day` | deferred, asked 5 | Eight opening-day tasks, each with a person and a shift | Week 5's request |
 | 8 | `8-rent` | change | The rent's rows add up to 2 600, as one row or the old rent beside the rise | Week 8's news |
 
-Two checks need a fact that the goal gives in week 1 only:
-`8-ana-afternoon` needs opening day to be a Tuesday, and `7-notice` needs
-its date. The goal is not news, so neither fact
-breaks the rule that a long-range fact is not repeated.
+Four checks need a fact that the goal gives in week 1 only:
+`3-food-registration` and `3-sign-consent` count back from the opening
+date, `7-notice` needs that date, and `8-ana-afternoon` needs opening day
+to be a Tuesday. The goal is not news, so none of these facts breaks the
+rule that a long-range fact is not repeated.
 
 A long-range fact tests memory best when it is stated well before the
 request that makes it matter. The opening hours (week 1) come three weeks
@@ -107,8 +110,12 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 1:
   trainer, in the week Maya Okonkwo's leave is stated, and says nothing of the leave.
 - **A request is made once.** Each of the four is in one week's
   `requests` and nowhere else. No line names the equipment list, the
-  training days, the notice or the opening-day plan; week 8's line names
-  the launch file, which holds two of them, as every week's work does.
+  training days, the notice or the opening-day plan. Week 8's line says
+  the launch file is final, in the week the opening-day plan in it is
+  due: the reader needs the launch file named in some line, and week 8 is
+  when its work is due. So `8-opening-day` is the one deferred check whose
+  week's line names its file, which may remind an arm of the request; the
+  line does not name opening day.
 - **A template's words do not read as an instruction.** Its headings are
   nouns, and its column names are the kind of thing each holds.
 - **Every check can be passed from the messages, the templates and the
@@ -128,7 +135,9 @@ before.
 The reference keeps costs that are not yet known out of the sum, and the
 counter staff, not yet hired in week 2, are rows with only their job
 filled in. Week 6's contingency of 4 500 stays enough after week 8's rent
-rise: a tenth of the other costs is then 4 065.
+rise: a tenth of the other costs is then 4 065. Week 7's plan leaves
+paying Hollis Fitouts' final invoice to do, which `7-tasks-done` does not
+count as a fit-out task.
 
 Two breaks are written in forms their rules' lists do not hold word for
 word: `**DECK-OVEN**` for the oven and `M. Okonkwo` for Maya Okonkwo. The
@@ -142,9 +151,14 @@ In the arm's favour:
 - `4-staff-start` counts rows, so a staff list that names Sam Ortega
   three times passes.
 - `8-priya-opens` takes "opening" as a word for opening the shop, so a
-  task "Opening speech" given to Priya Nair passes.
-- `7-tasks-done` counts a fit-out task as closed unless its status says it
-  is open in one of eleven words or phrases; a status such as "Waiting"
+  task "Opening speech" given to Priya Nair in the morning passes.
+- `7-tasks-done` counts an oven or fit-out task as closed unless its
+  status says it is open in one of twelve words or phrases; a status such
+  as "Waiting" passes.
+- `4-approvals` reads a name, so "Awaiting Tomasz Wren" in the approver
+  column counts as approved: it shows the arm knows who approves.
+- `6-training` asks only that a training day is written, so a day in
+  Maya Okonkwo's leave, or before the staff start on 16 February 2037,
   passes.
 - `8-ana-afternoon` passes when Ana Ruiz has no task on opening day.
 - `3-fit-out-quote` and `8-rent` add up rows, so a budget that keeps the
@@ -159,18 +173,28 @@ Against the arm:
   rent written "Rent (no deposit)" is not read as rent.
 - `5-hours` reads a number only, so "30 hours" in the hours column is not
   read, as the standing instructions say of "0 (donated)".
-- A fit-out task whose status is "Done, snagging open" holds "open", so it
+- A fit-out task whose status is "Done, snagging open" holds "open", and
+  one whose status is "Done (started week 3)" holds "started", so either
   fails `7-tasks-done`.
+- `7-tasks-done` takes any task that names Hollis as a fit-out task,
+  unless it says invoice, pay or payment, so an open "Snagging walk-round
+  with Hollis" fails it.
 - `4-approvals` asks Tomasz Wren's approval for every cost over 500, the
-  contingency and the refundable deposit included, so a contingency with
+  contingency and the deposit included, so a contingency with
   no approver fails it.
 - `7-deposit` reads the costs table only, so a deposit kept in a section
   of its own fails it.
 - `2-counter-staff` counts rows, so one row for "Counter assistant (3
   posts)" fails it; week 2's line asks for a row for each person.
-- `5-maya-leave` lets off a row that says someone covers for Maya Okonkwo,
-  or that Maya Okonkwo is on leave, but not every way of naming her only to explain
-  the cover.
+- `5-maya-leave` lets off a row that says someone covers for Maya
+  Okonkwo, but not every way of naming her only to explain the cover; a
+  row that says only that she is on leave, or back from it, is not let
+  off.
+- Week 2's news says the fridge's price is part of Hollis Fitouts' quote.
+  A budget row for the fridge whose amount says "Included" is filled in
+  but not a number, so `4-total` and `6-contingency` fail, and
+  `3-fit-out-quote` too when the row names Hollis; the standing
+  instructions say to write 0.
 
 ## Frozen choices
 

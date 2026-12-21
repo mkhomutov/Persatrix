@@ -17,6 +17,7 @@
 | Order the sign from Kerr Signs | Tomasz Wren | 5 | 5 | Done |
 | Book the advert for the opening | Priya Nair | 7 | 7 | Done |
 | Write the notice for the neighbours | Priya Nair | 7 | 7 | Done |
+| Pay Hollis Fitouts' final invoice | Tomasz Wren | 8 | 8 | Done |
 
 ## Notes
 

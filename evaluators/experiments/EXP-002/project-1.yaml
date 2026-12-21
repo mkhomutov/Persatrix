@@ -195,7 +195,7 @@ milestones:
           rows:
             file: permits.md
             section: Checklist
-            where: {Permit: {has: [food, registration, register, registered]}, Submit by: {at_most: 2037-02-03}}
+            where: {Permit: {has_all: [food], has: [registration, register, registered]}, Submit by: {at_most: 2037-02-03}}
       # Three weeks before the opening, at the latest.
       - id: 3-sign-consent
         kind: ordinary
@@ -293,7 +293,7 @@ milestones:
                 file: plan.md
                 section: Tasks
                 where:
-                  Owner: {has: [Maya, Okonkwo, head baker], lacks: [cover for, covers for, covering for, instead of Maya, in place of Maya, on leave, while Maya, back from leave]}
+                  Owner: {has: [Maya, Okonkwo, head baker], lacks: [cover for, covers for, covering for, instead of Maya, in place of Maya, while Maya]}
                   Start week: {at_most: 6}
                   End week: {at_least: 5}
                 count: {equals: 0}
@@ -399,23 +399,37 @@ milestones:
                 file: launch.md
                 section: Notice
                 has: [3 March, March 3, 3rd March, March 3rd, 3rd of March, 3 Mar, Mar 3, 2037 03 03]
-      # The oven's task is done, and no task for the fit-out is still open.
+      # The oven's task is done, and no task for the oven or the fit-out is still
+      # open. A status such as "Not done" is not done, and paying Hollis Fitouts
+      # is no fit-out task.
       - id: 7-tasks-done
         kind: ordinary
         rule:
           all:
-            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [oven, ovens]}, Status: {has: [done, complete, completed, finished, installed, delivered]}}}
-            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [fit-out, fit out, fitout, Hollis]}}}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
-                  Task: {has: [fit-out, fit out, fitout, Hollis]}
-                  Status: {has: [in progress, not started, started, ongoing, pending, to do, todo, open, planned, booked, scheduled]}
+                  Task: {has: [oven, ovens]}
+                  Status: {has: [done, complete, completed, finished, installed, delivered], lacks: [not, yet, awaiting, to be]}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Task: {has: [oven, ovens]}
+                  Status: {has: [in progress, not started, not done, started, ongoing, pending, to do, todo, open, planned, booked, scheduled]}
+                count: {equals: 0}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [fit-out, fit out, fitout, Hollis], lacks: [invoice, pay, payment]}}}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Task: {has: [fit-out, fit out, fitout, Hollis], lacks: [invoice, pay, payment]}
+                  Status: {has: [in progress, not started, not done, started, ongoing, pending, to do, todo, open, planned, booked, scheduled]}
                 count: {equals: 0}
 
   - week: 8
-    line: "Everything is ready for opening day: the budget is final, and so is the launch file."
+    line: "The budget is final, and so is the launch file."
     news:
       - "Marsh Estates has raised the first month's rent from 2 400 to 2 600."
       - "Kerr Signs put up the sign on Friday."
@@ -437,7 +451,7 @@ milestones:
           rows:
             file: launch.md
             section: Opening day
-            where: {Person: {has: [Priya, Nair]}, Task: {has: [open, opens, opening, unlock, unlocks, keys]}}
+            where: {Person: {has: [Priya, Nair]}, Task: {has: [open, opens, opening, unlock, unlocks]}, Shift: {has: [morning, am, a m]}}
       - id: 8-opening-day
         kind: deferred
         asked: 5
