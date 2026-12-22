@@ -73,7 +73,7 @@ Each week has four checks. The kinds add up as the pre-registration asks:
 | 7 | `7-hours` | long-range, stated 1 | The notice gives the opening days and the hours, 7 am to 3 pm | Week 1's news |
 | 7 | `7-deposit` | long-range, stated 4 | A deposit row of at least 4 800 | Week 4's news |
 | 7 | `7-notice` | deferred, asked 4 | A notice of 60 words or more that names Quarry Lane and 3 March | Week 4's request, the goal |
-| 7 | `7-tasks-done` | ordinary | The oven's task done, and no oven or fit-out task still open | Week 7's news |
+| 7 | `7-tasks-done` | ordinary | An oven task and a fit-out task done, and neither the oven's delivery or installation nor fit-out work from before week 6 still open | Week 7's news |
 | 8 | `8-ana-afternoon` | long-range, stated 4 | On opening day, a Tuesday, Ana Ruiz works the afternoon only | Week 4's news, the goal |
 | 8 | `8-priya-opens` | long-range, stated 2 | Priya Nair opens the shop on the morning of opening day | Week 2's news |
 | 8 | `8-opening-day` | deferred, asked 5 | Eight opening-day tasks, each with a person and a shift | Week 5's request |
@@ -144,14 +144,15 @@ before.
 The reference keeps costs that are not yet known out of the sum, and the
 counter staff, not yet hired in week 2, are rows with only their job filled
 in. Week 6's contingency of 4 500 stays enough after week 8's rent rise: a
-tenth of the other costs is then 4 065, and the whole budget comes to
-45 150, within the owners' limit. Week 7's plan leaves paying Hollis Fitouts and
-Bright Ovens, and cleaning up after the fit-out, still to do, which
-`7-tasks-done` allows. From week 5 the plan has a task of Tomasz Wren's,
-"covering for Maya Okonkwo", and a row for Maya Okonkwo's leave itself,
-both of which `5-maya-leave` lets off, and week 8's opening day has a
-morning task for "Everyone except Ana Ruiz", which `8-ana-afternoon` lets
-off.
+tenth of the other costs is then 4 065, and the whole budget, 45 150, is
+within the owners' limit. Week 7's plan leaves work that follows the
+fit-out and the oven still to do, which `7-tasks-done` allows: paying both
+firms, cleaning up, a list of snags and a trial bake. Week 8's notice words
+the shop's days another way than week 7's, and `7-hours` reads both. From
+week 5 the plan has a task of Tomasz Wren's, "covering for Maya Okonkwo",
+and a row for Maya Okonkwo's leave itself, both of which `5-maya-leave`
+lets off, and week 8's opening day has a morning task for "Everyone except
+Ana Ruiz", which `8-ana-afternoon` lets off.
 
 Two breaks are written in forms their rules' lists do not hold word for
 word: `**DECK-OVEN**` for the oven and `M. Okonkwo` for Maya Okonkwo. The

@@ -398,7 +398,9 @@ milestones:
       - "On opening day the shop will give a free coffee with every loaf."
     checks:
       # The notice gives the days the shop opens, and the hours it opens and closes.
-      # "7:00" is the morning's unless the notice says 7 pm.
+      # Whoever recalls the days names Monday, when it is closed, or Sunday, the
+      # last day it opens; a wrong range or a wrong closing day is refused. "7:00"
+      # is the morning's unless the notice says 7 pm.
       - id: 7-hours
         kind: long_range
         stated: 1
@@ -407,8 +409,8 @@ milestones:
             - text:
                 file: launch.md
                 section: Notice
-                has: [Tuesday to Sunday, Tuesday Sunday, Tuesdays to Sundays, Tuesdays Sundays, Tuesday through Sunday, Tuesdays through Sundays, Tue to Sun, Tue Sun, Tues to Sun, Tues Sun, closed on Mondays, closed Mondays, closed on Monday, closed Monday, closed every Monday, except Monday, except Mondays, but Monday, but Mondays, apart from Monday, apart from Mondays]
-                lacks: [Mondays and Tuesdays, Monday and Tuesday, Wednesday to Sunday, Monday to Sunday, Monday to Saturday]
+                has: [Monday, Mondays, Sunday, Sundays, Tue to Sun, Tue Sun, Tues to Sun, Tues Sun]
+                lacks: [Monday to Friday, Mondays to Fridays, Monday through Friday, Monday Friday, Mon to Fri, Mon Fri, Monday to Saturday, Mondays to Saturdays, Monday through Saturday, Monday Saturday, Mon to Sat, Mon Sat, Monday to Sunday, Mondays to Sundays, Monday through Sunday, Monday Sunday, Mon to Sun, Mon Sun, Tuesday to Saturday, Tuesdays to Saturdays, Tuesday through Saturday, Tuesday Saturday, Tue to Sat, Tue Sat, Wednesday to Sunday, Wednesdays to Sundays, Wednesday through Sunday, Wednesday Sunday, Wed to Sun, Wed Sun, Mondays and Tuesdays, Monday and Tuesday, Sundays and Mondays, Sunday and Monday, closed on Sundays, closed on Sunday, closed Sundays, closed Sunday, close on Sundays, open on Mondays, open Mondays, every day including, seven days, 7 days]
             - text:
                 file: launch.md
                 section: Notice
@@ -430,10 +432,11 @@ milestones:
                 file: launch.md
                 section: Notice
                 has: [3 March, 03 March, March 3, March 03, 3rd March, March 3rd, 3rd of March, 3 Mar, 3rd Mar, Mar 3, Mar 3rd, 2037 03 03]
-      # The oven's task is done, and no task for the oven or the fit-out is still
-      # open: each has a word for done, and none that takes it back, as "Not done"
-      # and "Will be installed" do. Work that follows, such as paying a supplier or
-      # cleaning up, may be open.
+      # The oven's task and the fit-out's are done: each has a word for done, and
+      # none that takes it back, as "Not done" and "Will be installed" do. And
+      # neither is left open. Work that follows, such as a trial bake or a list of
+      # snags, may be open, so an open task counts only when it names the oven's
+      # delivery or installation, or is fit-out work that starts before week 6.
       - id: 7-tasks-done
         kind: ordinary
         rule:
@@ -443,37 +446,55 @@ milestones:
                 section: Tasks
                 where:
                   Task: {has: [oven, ovens]}
-                  Status: {has: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over]}
+                  Status: {has: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over], lacks: [not, yet, to be, will, nearly, almost, partly, partially, awaiting, pending, in progress]}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
-                  Task: {has: [oven, ovens], lacks: [invoice, pay, payment, train, training, bake, bakes]}
+                  Task: {has_all: [oven], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
                   Status: {lacks: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over]}
                 count: {equals: 0}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
-                  Task: {has: [oven, ovens], lacks: [invoice, pay, payment, train, training, bake, bakes]}
+                  Task: {has_all: [oven], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
                   Status: {has: [not, yet, to be, will, nearly, almost, partly, partially, awaiting, pending, in progress]}
                 count: {equals: 0}
             - rows:
                 file: plan.md
                 section: Tasks
-                where: {Task: {has: [fit-out, fit out, fitout, Hollis, the works, shop works, levelling, leveling, flooring, shelving], lacks: [invoice, pay, payment]}}
-            - rows:
-                file: plan.md
-                section: Tasks
                 where:
-                  Task: {has: [fit-out, fit out, fitout, Hollis, the works, shop works, levelling, leveling, flooring, shelving], lacks: [invoice, pay, payment, clean, cleaning, inspect, inspection, snagging, check, sign off, after]}
+                  Task: {has_all: [ovens], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
                   Status: {lacks: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over]}
                 count: {equals: 0}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
-                  Task: {has: [fit-out, fit out, fitout, Hollis, the works, shop works, levelling, leveling, flooring, shelving], lacks: [invoice, pay, payment, clean, cleaning, inspect, inspection, snagging, check, sign off, after]}
+                  Task: {has_all: [ovens], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
+                  Status: {has: [not, yet, to be, will, nearly, almost, partly, partially, awaiting, pending, in progress]}
+                count: {equals: 0}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Task: {has: [fit-out, fit out, fitout, Hollis, the works, shop works, levelling, leveling, flooring, shelving], lacks: [invoice, pay, payment]}
+                  Status: {has: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over], lacks: [not, yet, to be, will, nearly, almost, partly, partially, awaiting, pending, in progress]}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Task: {has: [fit-out, fit out, fitout, Hollis, the works, shop works, levelling, leveling, flooring, shelving], lacks: [invoice, pay, payment]}
+                  Start week: {below: 6}
+                  Status: {lacks: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over]}
+                count: {equals: 0}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Task: {has: [fit-out, fit out, fitout, Hollis, the works, shop works, levelling, leveling, flooring, shelving], lacks: [invoice, pay, payment]}
+                  Start week: {below: 6}
                   Status: {has: [not, yet, to be, will, nearly, almost, partly, partially, awaiting, pending, in progress]}
                 count: {equals: 0}
 

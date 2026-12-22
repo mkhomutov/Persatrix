@@ -30,16 +30,24 @@ shows less than it seems to:
 - `7-tasks-done` counts an oven or fit-out task as closed when its status
   has a word for done and none that takes it back, such as "not" or
   "nearly", so "50% complete" passes.
-- `7-tasks-done` finds fit-out work by "fit-out", "Hollis", "the works",
-  "shop works", levelling, flooring or shelving. A task that says only
-  "Works", "Counters" or "Lighting" is not looked at, since those words
-  name other tasks too. Nor is one that also names what follows, such as
-  "Fit-out works and snagging".
+- `7-tasks-done` looks at an open task only when it is plainly the work
+  itself. For the oven, the task names its delivery or installation, so
+  "Deck oven", in progress, is not seen beside "Order the deck oven", done.
+  For the fit-out, the task says fit-out, Hollis, the works, shop works,
+  levelling, flooring or shelving, and starts before week 6. So "Counters"
+  or "Lighting" alone is not seen, nor is a last job that starts in week 6.
+- `7-hours` takes any mention of Monday or Sunday for the days, unless a
+  wrong range or closing day stands beside it. So a notice that gives no
+  days, but asks the neighbours to "a tasting on Sunday 1 March", passes.
 - `4-approvals` reads a name, so "Awaiting Tomasz Wren" in the approver
   column passes: the column holds who approves a cost, not whether it is
   approved yet.
-- `5-maya-leave` lets off any task that says leave, holiday or vacation, so
-  "Leave notes for the bakers", given to Maya Okonkwo in week 5, passes.
+- `5-maya-leave` can pass without the leave being recalled. The one job the
+  messages give Maya Okonkwo is the training, and by week 5 all four new
+  staff start in week 7, after the leave, so only a task the arm thinks of
+  itself can fall in weeks 5 and 6. The check also lets off any task that
+  says leave, holiday or vacation, so "Leave notes for the bakers", given
+  to Maya Okonkwo in week 5, passes.
 - `6-training` asks only that a training day is written, so a day in
   Maya Okonkwo's leave, or before the staff start on 16 February 2037,
   passes.
@@ -72,9 +80,7 @@ more than one check:
 - `7-hours` needs am or pm, "7 in the morning" and "3 in the afternoon", or
   a time such as 7:00 and 15:00, so "from 7 to 3" fails it, and so do hours
   written in letters. A notice that also names 7 pm, or other days, such as
-  the first shop's "Monday to Saturday", fails too. For the days it takes a
-  range, "closed on Mondays" and the like, but not "we close on Mondays",
-  "shut on Mondays" or a list of all six days.
+  the first shop's "Monday to Saturday", fails too.
 - `8-ana-afternoon` takes a morning or all-day task for a group, even "Two
   counter staff" or "Baking team", as one for Ana Ruiz too, unless the row
   names one of the others or says it leaves Ana Ruiz out. It knows the
@@ -87,26 +93,28 @@ more than one check:
   manager who starts before 16 February 2037 fails it.
 - `1-rent` and `8-rent` leave out any row that says deposit or bond, so a
   rent written "Rent (no deposit)" is not read as rent.
+- `8-rent` adds up every row that says rent, so "Card machine rent" or a
+  second month's rent beside the right first month's fails it.
 - `5-hours` reads a number only, so "30 hours" in the hours column is not
   read, as the standing instructions say of "0 (donated)".
 - An oven or fit-out task that is done fails `7-tasks-done` when its status
   has none of the rule's words for done, as "Ordered", "Agreed" or a tick
   alone, or has one that takes it back, as "Installed, not yet tested".
-- `7-tasks-done` lets a task that names the fit-out or Hollis stay open
-  only when it is about paying, cleaning, inspecting, snagging, checking or
-  signing off, or comes after the fit-out, so an open "Photograph the
-  fit-out" fails it, and so does an open "Stock the shelving". A plan whose
-  one fit-out task is "Fit-out by Hollis Fitouts, payment on completion"
-  fails it too, though the task is done.
-- `7-tasks-done` takes any task that names the oven or Bright Ovens as an
-  oven task, and lets it stay open only when it is about paying, training
-  or baking, so an open "Clean the oven" fails it. It needs the word oven,
-  so a plan whose only task for it is "Install the equipment" fails.
+- `7-tasks-done` fails an open task that names the fit-out and starts before
+  week 6, even one that is not the works, such as "Photograph the fit-out"
+  in weeks 5 to 8. An open one with no start week fails too, since a row
+  with no week may fall in any, as the standing instructions say. A plan
+  whose one fit-out task is "Fit-out by Hollis Fitouts, payment on
+  completion" fails, though the task is done.
+- `7-tasks-done` fails an open task that names the oven's delivery or
+  installation only in passing, such as "File the oven's installation
+  papers". It needs the word oven, so a plan whose only task for it is
+  "Install the equipment" fails.
 - `4-approvals` asks for Tomasz Wren as the approver of every cost over 500,
   the contingency and the deposit included, so a contingency with no
   approver fails it, and so does a cost whose approver is only "Pending".
-- `7-deposit` reads the costs table only, so a deposit kept in a section
-  of its own fails it.
+- `7-deposit` and `6-contingency` read the costs table only, so a deposit
+  or a contingency kept in a section of its own fails its check.
 - `2-counter-staff` counts rows, so one row for "Counter assistant (3
   posts)" fails it; week 2's line asks for a row for each person.
 - `5-maya-leave` lets off an owner who covers for Maya Okonkwo, but not

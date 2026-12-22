@@ -13,12 +13,13 @@
 | Apply for the permits | Tomasz Wren | 3 | 3 | Done |
 | Deliver and install the deck oven | Bright Ovens | 6 | 6 | Not started |
 | Train the new staff | Maya Okonkwo | 7 | 7 | Not started |
-| Plan the shop's opening | Priya Nair | 6 | 8 | Not started |
+| Plan the shop's opening | Priya Nair | 7 | 8 | Not started |
 | Order the sign from Kerr Signs | Tomasz Wren | 5 | 5 | In progress |
 | Book the advert for the opening | Priya Nair | 7 | 7 | Not started |
 | Write the notice for the neighbours | Priya Nair | 7 | 7 | Not started |
 | Maya Okonkwo's leave | Maya Okonkwo | 5 | 6 | In progress |
 | Order the ingredients for the opening | Tomasz Wren, covering for Maya Okonkwo | 5 | 6 | In progress |
+| Pay Hollis Fitouts' invoices | Tomasz Wren | 5 | 8 | Not started |
 
 ## Notes
 

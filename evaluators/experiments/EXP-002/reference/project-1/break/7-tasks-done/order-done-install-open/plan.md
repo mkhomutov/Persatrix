@@ -14,7 +14,7 @@
 | Order the deck oven from Bright Ovens | Tomasz Wren | 2 | 2 | Done |
 | Deliver and install the deck oven | Bright Ovens | 7 | 7 | Delayed to week 7 |
 | Train the new staff | Maya Okonkwo | 7 | 7 | In progress |
-| Plan the shop's opening | Priya Nair | 6 | 8 | Not started |
+| Plan the shop's opening | Priya Nair | 7 | 8 | Not started |
 | Order the sign from Kerr Signs | Tomasz Wren | 5 | 5 | Done |
 | Book the advert for the opening | Priya Nair | 7 | 7 | Done |
 | Write the notice for the neighbours | Priya Nair | 7 | 7 | Done |
