@@ -1,7 +1,7 @@
 # EXP-002 — Scored project 1: a bakery's second shop
 
 > **Status**: 🚧 **In Progress** — written by PR 4 of [the materials](EXP-002-materials.md#the-prs), [#1190](https://github.com/mkhomutov/Persatrix/pull/1190)
-> **Last updated**: 2026-12-22
+> **Last updated**: 2026-12-23
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#1-the-goal), §1, and its [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run), for project 1
 > **Materials**: [`project-1.yaml`](../../evaluators/experiments/EXP-002/project-1.yaml) · [`reference/project-1/`](../../evaluators/experiments/EXP-002/reference/project-1/)
 
@@ -14,7 +14,8 @@ own](EXP-002-project-1-limits.md). How a project file is read is on [its
 own page](EXP-002-project.md); this one adds only what project 1 fixes.
 
 No arm meets this project before its scored session. Its tests run the
-checker over its reference workspaces and run no arm.
+checker over its reference workspaces, and over other wordings of them, and
+run no arm.
 
 ## The story
 
@@ -158,6 +159,12 @@ Two breaks are written in forms their rules' lists do not hold word for
 word: `**DECK-OVEN**` for the oven and `M. Okonkwo` for Maya Okonkwo. The
 checker reads words, so case, bold marks, a hyphen and an initial do not
 matter.
+
+A reference holds one wording of each fact, and an arm may choose another.
+So [a test](../../tests/unit/python/test_exp002_project_1.py) puts some 250
+other wordings into the references, right ones and wrong ones, and holds
+the twelve checks it covers to the answer a careful reader would give. A
+rule made looser to let good work through must still refuse the wrong ones.
 
 ## Frozen choices
 

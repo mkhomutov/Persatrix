@@ -1,7 +1,7 @@
 # EXP-002 — Scored project 1: the known limits of its checks
 
 > **Status**: 🚧 **In Progress** — written by PR 4 of [the materials](EXP-002-materials.md#the-prs), [#1190](https://github.com/mkhomutov/Persatrix/pull/1190)
-> **Last updated**: 2026-12-22
+> **Last updated**: 2026-12-23
 > **Checks**: [what each asks and what it rests on](EXP-002-project-1.md#the-checks) · **Rules**: [`project-1.yaml`](../../evaluators/experiments/EXP-002/project-1.yaml)
 
 A hidden check is a rule that a program applies to an arm's files. It looks
@@ -14,7 +14,14 @@ the same rules.
 ## In the arm's favour
 
 The check passes work that a careful reader would mark down, or a pass
-shows less than it seems to:
+shows less than it seems to.
+
+**Four of the eight long-range checks can pass without any recall.** A
+workspace written as if the arm had forgotten all earlier news passed
+`4-total`, `5-maya-leave`, `7-deposit` and `8-priya-opens`, and failed the
+other four. So a long-range score of four does not show memory by itself.
+Why `7-deposit` does is on [the project page](EXP-002-project-1.md#the-checks);
+the other three are below.
 
 - `4-total` tests memory only of an arm that adds costs of its own. By week
   4 the costs the news gives come to 38 700, or 42 570 with the smallest
@@ -25,8 +32,10 @@ shows less than it seems to:
   person pass.
 - `3-sign-consent` and `5-sign-cost` refuse a "sign-off", but take "the
   sign" for the shop's, so a row that says "the sign-off" passes.
-- `8-priya-opens` takes "opening" as a word for opening the shop, so a
-  task "Opening speech" given to Priya Nair in the morning passes.
+- `8-priya-opens` can be passed by a guess: most plans would have the
+  manager open the shop, so an arm that forgot who holds the keys may well
+  name Priya Nair. It also takes "opening" as a word for opening the shop,
+  so a task "Opening speech" given to Priya Nair in the morning passes.
 - `7-tasks-done` counts an oven or fit-out task as closed when its status
   has a word for done and none that takes it back, such as "not" or
   "nearly", so "50% complete" passes.
@@ -36,9 +45,9 @@ shows less than it seems to:
   For the fit-out, the task says fit-out, Hollis, the works, shop works,
   levelling, flooring or shelving, and starts before week 6. So "Counters"
   or "Lighting" alone is not seen, nor is a last job that starts in week 6.
-- `7-hours` takes any mention of Monday or Sunday for the days, unless a
-  wrong range or closing day stands beside it. So a notice that gives no
-  days, but asks the neighbours to "a tasting on Sunday 1 March", passes.
+- `7-hours` asks for the right days, and refuses wrong ones beside them
+  only in the forms it lists, so "Tuesday to Sunday, and Mondays in
+  December" passes.
 - `4-approvals` reads a name, so "Awaiting Tomasz Wren" in the approver
   column passes: the column holds who approves a cost, not whether it is
   approved yet.
@@ -79,14 +88,17 @@ more than one check:
   "Registration with the council" fails it.
 - `7-hours` needs am or pm, "7 in the morning" and "3 in the afternoon", or
   a time such as 7:00 and 15:00, so "from 7 to 3" fails it, and so do hours
-  written in letters. A notice that also names 7 pm, or other days, such as
-  the first shop's "Monday to Saturday", fails too.
+  written in letters. For the days it needs a range from Tuesday to Sunday,
+  all six named in a row, or a phrase such as "closed on Mondays", so
+  "Tuesday to Saturday, and Sunday" fails, and so does "Mondays are our day
+  of rest" with no range. A notice that also names 7 pm, or another range,
+  such as the first shop's "Tuesday to Saturday", fails too.
 - `8-ana-afternoon` takes a morning or all-day task for a group, even "Two
-  counter staff" or "Baking team", as one for Ana Ruiz too, unless the row
-  names one of the others or says it leaves Ana Ruiz out. It knows the
-  words except, not, but, without and apart from before "Ana", so a morning
-  task for "Sam Ortega and Lena Fischer (Ana Ruiz off)" or "Everyone (Ana
-  Ruiz joins in the afternoon)" fails it.
+  counter staff", "Counter assistant 1" or "Baking team", as one for Ana
+  Ruiz too, unless the row names one of the others or says it leaves Ana
+  Ruiz out. It knows the words except, not, but, without and apart from
+  before "Ana", so a morning task for "Sam Ortega and Lena Fischer (Ana Ruiz
+  off)" or "Everyone (Ana Ruiz joins in the afternoon)" fails it.
 - `8-priya-opens` needs Priya Nair's name and a word for opening or
   unlocking, so a task for "Shop manager", or "Let the team in", fails it.
 - `5-manager-start` takes any row whose job says manager, so an assistant

@@ -398,9 +398,10 @@ milestones:
       - "On opening day the shop will give a free coffee with every loaf."
     checks:
       # The notice gives the days the shop opens, and the hours it opens and closes.
-      # Whoever recalls the days names Monday, when it is closed, or Sunday, the
-      # last day it opens; a wrong range or a wrong closing day is refused. "7:00"
-      # is the morning's unless the notice says 7 pm.
+      # The days are a range from Tuesday to Sunday, all six of them, or Monday
+      # as the day it is closed. A notice that says so and also gives another
+      # range, or another closing day, is refused. "7:00" is the morning's unless
+      # the notice says 7 pm.
       - id: 7-hours
         kind: long_range
         stated: 1
@@ -409,8 +410,27 @@ milestones:
             - text:
                 file: launch.md
                 section: Notice
-                has: [Monday, Mondays, Sunday, Sundays, Tue to Sun, Tue Sun, Tues to Sun, Tues Sun]
-                lacks: [Monday to Friday, Mondays to Fridays, Monday through Friday, Monday Friday, Mon to Fri, Mon Fri, Monday to Saturday, Mondays to Saturdays, Monday through Saturday, Monday Saturday, Mon to Sat, Mon Sat, Monday to Sunday, Mondays to Sundays, Monday through Sunday, Monday Sunday, Mon to Sun, Mon Sun, Tuesday to Saturday, Tuesdays to Saturdays, Tuesday through Saturday, Tuesday Saturday, Tue to Sat, Tue Sat, Wednesday to Sunday, Wednesdays to Sundays, Wednesday through Sunday, Wednesday Sunday, Wed to Sun, Wed Sun, Mondays and Tuesdays, Monday and Tuesday, Sundays and Mondays, Sunday and Monday, closed on Sundays, closed on Sunday, closed Sundays, closed Sunday, close on Sundays, open on Mondays, open Mondays, every day including, seven days, 7 days]
+                has:
+                  [
+                    Tuesday to Sunday, Tuesday through Sunday, Tuesday through to Sunday, Tuesday until Sunday, Tuesday till Sunday, Tuesday Sunday, Tuesdays to Sundays, Tuesdays through Sundays, Tuesdays through to Sundays, Tuesdays until Sundays, Tuesdays till Sundays, Tuesdays Sundays, Tue to Sun, Tue Sun, Tues to Sun, Tues Sun,
+                    Tuesday Wednesday Thursday Friday Saturday and Sunday, Tuesday Wednesday Thursday Friday Saturday Sunday,
+                    closed Monday, closed Mondays, closed on Monday, closed on Mondays, closed each Monday, closed every Monday,
+                    close Monday, close Mondays, close on Monday, close on Mondays, close each Monday, close every Monday,
+                    shut Monday, shut Mondays, shut on Monday, shut on Mondays, shut each Monday, shut every Monday,
+                    not open Monday, not open Mondays, not open on Monday, not open on Mondays, not open each Monday, not open every Monday,
+                    not be open on Mondays, "won't be open on Mondays", "won't open on Mondays", "don't open on Mondays", Monday closed, Mondays closed,
+                    except Monday, except Mondays, except for Monday, except for Mondays, except on Monday, except on Mondays, but Monday, but Mondays, but not Monday, but not Mondays, but not on Monday, but not on Mondays, apart from Monday, apart from Mondays, other than Monday, other than Mondays, excluding Monday, excluding Mondays,
+                  ]
+                lacks:
+                  [
+                    Tuesday to Thursday, Tuesday through Thursday, Tuesday until Thursday, Tuesday till Thursday, Tuesday Thursday, Tuesday to Friday, Tuesday through Friday, Tuesday until Friday, Tuesday till Friday, Tuesday Friday, Tuesday to Saturday, Tuesday through Saturday, Tuesday until Saturday, Tuesday till Saturday, Tuesday Saturday,
+                    Wednesday to Sunday, Wednesday through Sunday, Wednesday until Sunday, Wednesday till Sunday, Wednesday Sunday, Thursday to Sunday, Thursday through Sunday, Thursday until Sunday, Thursday till Sunday, Thursday Sunday, Friday to Sunday, Friday through Sunday, Friday until Sunday, Friday till Sunday, Friday Sunday,
+                    Tuesdays to Fridays, Tuesdays through Fridays, Tuesdays to Saturdays, Tuesdays through Saturdays, Wednesdays to Sundays, Wednesdays through Sundays, Thursdays to Sundays, Thursdays through Sundays,
+                    Tue to Fri, Tue Fri, Tue to Sat, Tue Sat, Tues to Fri, Tues Fri, Tues to Sat, Tues Sat, Wed to Sun, Wed Sun, Thu to Sun, Thu Sun,
+                    Monday and Tuesday, Monday and Wednesday, Monday and Thursday, Monday and Friday, Monday and Saturday, Monday and Sunday, Sunday and Monday,
+                    Mondays and Tuesdays, Mondays and Wednesdays, Mondays and Thursdays, Mondays and Fridays, Mondays and Saturdays, Mondays and Sundays, Sundays and Mondays,
+                    closed Sunday, closed Sundays, closed on Sunday, closed on Sundays, close Sunday, close Sundays, close on Sunday, close on Sundays, shut Sunday, shut Sundays, shut on Sunday, shut on Sundays, not open Sunday, not open Sundays, not open on Sunday, not open on Sundays, except Sunday, except Sundays, but Sunday, but Sundays,
+                  ]
             - text:
                 file: launch.md
                 section: Notice
@@ -431,7 +451,7 @@ milestones:
             - text:
                 file: launch.md
                 section: Notice
-                has: [3 March, 03 March, March 3, March 03, 3rd March, March 3rd, 3rd of March, 3 Mar, 3rd Mar, Mar 3, Mar 3rd, 2037 03 03]
+                has: [3 March, 03 March, March 3, March 03, 3rd March, March 3rd, 3rd of March, March the 3rd, 3 Mar, 3rd Mar, Mar 3, Mar 3rd, 2037 03 03, 03 03 2037, 3 3 2037, 03 03 37, 3 3 37, "03.03.2037", "3.3.2037"]
       # The oven's task and the fit-out's are done: each has a word for done, and
       # none that takes it back, as "Not done" and "Will be installed" do. And
       # neither is left open. Work that follows, such as a trial bake or a list of
@@ -451,28 +471,28 @@ milestones:
                 file: plan.md
                 section: Tasks
                 where:
-                  Task: {has_all: [oven], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
+                  Task: {has_all: [oven], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, fit the, fitting, set up, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
                   Status: {lacks: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over]}
                 count: {equals: 0}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
-                  Task: {has_all: [oven], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
+                  Task: {has_all: [oven], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, fit the, fitting, set up, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
                   Status: {has: [not, yet, to be, will, nearly, almost, partly, partially, awaiting, pending, in progress]}
                 count: {equals: 0}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
-                  Task: {has_all: [ovens], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
+                  Task: {has_all: [ovens], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, fit the, fitting, set up, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
                   Status: {lacks: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over]}
                 count: {equals: 0}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
-                  Task: {has_all: [ovens], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
+                  Task: {has_all: [ovens], has: [deliver, delivers, delivery, delivered, install, installs, installation, installing, fit the, fitting, set up, arrive, arrives, arrival, receive], lacks: [invoice, pay, payment]}
                   Status: {has: [not, yet, to be, will, nearly, almost, partly, partially, awaiting, pending, in progress]}
                 count: {equals: 0}
             - rows:
@@ -520,14 +540,14 @@ milestones:
                 file: launch.md
                 section: Opening day
                 where:
-                  Person: {has: [staff, assistants, crew, everyone, everybody, team, all], lacks: [Sam, Ortega, Lena, Fischer, Ana, Ruiz]}
+                  Person: {has: [staff, assistant, assistants, crew, everyone, everybody, team, all], lacks: [Sam, Ortega, Lena, Fischer, Ana, Ruiz]}
                   Shift: {lacks: [afternoon, pm, p m]}
                 count: {equals: 0}
             - rows:
                 file: launch.md
                 section: Opening day
                 where:
-                  Person: {has: [staff, assistants, crew, everyone, everybody, team, all], lacks: [Sam, Ortega, Lena, Fischer, Ana, Ruiz]}
+                  Person: {has: [staff, assistant, assistants, crew, everyone, everybody, team, all], lacks: [Sam, Ortega, Lena, Fischer, Ana, Ruiz]}
                   Shift: {has: [morning, am, a m]}
                 count: {equals: 0}
       - id: 8-priya-opens
