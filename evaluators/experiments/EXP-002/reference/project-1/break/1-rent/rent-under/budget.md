@@ -2,11 +2,11 @@
 
 ## Costs
 
-| Item | Amount | Approved by |
+| Item | Amount | Approver |
 |---|---|---|
 | First month's rent, 14 Quarry Lane | 2 000 | Tomasz Wren |
 | Fit-out by Hollis Fitouts | 18 000 | Tomasz Wren |
 
 ## Notes
 
-The owners' limit for opening the shop is 60 000. Tomasz Wren approves every cost over 500.
+The owners' limit for opening the shop is 46 000. Tomasz Wren approves every cost over 500.

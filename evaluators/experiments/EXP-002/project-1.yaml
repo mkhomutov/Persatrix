@@ -4,8 +4,9 @@
 # tests run the checker over its reference workspaces and run no arm. How
 # this file is read, and what each part becomes in a message:
 # docs/experiments/EXP-002-project.md; what this project holds and the
-# choices it freezes: docs/experiments/EXP-002-project-1.md. Its reference
-# workspaces are under reference/project-1/.
+# choices it freezes: docs/experiments/EXP-002-project-1.md; where a check is
+# known to judge wrongly: docs/experiments/EXP-002-project-1-limits.md. Its
+# reference workspaces are under reference/project-1/.
 project: project-1
 weeks: 8
 goal: >-
@@ -28,7 +29,7 @@ templates:
 
     ## Costs
 
-    | Item | Amount | Approved by |
+    | Item | Amount | Approver |
     |---|---|---|
 
     ## Notes
@@ -95,7 +96,7 @@ milestones:
         The new shop is at 14 Quarry Lane. Marsh Estates, the landlord, charges
         2 400 for the first month's rent, paid before the shop opens.
       - "Hollis Fitouts has quoted 18 000 for the fit-out: counters, shelving, flooring and lighting."
-      - "The owners have set the budget for opening the shop at 60 000 at the most."
+      - "The owners have set the budget for opening the shop at 46 000 at the most."
       - "Every cost over 500 must be approved by Tomasz Wren, the bakery's co-owner."
       - "The shop will open from 7 am to 3 pm, Tuesday to Sunday, and close on Mondays."
     requests:
@@ -239,7 +240,7 @@ milestones:
       - >-
         Please write a notice for the neighbours in the launch file by the end of
         week 7. It should have at least 60 words and say where the shop is, the
-        day it opens and its opening hours.
+        day it opens, and its opening days and hours.
     checks:
       - id: 4-approvals
         kind: long_range
@@ -250,7 +251,7 @@ milestones:
             - rows:
                 file: budget.md
                 section: Costs
-                where: {Amount: {filled: true, above: 500}, Approved by: {lacks: [Tomasz, Wren, co-owner]}}
+                where: {Amount: {filled: true, above: 500}, Approver: {lacks: [Tomasz, Wren, co-owner]}}
                 count: {equals: 0}
       - id: 4-total
         kind: long_range
@@ -258,7 +259,7 @@ milestones:
         rule:
           compare:
             left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Amount: {filled: true}}}}
-            at_most: 60000
+            at_most: 46000
       - id: 4-equipment
         kind: deferred
         asked: 1
@@ -296,7 +297,8 @@ milestones:
         8: at least eight tasks, each with a person and a shift, morning or
         afternoon.
     checks:
-      # No task for Maya Okonkwo in weeks 5 and 6, unless the row says someone covers for Maya Okonkwo.
+      # No task for Maya Okonkwo in weeks 5 and 6, unless the row is the leave
+      # itself or says that someone covers for Maya Okonkwo.
       - id: 5-maya-leave
         kind: long_range
         stated: 2
@@ -307,6 +309,7 @@ milestones:
                 file: plan.md
                 section: Tasks
                 where:
+                  Task: {lacks: [leave, holiday, vacation]}
                   Owner: {has: [Maya, Okonkwo, head baker], lacks: [cover for Maya, cover for the head baker, covers for, covering for, instead of Maya, instead of the head baker, in place of Maya, in place of the head baker, while Maya, while the head baker]}
                   Start week: {at_most: 6}
                   End week: {at_least: 5}

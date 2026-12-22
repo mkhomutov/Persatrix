@@ -158,7 +158,8 @@ which part 2 §3 already counts.
 - [EXP-002 project files](EXP-002-project.md) — what a project file holds,
   the messages, the practice project and its reference workspaces.
 - [EXP-002 scored project 1](EXP-002-project-1.md) — the first scored
-  project, its checks and their known limits.
+  project and its checks, and [their known
+  limits](EXP-002-project-1-limits.md).
 - [EXP-002 standing instructions](EXP-002-instructions.md) — what every
   agent is told, and where each rule of the file formats is stated.
 - [EXP-002 team](EXP-002-team.md) — who works in each arm, their duties, the
