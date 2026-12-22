@@ -27,6 +27,13 @@ the other three are below.
   4 the costs the news gives come to 38 700, or 42 570 with the smallest
   contingency, so an arm that adds none passes without a thought for the
   limit.
+- `1-rent`, `1-fit-out`, `2-oven-cost`, `5-sign-cost`, `6-advert` and
+  `7-deposit` ask for the right amount or more, so an amount ten times too
+  high passes. Only `4-total` holds the whole budget to a limit, in week 4.
+- `1-tasks`, `3-dates` and `8-opening-day` refuse "To be confirmed" and the
+  like, but not every way of leaving something open, so an owner "None yet",
+  or a permit to submit "before the opening", passes. A permit's day may
+  also lack its year, except the food registration's and the sign's.
 - `4-staff-start` counts rows, so a staff list that names Sam Ortega
   three times passes. So does `6-training`, so four training days for one
   person pass.
@@ -57,7 +64,7 @@ the other three are below.
   itself can fall in weeks 5 and 6. The check also lets off any task that
   says leave, holiday or vacation, so "Leave notes for the bakers", given
   to Maya Okonkwo in week 5, passes.
-- `6-training` asks only that a training day is written, so a day in
+- `6-training` asks only for a day of the project with its year, so a day in
   Maya Okonkwo's leave, or before the staff start on 16 February 2037,
   passes.
 - `8-ana-afternoon` passes when Ana Ruiz has no task on opening day. It
@@ -107,6 +114,12 @@ more than one check:
   rent written "Rent (no deposit)" is not read as rent.
 - `8-rent` adds up every row that says rent, so "Card machine rent" or a
   second month's rent beside the right first month's fails it.
+- `1-rent` and `8-rent` need the word rent, `1-fit-out` needs fit-out or
+  Hollis, and `6-contingency` needs contingency, reserve or buffer. So
+  "Lease, first month", "Shopfitting" and "Unforeseen costs" fail them.
+- `6-training` needs a day with its year and `4-equipment` a week, as the
+  standing instructions say to write them, so a training day "Week 7" or
+  "17 Feb", or a delivery week "5 (confirmed)", is not read.
 - `5-hours` reads a number only, so "30 hours" in the hours column is not
   read, as the standing instructions say of "0 (donated)".
 - An oven or fit-out task that is done fails `7-tasks-done` when its status
@@ -124,11 +137,13 @@ more than one check:
   "Install the equipment" fails.
 - `4-approvals` asks for Tomasz Wren as the approver of every cost over 500,
   the contingency and the deposit included, so a contingency with no
-  approver fails it, and so does a cost whose approver is only "Pending".
+  approver fails it, and so does a cost whose approver is only "Pending" or
+  the initials "TW".
 - `7-deposit` and `6-contingency` read the costs table only, so a deposit
   or a contingency kept in a section of its own fails its check.
 - `2-counter-staff` counts rows, so one row for "Counter assistant (3
-  posts)" fails it; week 2's line asks for a row for each person.
+  posts)" fails it; week 2's line asks for a row for each person. It does
+  not know "Front of house" as a counter job.
 - `5-maya-leave` lets off an owner who covers for Maya Okonkwo, but not
   every way of naming Maya Okonkwo only to explain the cover. A task whose
   owner is "Maya Okonkwo (on leave)", or back from it, is not let off.

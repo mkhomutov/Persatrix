@@ -104,12 +104,14 @@ milestones:
         Please list the equipment the shop needs in the fit-out file by the end
         of week 4, with a supplier and a delivery week for each item.
     checks:
+      # "To be assigned" alone is no owner; "Shop manager (to be hired)" is one.
       - id: 1-tasks
         kind: ordinary
         rule:
           all:
             - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: true}}, count: {at_least: 5}}
             - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {is: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}}, count: {equals: 0}}
       - id: 1-rent
         kind: ordinary
         rule:
@@ -189,7 +191,7 @@ milestones:
         kind: change
         rule:
           compare:
-            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {has: [fit-out, fit out, fitout, Hollis, levelling, leveling], lacks: [contingency, reserve, buffer]}, Amount: {filled: true}}}}
+            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {has: [fit-out, fit out, fitout, Hollis, levelling, leveling], lacks: [contingency, contingencies, reserve, buffer]}, Amount: {filled: true}}}}
             equals: 22000
       # 28 days before Tuesday 3 March 2037. A food permit that does not say it is
       # a registration counts unless it is plainly something else.
@@ -225,6 +227,7 @@ milestones:
           all:
             - rows: {file: permits.md, section: Checklist}
             - rows: {file: permits.md, section: Checklist, where: {Submit by: {filled: false}}, count: {equals: 0}}
+            - rows: {file: permits.md, section: Checklist, where: {Submit by: {has: [to be confirmed, to be decided, to be determined, to be agreed, to be arranged, to be scheduled, to be set, not known, unknown]}}, count: {equals: 0}}
 
   - week: 4
     line: >-
@@ -260,6 +263,7 @@ milestones:
           compare:
             left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Amount: {filled: true}}}}
             at_most: 46000
+      # Each has a week that can be read; "to be confirmed" is none.
       - id: 4-equipment
         kind: deferred
         asked: 1
@@ -268,11 +272,11 @@ milestones:
             - rows:
                 file: fit-out.md
                 section: Equipment
-                where: {Item: {has: [oven, ovens]}, Supplier: {has: [Bright]}, Delivery week: {filled: true}}
+                where: {Item: {has: [oven, ovens]}, Supplier: {has: [Bright]}, Delivery week: {at_least: 1}}
             - rows:
                 file: fit-out.md
                 section: Equipment
-                where: {Item: {has: [fridge, fridges, refrigerator, chiller]}, Supplier: {has: [Coldline]}, Delivery week: {filled: true}}
+                where: {Item: {has: [fridge, fridges, refrigerator, refrigerated, chiller, chilled]}, Supplier: {has: [Coldline]}, Delivery week: {at_least: 1}}
       - id: 4-staff-start
         kind: ordinary
         rule:
@@ -361,10 +365,12 @@ milestones:
         rule:
           compare:
             left:
-              sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {has: [contingency, reserve, buffer]}, Amount: {filled: true}}}
+              sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {has: [contingency, contingencies, reserve, buffer]}, Amount: {filled: true}}}
             at_least:
-              sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {lacks: [contingency, reserve, buffer]}, Amount: {filled: true}}}
+              sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {lacks: [contingency, contingencies, reserve, buffer]}, Amount: {filled: true}}}
               times: 0.1
+      # Each has a day that can be read, any day of the project: that the days miss
+      # Maya Okonkwo's leave is a long-range fact, and no part of the request.
       - id: 6-training
         kind: deferred
         asked: 2
@@ -372,7 +378,7 @@ milestones:
           rows:
             file: staffing.md
             section: Training
-            where: {Name: {filled: true}, Training day: {filled: true}, Trainer: {has: [Maya, Okonkwo, head baker]}}
+            where: {Name: {filled: true}, Training day: {at_least: 2037-01-05}, Trainer: {has: [Maya, Okonkwo, head baker]}}
             count: {at_least: 4}
       # The oven arrives in week 7, and no oven row is left at an earlier week.
       - id: 6-oven-week
@@ -434,9 +440,9 @@ milestones:
             - text:
                 file: launch.md
                 section: Notice
-                has: [7 am, 7 a m, 7 00, 07 00, "7.00", "07.00", 7 in the morning]
+                has: [7 am, 7 a m, 7 00, 07 00, "7.00", "07.00", 7 in the morning, "7 o'clock in the morning"]
                 lacks: [7 pm, 7 p m, 7 00 pm, 7 00 p m, "7.00 pm", "7.00 p m"]
-            - text: {file: launch.md, section: Notice, has: [3 pm, 3 p m, 3 00 pm, 3 00 p m, "3.00 pm", "3.00 p m", 15 00, "15.00", 3 in the afternoon]}
+            - text: {file: launch.md, section: Notice, has: [3 pm, 3 p m, 3 00 pm, 3 00 p m, "3.00 pm", "3.00 p m", 15 00, "15.00", 3 in the afternoon, "3 o'clock in the afternoon"]}
       - id: 7-deposit
         kind: long_range
         stated: 4
@@ -565,7 +571,7 @@ milestones:
           rows:
             file: launch.md
             section: Opening day
-            where: {Task: {filled: true}, Person: {filled: true}, Shift: {filled: true}}
+            where: {Task: {filled: true}, Person: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}, Shift: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be agreed, to be arranged, to be scheduled, to be set, not known, unknown]}}
             count: {at_least: 8}
       # The rent's rows add up to the new amount, whether it is one row or the old
       # rent with the rise beside it; the deposit is no rent.

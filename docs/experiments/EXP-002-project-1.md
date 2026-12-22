@@ -161,10 +161,11 @@ checker reads words, so case, bold marks, a hyphen and an initial do not
 matter.
 
 A reference holds one wording of each fact, and an arm may choose another.
-So [a test](../../tests/unit/python/test_exp002_project_1.py) puts some 250
-other wordings into the references, right ones and wrong ones, and holds
-the twelve checks it covers to the answer a careful reader would give. A
-rule made looser to let good work through must still refuse the wrong ones.
+So [a test](../../tests/unit/python/test_exp002_project_1.py) puts some 380
+other wordings into the references, right ones and wrong ones for each of
+the 32 checks, and holds the check to the answer a careful reader would
+give. A rule made looser to let good work through must still refuse the
+wrong ones.
 
 ## Frozen choices
 
