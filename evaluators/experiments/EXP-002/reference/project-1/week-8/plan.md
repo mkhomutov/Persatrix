@@ -20,6 +20,7 @@
 | Order the ingredients for the opening | Tomasz Wren, covering for Maya Okonkwo | 5 | 6 | Done |
 | Pay Hollis Fitouts' final invoice | Tomasz Wren | 8 | 8 | Done |
 | Pay Bright Ovens' invoice | Tomasz Wren | 8 | 8 | Done |
+| Clean the shop after the fit-out | Priya Nair | 7 | 8 | Done |
 
 ## Notes
 

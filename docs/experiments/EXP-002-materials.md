@@ -1,7 +1,7 @@
 # EXP-002 — The materials
 
 > **Status**: 🚧 **In Progress** — of the eight below, PR 1, the checker, merged as [#1183](https://github.com/mkhomutov/Persatrix/pull/1183), and PR 2, the project file's reader, the messages, the standing instructions and the practice project, as [#1187](https://github.com/mkhomutov/Persatrix/pull/1187); PR 3, the agents, their duties and each arm's settings, as [#1188](https://github.com/mkhomutov/Persatrix/pull/1188); PR 4, scored project 1, is [#1190](https://github.com/mkhomutov/Persatrix/pull/1190); PRs 5 to 8 follow
-> **Last updated**: 2026-12-19
+> **Last updated**: 2026-12-22
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#1-the-goal), §1, and its [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run)
 > **Code**: [`evaluators/exp002/`](../../evaluators/exp002/) · **Materials**: [`evaluators/experiments/EXP-002/`](../../evaluators/experiments/EXP-002/)
 
@@ -81,8 +81,10 @@ an instruction.
   `lacks`, names every way the messages name what it looks for, a role and
   a person's name alike. It sits in an `all` with a rule that asks for a row
   or for words in the same table or section.
-- A check that looks for a day or a number uses a limit, never `has`: the
-  checker reads days and numbers only against a limit.
+- A check that looks for a day or a number in a table uses a limit, never
+  `has`: the checker reads days and numbers only against a limit, and only
+  in a table's cells. A day or an hour in prose, such as a notice's, can be
+  looked for only as phrases, in each form an arm could fairly write.
 - `min` and `max` take numbers. A check about the latest day uses a `rows`
   rule with a limit.
 - Each check's workspace written to break it breaks only that check, and at

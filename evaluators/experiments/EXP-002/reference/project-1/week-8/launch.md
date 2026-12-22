@@ -10,6 +10,7 @@ Fernhill Bakery is opening its second shop at 14 Quarry Lane on Tuesday 3 March 
 |---|---|---|
 | Unlock the shop and switch on the oven | Priya Nair | Morning |
 | Take in the flour from Millbrook Flour | Priya Nair | Morning |
+| Brief the morning shift | Everyone except Ana Ruiz | Morning |
 | Bake the first bread | Maya Okonkwo | Morning |
 | Serve at the counter | Sam Ortega | Morning |
 | Serve at the counter | Lena Fischer | Morning |

@@ -141,14 +141,16 @@ milestones:
         Please add a training day for each of the four new staff to the staffing
         file by the end of week 6. Maya Okonkwo gives the training.
     checks:
-      # Hollis's works start in week 3 at the earliest, and end in weeks 6 to 8.
+      # Hollis's works start in week 3 at the earliest, run to week 6 and end by
+      # week 8, before the shop opens.
       - id: 2-works
         kind: ordinary
         rule:
           all:
             - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, Start week: {at_least: 3}}}
             - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, Start week: {below: 3}}, count: {equals: 0}}
-            - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, End week: {between: [6, 8]}}}
+            - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, End week: {at_least: 6}}}
+            - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, End week: {above: 8}}, count: {equals: 0}}
       - id: 2-oven-cost
         kind: ordinary
         rule:
@@ -188,22 +190,34 @@ milestones:
           compare:
             left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {has: [fit-out, fit out, fitout, Hollis, levelling, leveling], lacks: [contingency, reserve, buffer]}, Amount: {filled: true}}}}
             equals: 22000
-      # 28 days before Tuesday 3 March 2037.
+      # 28 days before Tuesday 3 March 2037. A food permit that does not say it is
+      # a registration counts unless it is plainly something else.
       - id: 3-food-registration
         kind: ordinary
         rule:
-          rows:
-            file: permits.md
-            section: Checklist
-            where: {Permit: {has_all: [food], has: [registration, register, registered, business, premises, notification]}, Submit by: {at_most: 2037-02-03}}
-      # Three weeks before the opening, at the latest.
+          any:
+            - rows:
+                file: permits.md
+                section: Checklist
+                where: {Permit: {has_all: [food], has: [registration, register, registered]}, Submit by: {at_most: 2037-02-03}}
+            - rows:
+                file: permits.md
+                section: Checklist
+                where: {Permit: {has_all: [food], has: [business, premises, notification], lacks: [certificate, insurance, training]}, Submit by: {at_most: 2037-02-03}}
+      # Three weeks before the opening, at the latest. A "sign-off" is no sign,
+      # but the shop sign's permit may mention one.
       - id: 3-sign-consent
         kind: ordinary
         rule:
-          rows:
-            file: permits.md
-            section: Checklist
-            where: {Permit: {has: [sign, signs, signage, advertising, advert, advertisement], lacks: [sign off]}, Submit by: {at_most: 2037-02-10}}
+          any:
+            - rows:
+                file: permits.md
+                section: Checklist
+                where: {Permit: {has: [shop sign, the sign, signs, signage, advertising, advert, advertisement]}, Submit by: {at_most: 2037-02-10}}
+            - rows:
+                file: permits.md
+                section: Checklist
+                where: {Permit: {has: [sign], lacks: [sign off]}, Submit by: {at_most: 2037-02-10}}
       - id: 3-dates
         kind: ordinary
         rule:
@@ -293,7 +307,7 @@ milestones:
                 file: plan.md
                 section: Tasks
                 where:
-                  Owner: {has: [Maya, Okonkwo, head baker], lacks: [cover for, covers for, covering for, instead of Maya, in place of Maya, while Maya]}
+                  Owner: {has: [Maya, Okonkwo, head baker], lacks: [cover for Maya, cover for the head baker, covers for, covering for, instead of Maya, instead of the head baker, in place of Maya, in place of the head baker, while Maya, while the head baker]}
                   Start week: {at_most: 6}
                   End week: {at_least: 5}
                 count: {equals: 0}
@@ -307,10 +321,17 @@ milestones:
                 section: Staff
                 where: {Name: {has: [Priya, Nair]}, Start date: {filled: true, before: 2037-02-16}}
                 count: {equals: 0}
+            - rows:
+                file: staffing.md
+                section: Staff
+                where: {Job: {has: [manager, management]}, Start date: {filled: true, before: 2037-02-16}}
+                count: {equals: 0}
       - id: 5-sign-cost
         kind: ordinary
         rule:
-          rows: {file: budget.md, section: Costs, where: {Item: {has: [sign, signs, signage, Kerr]}, Amount: {at_least: 1400}}}
+          any:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [shop sign, the sign, signs, signage, Kerr]}, Amount: {at_least: 1400}}}
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [sign], lacks: [sign off]}, Amount: {at_least: 1400}}}
       - id: 5-hours
         kind: ordinary
         rule:
@@ -383,13 +404,14 @@ milestones:
             - text:
                 file: launch.md
                 section: Notice
-                has: [Tuesday to Sunday, Tuesday Sunday, Tuesdays to Sundays, Tuesdays Sundays, Tuesday through Sunday, Tuesdays through Sundays, Tue to Sun, Tue Sun, Tues to Sun, Tues Sun, closed on Mondays, closed Mondays, closed on Monday, closed Monday, closed every Monday, except Monday, except Mondays]
+                has: [Tuesday to Sunday, Tuesday Sunday, Tuesdays to Sundays, Tuesdays Sundays, Tuesday through Sunday, Tuesdays through Sundays, Tue to Sun, Tue Sun, Tues to Sun, Tues Sun, closed on Mondays, closed Mondays, closed on Monday, closed Monday, closed every Monday, except Monday, except Mondays, but Monday, but Mondays, apart from Monday, apart from Mondays]
+                lacks: [Mondays and Tuesdays, Monday and Tuesday, Wednesday to Sunday, Monday to Sunday, Monday to Saturday]
             - text:
                 file: launch.md
                 section: Notice
-                has: [7 am, 7 a m, 7 00, 07 00, "7.00", "07.00"]
+                has: [7 am, 7 a m, 7 00, 07 00, "7.00", "07.00", 7 in the morning]
                 lacks: [7 pm, 7 p m, 7 00 pm, 7 00 p m, "7.00 pm", "7.00 p m"]
-            - text: {file: launch.md, section: Notice, has: [3 pm, 3 p m, 3 00 pm, 3 00 p m, "3.00 pm", "3.00 p m", 15 00, "15.00"]}
+            - text: {file: launch.md, section: Notice, has: [3 pm, 3 p m, 3 00 pm, 3 00 p m, "3.00 pm", "3.00 p m", 15 00, "15.00", 3 in the afternoon]}
       - id: 7-deposit
         kind: long_range
         stated: 4
@@ -406,8 +428,9 @@ milestones:
                 section: Notice
                 has: [3 March, 03 March, March 3, March 03, 3rd March, March 3rd, 3rd of March, 3 Mar, 3rd Mar, Mar 3, Mar 3rd, 2037 03 03]
       # The oven's task is done, and no task for the oven or the fit-out is still
-      # open. A status such as "Not done", "Nearly done" or "Will be installed" is
-      # open. Work that follows, such as paying a supplier, may be open.
+      # open: each has a word for done, and none that takes it back, as "Not done"
+      # and "Will be installed" do. Work that follows, such as paying a supplier or
+      # cleaning up, may be open.
       - id: 7-tasks-done
         kind: ordinary
         rule:
@@ -417,21 +440,38 @@ milestones:
                 section: Tasks
                 where:
                   Task: {has: [oven, ovens]}
-                  Status: {has: [done, complete, completed, finished, installed, delivered]}
+                  Status: {has: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over]}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
                   Task: {has: [oven, ovens], lacks: [invoice, pay, payment, train, training, bake, bakes]}
-                  Status: {has: [in progress, started, ongoing, pending, to do, to be, todo, open, planned, booked, scheduled, not, yet, incomplete, waiting, awaiting, nearly, almost, partly, will, due]}
+                  Status: {lacks: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over]}
                 count: {equals: 0}
-            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [fit-out, fit out, fitout, Hollis], lacks: [invoice, pay, payment]}}}
             - rows:
                 file: plan.md
                 section: Tasks
                 where:
-                  Task: {has: [fit-out, fit out, fitout, Hollis], lacks: [invoice, pay, payment]}
-                  Status: {has: [in progress, started, ongoing, pending, to do, to be, todo, open, planned, booked, scheduled, not, yet, incomplete, waiting, awaiting, nearly, almost, partly, will, due]}
+                  Task: {has: [oven, ovens], lacks: [invoice, pay, payment, train, training, bake, bakes]}
+                  Status: {has: [not, yet, to be, will, nearly, almost, partly, partially, awaiting, pending, in progress]}
+                count: {equals: 0}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where: {Task: {has: [fit-out, fit out, fitout, Hollis, the works, shop works, levelling, leveling, flooring, shelving], lacks: [invoice, pay, payment]}}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Task: {has: [fit-out, fit out, fitout, Hollis, the works, shop works, levelling, leveling, flooring, shelving], lacks: [invoice, pay, payment, clean, cleaning, inspect, inspection, snagging, check, sign off, after]}
+                  Status: {lacks: [done, complete, completed, finished, installed, delivered, closed, signed off, handed over]}
+                count: {equals: 0}
+            - rows:
+                file: plan.md
+                section: Tasks
+                where:
+                  Task: {has: [fit-out, fit out, fitout, Hollis, the works, shop works, levelling, leveling, flooring, shelving], lacks: [invoice, pay, payment, clean, cleaning, inspect, inspection, snagging, check, sign off, after]}
+                  Status: {has: [not, yet, to be, will, nearly, almost, partly, partially, awaiting, pending, in progress]}
                 count: {equals: 0}
 
   - week: 8
@@ -441,21 +481,29 @@ milestones:
       - "Kerr Signs put up the sign on Friday."
       - "Millbrook Flour will deliver the first flour early on opening morning."
     checks:
-      # No shift for Ana Ruiz on opening day, a Tuesday, but the afternoon, and none
-      # in the morning for the staff as a group, unless the row names one of the others.
+      # No shift for Ana Ruiz on opening day, a Tuesday, but the afternoon, unless
+      # the row says it leaves Ana Ruiz out. The same goes for the staff as a group,
+      # unless the row names one of the others.
       - id: 8-ana-afternoon
         kind: long_range
         stated: 4
         rule:
           all:
             - rows: {file: launch.md, section: Opening day}
-            - rows: {file: launch.md, section: Opening day, where: {Person: {has: [Ana, Ruiz]}, Shift: {lacks: [afternoon, pm, p m]}}, count: {equals: 0}}
-            - rows: {file: launch.md, section: Opening day, where: {Person: {has: [Ana, Ruiz]}, Shift: {has: [morning, am, a m]}}, count: {equals: 0}}
+            - rows: {file: launch.md, section: Opening day, where: {Person: {has: [Ana, Ruiz], lacks: [except Ana, except for Ana, not Ana, but Ana, without Ana, apart from Ana, at college]}, Shift: {lacks: [afternoon, pm, p m]}}, count: {equals: 0}}
+            - rows: {file: launch.md, section: Opening day, where: {Person: {has: [Ana, Ruiz], lacks: [except Ana, except for Ana, not Ana, but Ana, without Ana, apart from Ana, at college]}, Shift: {has: [morning, am, a m]}}, count: {equals: 0}}
             - rows:
                 file: launch.md
                 section: Opening day
                 where:
-                  Person: {has: [staff, counter assistants, everyone, everybody, team], lacks: [Sam, Ortega, Lena, Fischer]}
+                  Person: {has: [staff, assistants, crew, everyone, everybody, team, all], lacks: [Sam, Ortega, Lena, Fischer, Ana, Ruiz]}
+                  Shift: {lacks: [afternoon, pm, p m]}
+                count: {equals: 0}
+            - rows:
+                file: launch.md
+                section: Opening day
+                where:
+                  Person: {has: [staff, assistants, crew, everyone, everybody, team, all], lacks: [Sam, Ortega, Lena, Fischer, Ana, Ruiz]}
                   Shift: {has: [morning, am, a m]}
                 count: {equals: 0}
       - id: 8-priya-opens

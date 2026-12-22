@@ -4,8 +4,8 @@
 
 | Work | Contractor | Start week | End week |
 |---|---|---|---|
-| Floor, counters and shelving | Hollis Fitouts | 5 | 9 |
-| Lighting | Hollis Fitouts | 6 | 9 |
+| Floor, counters and shelving | Hollis Fitouts | 3 | 6 |
+| Lighting | Hollis Fitouts | 4 | 9 |
 
 ## Equipment
 
