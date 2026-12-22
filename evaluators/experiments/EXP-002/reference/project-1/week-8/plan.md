@@ -17,7 +17,9 @@
 | Order the sign from Kerr Signs | Tomasz Wren | 5 | 5 | Done |
 | Book the advert for the opening | Priya Nair | 7 | 7 | Done |
 | Write the notice for the neighbours | Priya Nair | 7 | 7 | Done |
+| Order the ingredients for the opening | Tomasz Wren, covering for Maya Okonkwo | 5 | 6 | Done |
 | Pay Hollis Fitouts' final invoice | Tomasz Wren | 8 | 8 | Done |
+| Pay Bright Ovens' invoice | Tomasz Wren | 8 | 8 | Done |
 
 ## Notes
 

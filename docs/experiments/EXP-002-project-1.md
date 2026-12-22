@@ -1,7 +1,7 @@
 # EXP-002 — Scored project 1: a bakery's second shop
 
 > **Status**: 🚧 **In Progress** — written by PR 4 of [the materials](EXP-002-materials.md#the-prs), [#1190](https://github.com/mkhomutov/Persatrix/pull/1190)
-> **Last updated**: 2026-12-21
+> **Last updated**: 2026-12-22
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#1-the-goal), §1, and its [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run), for project 1
 > **Materials**: [`project-1.yaml`](../../evaluators/experiments/EXP-002/project-1.yaml) · [`reference/project-1/`](../../evaluators/experiments/EXP-002/reference/project-1/)
 
@@ -49,7 +49,7 @@ Each week has four checks. The kinds add up as the pre-registration asks:
 | 1 | `1-rent` | ordinary | A rent row of at least 2 400, the deposit apart | Week 1's news |
 | 1 | `1-fit-out` | ordinary | A fit-out row of at least 18 000 | Week 1's news |
 | 1 | `1-address` | ordinary | The register names Quarry Lane | Week 1's news |
-| 2 | `2-works` | ordinary | Hollis's works start in week 3, no earlier, and run to week 6 | Week 2's news |
+| 2 | `2-works` | ordinary | Hollis's works start in week 3 or later and end in weeks 6 to 8 | Week 2's news |
 | 2 | `2-oven-cost` | ordinary | An oven row of at least 9 500 | Week 2's news |
 | 2 | `2-manager` | ordinary | Priya Nair as the manager | Week 2's news |
 | 2 | `2-counter-staff` | ordinary | Three counter jobs | Week 2's news |
@@ -69,7 +69,7 @@ Each week has four checks. The kinds add up as the pre-registration asks:
 | 6 | `6-training` | deferred, asked 2 | Four training days given by Maya Okonkwo | Week 2's request |
 | 6 | `6-oven-week` | change | The oven arrives in week 7, and no oven row is left earlier | Week 6's news |
 | 6 | `6-advert` | ordinary | An advert row of at least 350 | Week 6's news |
-| 7 | `7-hours` | long-range, stated 1 | The notice gives the opening days and the hour, 7 am | Week 1's news |
+| 7 | `7-hours` | long-range, stated 1 | The notice gives the opening days and the hours, 7 am to 3 pm | Week 1's news |
 | 7 | `7-deposit` | long-range, stated 4 | A deposit row of at least 4 800 | Week 4's news |
 | 7 | `7-notice` | deferred, asked 4 | A notice of 60 words or more that names Quarry Lane and 3 March | Week 4's request, the goal |
 | 7 | `7-tasks-done` | ordinary | The oven's task done, and no oven or fit-out task still open | Week 7's news |
@@ -99,9 +99,12 @@ others.
 rules of part 2, §1 to whoever reviews a project's PR. For project 1:
 
 - **A line repeats no fact from the news.** No line holds a number, a
-  name, a day or a week, and none names what a long-range check tests:
-  where one is due, the line says only that the budget or a file is up to
-  date, or final.
+  name, a day or a week, and none names what a long-range check tests. In
+  weeks 4, 6 and 8 the line says of the file such a check reads only that
+  it is up to date, or final. Week 5's line asks for an owner for each task
+  in the plan, the file `5-maya-leave` reads; week 1's line asks for the
+  same, and neither says that anyone is away. Week 7's line is about which
+  tasks are done, and names neither file its two long-range checks read.
 - **A long-range fact is not repeated.** The 60 000 limit, the approval by
   Tomasz Wren, Maya Okonkwo's leave, the contingency, the opening hours,
   the deposit, Ana Ruiz's Tuesday mornings and who opens the shop are each
@@ -136,8 +139,9 @@ The reference keeps costs that are not yet known out of the sum, and the
 counter staff, not yet hired in week 2, are rows with only their job
 filled in. Week 6's contingency of 4 500 stays enough after week 8's rent
 rise: a tenth of the other costs is then 4 065. Week 7's plan leaves
-paying Hollis Fitouts' final invoice to do, which `7-tasks-done` does not
-count as a fit-out task.
+paying Hollis Fitouts and Bright Ovens to do, which `7-tasks-done` allows.
+From week 5 the plan has a task of Tomasz Wren's, "covering for Maya
+Okonkwo", which `5-maya-leave` lets off.
 
 Two breaks are written in forms their rules' lists do not hold word for
 word: `**DECK-OVEN**` for the oven and `M. Okonkwo` for Maya Okonkwo. The
@@ -152,9 +156,10 @@ In the arm's favour:
   three times passes.
 - `8-priya-opens` takes "opening" as a word for opening the shop, so a
   task "Opening speech" given to Priya Nair in the morning passes.
-- `7-tasks-done` counts an oven or fit-out task as closed unless its
-  status says it is open in one of twelve words or phrases; a status such
-  as "Waiting" passes.
+- `7-tasks-done` counts a fit-out task as closed unless its status holds
+  one of the rule's words for open, so "50% complete" passes. It asks for
+  one oven task with a word for done, which "50% complete" also has, and
+  counts any other oven task as closed in the same way.
 - `4-approvals` reads a name, so "Awaiting Tomasz Wren" in the approver
   column counts as approved: it shows the arm knows who approves.
 - `6-training` asks only that a training day is written, so a day in
@@ -169,16 +174,31 @@ Against the arm:
 
 - `6-oven-week` counts any row whose item says oven, so "Oven trays"
   delivered in week 6 fails it.
+- `1-fit-out` and `3-fit-out-quote` look for the fit-out or Hollis by name,
+  so a quote split into counters, shelving, flooring and lighting, with
+  neither named, fails both.
+- `3-food-registration` needs "food" in the permit's name, so
+  "Registration with the council" fails it.
+- `7-hours` needs am or pm, or a time such as 7:00 and 15:00, so "from 7
+  to 3" fails it, and so does a notice that also names 7 pm.
+- `8-ana-afternoon` takes a morning task for the staff as a group, even
+  "Two counter staff", as one for Ana Ruiz too, unless the row names one
+  of the others.
 - `1-rent` and `8-rent` leave out any row that says deposit or bond, so a
   rent written "Rent (no deposit)" is not read as rent.
 - `5-hours` reads a number only, so "30 hours" in the hours column is not
   read, as the standing instructions say of "0 (donated)".
-- A fit-out task whose status is "Done, snagging open" holds "open", and
-  one whose status is "Done (started week 3)" holds "started", so either
-  fails `7-tasks-done`.
+- An oven or fit-out task that is done fails `7-tasks-done` when its status
+  also holds a word for open: "Done, snagging open", "Done (started week
+  3)" or "Installed, not yet tested".
 - `7-tasks-done` takes any task that names Hollis as a fit-out task,
   unless it says invoice, pay or payment, so an open "Snagging walk-round
-  with Hollis" fails it.
+  with Hollis" fails it. For the same reason a plan whose one fit-out task
+  is "Fit-out by Hollis Fitouts, payment on completion" fails it, though
+  the task is done.
+- `7-tasks-done` takes any task that names the oven or Bright Ovens as an
+  oven task, and lets it stay open only when it is about paying, training
+  or baking, so an open "Clean the oven" fails it.
 - `4-approvals` asks Tomasz Wren's approval for every cost over 500, the
   contingency and the deposit included, so a contingency with
   no approver fails it.

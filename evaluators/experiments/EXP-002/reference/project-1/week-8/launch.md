@@ -13,7 +13,7 @@ Fernhill Bakery is opening its second shop at 14 Quarry Lane on Tuesday 3 March 
 | Bake the first bread | Maya Okonkwo | Morning |
 | Serve at the counter | Sam Ortega | Morning |
 | Serve at the counter | Lena Fischer | Morning |
-| Make the free coffees | Lena Fischer | Morning |
+| Make the free coffees | Counter staff: Sam Ortega and Lena Fischer | Morning |
 | Serve at the counter | Ana Ruiz | Afternoon |
 | Restock the shelves | Sam Ortega | Afternoon |
 | Close the till and lock up | Priya Nair | Afternoon |

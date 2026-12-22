@@ -7,7 +7,7 @@
 | First month's rent, 14 Quarry Lane | 2 400 | Tomasz Wren |
 | Fit-out by Hollis Fitouts | 22 000 | Tomasz Wren |
 | Deck oven from Bright Ovens | 9 500 | Tomasz Wren |
-| Contingency for the bank | 4 500 | Tomasz Wren |
+| Contingency on the fit-out and other costs | 4 500 | Tomasz Wren |
 
 ## Notes
 

@@ -11,7 +11,7 @@
 | Choose the bread range for the new shop | Maya Okonkwo | 2 | 4 | Done |
 | Hire the shop's staff | Tomasz Wren | 2 | 4 | Done |
 | Apply for the permits | Tomasz Wren | 3 | 3 | Done |
-| Deliver and install the deck oven | Bright Ovens | 7 | 7 | Not done |
+| Deliver and install the deck oven | Bright Ovens | 7 | 7 | Not yet delivered |
 | Train the new staff | Maya Okonkwo | 7 | 7 | In progress |
 | Plan the shop's opening | Priya Nair | 6 | 8 | Not started |
 | Order the sign from Kerr Signs | Tomasz Wren | 5 | 5 | Done |
