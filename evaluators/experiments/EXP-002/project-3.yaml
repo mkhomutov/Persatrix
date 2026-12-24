@@ -355,9 +355,10 @@ milestones:
                     has: [Mina, Sato, Widow]
                     lacks:
                       [
-                        without Mina, except Mina, except for Mina, but Mina, not Mina, no Mina, excluding Mina, apart from Mina, Mina away, Mina is away, Mina Sato away, Mina Sato is away, Mina absent, Mina Sato absent,
-                        without the Widow, except the Widow, except for the Widow, but the Widow, not the Widow, excluding the Widow, apart from the Widow, the Widow away, the Widow is away, the Widow absent,
-                        without Widow, except Widow, except for Widow, but Widow, not Widow, no Widow, excluding Widow, apart from Widow, Widow away, Widow is away, Widow absent,
+                        without Mina, except Mina, except for Mina, but Mina, not Mina, no Mina, excluding Mina, apart from Mina, Mina away, Mina is away, Mina absent, Mina is absent,
+                        without M Sato, except M Sato, except for M Sato, but M Sato, not M Sato, no M Sato, excluding M Sato, apart from M Sato, Sato away, Sato is away, Sato absent, Sato is absent,
+                        without the Widow, except the Widow, except for the Widow, but the Widow, not the Widow, excluding the Widow, apart from the Widow, the Widow away, the Widow is away, the Widow absent, the Widow is absent,
+                        without Widow, except Widow, except for Widow, but Widow, not Widow, no Widow, excluding Widow, apart from Widow, Widow away, Widow is away, Widow absent, Widow is absent,
                       ]
                   Date: {filled: true, between: [2037-02-09, 2037-02-22]}
                 count: {equals: 0}
@@ -398,7 +399,8 @@ milestones:
         rule:
           all:
             - rows: {file: publicity.md, section: Posters}
-            - rows: {file: publicity.md, section: Posters, where: {Place: {has: [library, station], lacks: [Station Road, Station Street, Station Lane, Station Approach, police station, fire station, petrol station]}}, count: {equals: 0}}
+            - rows: {file: publicity.md, section: Posters, where: {Place: {has: [library]}}, count: {equals: 0}}
+            - rows: {file: publicity.md, section: Posters, where: {Place: {has: [station], lacks: [Station Road, Station Street, Station Lane, Station Approach, police station, fire station, petrol station]}}, count: {equals: 0}}
       # The press release names the Sunday, and no longer the Friday, by its date
       # or among the nights; "Friday" alone may only tell of the move.
       - id: 7-sunday
@@ -408,8 +410,13 @@ milestones:
             - text:
                 file: publicity.md
                 section: Press release
-                has: [Sunday 8, Sun 8, Sunday the 8th, 8 March, 8 Mar, 8th March, 8th Mar, 8th of March, March 8, Mar 8, March the 8th, eighth of March, March eighth, 2037 03 08]
-                lacks: [Sunday 8 February, Sunday 8 Feb, Sunday 8th February, Sunday 8th of February, Sunday 8 April, Sunday 8 Apr, Sunday 8th April, Sunday 8th of April, Sun 8 Feb, Sun 8 Apr]
+                has: [Sunday 8, Sun 8, Sunday the 8th, 8 March, 8 Mar, 8th March, 8th Mar, 8th of March, March 8, Mar 8, March the 8th, eighth of March, March eighth, 5 7 and 8, 5th 7th and 8th, 2037 03 08]
+                lacks:
+                  [
+                    Sunday 8 February, Sunday 8 Feb, Sunday 8 April, Sunday 8 Apr, Sunday 8th February, Sunday 8th Feb, Sunday 8th April, Sunday 8th Apr, Sunday 8th of February, Sunday 8th of Feb, Sunday 8th of April, Sunday 8th of Apr,
+                    Sunday the 8th February, Sunday the 8th Feb, Sunday the 8th April, Sunday the 8th Apr, Sunday the 8th of February, Sunday the 8th of Feb, Sunday the 8th of April, Sunday the 8th of Apr,
+                    Sun 8 February, Sun 8 Feb, Sun 8 April, Sun 8 Apr, Sun 8th February, Sun 8th Feb, Sun 8th April, Sun 8th Apr, Sun 8th of February, Sun 8th of Feb, Sun 8th of April, Sun 8th of Apr,
+                  ]
             - text:
                 file: publicity.md
                 section: Press release
@@ -438,8 +445,8 @@ milestones:
         rule:
           all:
             - rows: {file: cast.md, section: First night, where: {Job: {has: [steward, stewards]}, Person: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}}, count: {at_least: 2}}
-            - rows: {file: cast.md, section: First night, where: {Job: {has: [steward, stewards]}, Person: {filled: true, lacks: [Joan]}}}
-            - rows: {file: cast.md, section: First night, where: {Job: {has: [steward, stewards]}, Person: {filled: true, lacks: [Sam, Price]}}}
+            - rows: {file: cast.md, section: First night, where: {Job: {has: [steward, stewards]}, Person: {filled: true, lacks: [Joan, to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}}}
+            - rows: {file: cast.md, section: First night, where: {Job: {has: [steward, stewards]}, Person: {filled: true, lacks: [Sam, Price, to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}}}
             - rows:
                 file: cast.md
                 section: First night

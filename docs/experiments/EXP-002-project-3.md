@@ -124,7 +124,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 3:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 66 breaks; every check has at
+the files that make one check fail. There are 70 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -135,10 +135,10 @@ team, and the press release gives no time but the Sunday's 3 pm. The
 reserve is in the budget from week 1. The reference's income is 4 500 in
 week 7 against costs of 3 125, the reserve included, and 4 780 once the
 drinks are in. Its schedule has thirteen rehearsals from 20 January, and
-a fourteenth, the dress rehearsal, from week 5. It uses three of the
+a fourteenth, the dress rehearsal, from week 5. It uses four of the
 phrases its rules let off: of the rehearsals from 9 to 22 February, three
-call the rest of the cast "(Mina Sato is away)" and one "All except the
-Widow", and the Child is "Ada Quinn, replacing Pip Dalton". From week 7,
+call the rest of the cast, "(Mina Sato is away)" or "(M. Sato is absent)",
+and one "All except the Widow", and the Child is "Ada Quinn, replacing Pip Dalton". From week 7,
 when the Friday has moved, the ticket income stands on a row for each
 night. A poster on Station Road shows that street is not
 the station.
@@ -159,7 +159,7 @@ In the arm's favour:
   such as Imogen Shaw.
 - `4-press-release` looks for the day and the month apart, so a release that
   gives the first night as "Thursday 5 February" and names March elsewhere
-  passes.
+  passes. `7-sunday` refuses the Sunday in February or April only.
 - `7-sunday` reads days written out; a release giving "5 to 7 March" and
   Sunday 8 March passes, though the range still holds the Friday. So does
   one that names a Friday with no date away from the other nights, since
