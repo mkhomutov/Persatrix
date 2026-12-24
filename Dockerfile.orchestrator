@@ -43,7 +43,7 @@ RUN rm -rf internal/ui/assets
 COPY --from=ui-builder /build/internal/ui/assets/ internal/ui/assets/
 RUN CGO_ENABLED=0 go build -o persatrix-server ./cmd/orchestrator
 
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk --no-cache add ca-certificates wget
 COPY --from=builder /build/persatrix-server /usr/local/bin/
 
