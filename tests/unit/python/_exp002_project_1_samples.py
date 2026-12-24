@@ -396,6 +396,8 @@ SAMPLES = [
             "Advertising consent fee | 400",
             "Advertising sign | 1 400",
             "Advertising signage | 1 400",
+            "Shopfront advertising signboard | 1 400",
+            "Advertising signboards | 1 400",
             "Advertising board, Kerr Signs | 1 400",
         ),
     ),

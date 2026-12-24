@@ -92,9 +92,12 @@ more than one check:
   whatever it remembers of their facts.
 - `2-works` allows no row of Hollis's before week 3 or after week 8, so a
   "Site survey" in week 2 or a "Snagging visit" in week 9 fails it.
-- `6-advert` leaves out a row that says sign or Kerr, unless it names the
-  Courier or a newspaper, so "Advert for the opening, Tomasz Wren to sign"
-  fails it.
+- `8-priya-opens` and `8-ana-afternoon` read a shift by the words the request
+  uses, morning or afternoon, or by am and pm, so shifts written only as
+  "07:00 to 12:00" and "12:00 to 15:00" fail both.
+- `6-advert` leaves out a row that says sign, signboard or Kerr, unless it
+  names the Courier or a newspaper, so "Advert for the opening, Tomasz Wren
+  to sign" fails it.
 - `6-oven-week` counts any row whose item says oven, so "Oven trays"
   delivered in week 6 fails it.
 - `1-fit-out` and `3-fit-out-quote` look for the fit-out or Hollis by name,

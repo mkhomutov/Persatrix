@@ -403,7 +403,7 @@ milestones:
         rule:
           any:
             - rows: {file: budget.md, section: Costs, where: {Item: {has: [Courier, newspaper], lacks: [consent]}, Amount: {at_least: 350}}}
-            - rows: {file: budget.md, section: Costs, where: {Item: {has: [advert, adverts, advertisement, advertising, ad, ads], lacks: [consent, sign, signs, signage, Kerr]}, Amount: {at_least: 350}}}
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [advert, adverts, advertisement, advertising, ad, ads], lacks: [consent, sign, signs, signage, signboard, signboards, Kerr]}, Amount: {at_least: 350}}}
 
   - week: 7
     line: The plan shows which tasks are done and which are still to do.
