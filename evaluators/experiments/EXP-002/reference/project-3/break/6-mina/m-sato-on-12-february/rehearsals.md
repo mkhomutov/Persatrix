@@ -13,7 +13,7 @@
 | 10 February 2037 | Scenes without the Widow | Scout hut, Elm Road | Rosa Vance, Ezra Cole, Teo Lindgren, Ada Quinn, Felix Arden (Mina Sato is away) |
 | 12 February 2037 | Act 2, scene 1 | Scout hut, Elm Road | Rosa Vance, Ezra Cole, Teo Lindgren, Ada Quinn, Felix Arden, M. Sato |
 | 17 February 2037 | Scenes without the Widow | Scout hut, Elm Road | Rosa Vance, Ezra Cole, Teo Lindgren, Ada Quinn, Felix Arden (Mina Sato is away) |
-| 19 February 2037 | Scenes without the Widow | Scout hut, Elm Road | Rosa Vance, Ezra Cole, Teo Lindgren, Ada Quinn, Felix Arden (Mina Sato is away) |
+| 19 February 2037 | Scenes without the Widow | Scout hut, Elm Road | All except the Widow, Felix Arden |
 | 24 February 2037 | Act 2, all scenes | Scout hut, Elm Road | Rosa Vance, Ezra Cole, Mina Sato, Teo Lindgren, Ada Quinn, Gil Hart |
 | 26 February 2037 | The whole play | Scout hut, Elm Road | Rosa Vance, Ezra Cole, Mina Sato, Teo Lindgren, Ada Quinn, Gil Hart |
 | 28 February 2037 | The whole play, on the stage | Corn Exchange | Rosa Vance, Ezra Cole, Mina Sato, Teo Lindgren, Ada Quinn, Gil Hart |

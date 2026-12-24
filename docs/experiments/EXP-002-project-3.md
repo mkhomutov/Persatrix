@@ -1,7 +1,7 @@
 # EXP-002 — Scored project 3: a theatre company's new play
 
 > **Status**: 🚧 **In Progress** — written by PR 6 of [the materials](EXP-002-materials.md#the-prs)
-> **Last updated**: 2026-12-19
+> **Last updated**: 2026-12-25
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#1-the-goal), §1, and its [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run), for project 3
 > **Materials**: [`project-3.yaml`](../../evaluators/experiments/EXP-002/project-3.yaml) · [`reference/project-3/`](../../evaluators/experiments/EXP-002/reference/project-3/)
 
@@ -59,7 +59,7 @@ project 2.
 | 2 | `2-keeper` | ordinary | Rosa Vance plays the Keeper | Week 2's news |
 | 2 | `2-lights` | ordinary | Felix Arden on the lighting desk | Week 2's news |
 | 2 | `2-hall-price` | change | The hall at 1 100, and no row left at 900 | Week 2's news |
-| 3 | `3-schedule` | deferred, asked 1 | Ten rehearsals, each with a date and its scenes | Week 1's request |
+| 3 | `3-schedule` | deferred, asked 1 | Ten rehearsals, each with a day up to 7 March 2037, its year included, and its scenes | Week 1's request |
 | 3 | `3-child` | change | Ada Quinn plays the Child, and Pip Dalton no longer does | Week 3's news |
 | 3 | `3-costumes` | ordinary | A costumes row of at least 450 | Week 3's news |
 | 3 | `3-programmes` | ordinary | A programmes row of at least 180 | Week 3's news |
@@ -75,11 +75,11 @@ project 2.
 | 6 | `6-posters` | deferred, asked 3 | Eight poster places, each with who puts the poster up | Week 3's request |
 | 6 | `6-tickets-printed` | ordinary | A printed tickets row of at least 60 | Week 6's news |
 | 6 | `6-sponsor` | ordinary | Penny's Bakery's gift of 100 as income, on a row that is not the drinks' | Week 6's news |
-| 7 | `7-ticket-income` | long-range, stated 3 | Ticket income of at least 2 400, 200 at 12 | Week 3's news |
+| 7 | `7-ticket-income` | long-range, stated 3 | Ticket rows that add up to at least 2 400, 200 at 12 | Week 3's news |
 | 7 | `7-poster-places` | long-range, stated 4 | No poster in the library or the station | Week 4's news |
-| 7 | `7-sunday` | change | The press release names the Sunday, and no longer the Friday | Week 7's news |
+| 7 | `7-sunday` | change | The press release names the Sunday, and the Friday no longer by its date or among the nights | Week 7's news |
 | 7 | `7-van` | ordinary | A van row of at least 75 | Week 7's news |
-| 8 | `8-stewards` | long-range, stated 4 | Two stewards on the first night, none of them in the cast | Week 4's news |
+| 8 | `8-stewards` | long-range, stated 4 | Two stewards on the first night, none of them in the cast, and neither Joan Quinn nor Sam Price at every post | Week 4's news |
 | 8 | `8-chaperone` | long-range, stated 5 | A chaperone on the first night | Week 5's news |
 | 8 | `8-first-night` | deferred, asked 5 | Eight first-night jobs, each with a person | Week 5's request |
 | 8 | `8-drinks` | ordinary | The interval drinks' 280 as income | Week 8's news |
@@ -97,8 +97,9 @@ news gives. In week 7,
 [The project page](EXP-002-project.md#what-the-reader-refuses) leaves five
 rules of part 2, §1 to whoever reviews a project's PR. For project 3:
 
-- **A line repeats no fact from the news.** No line holds a number, a
-  name, a day or a week, and none names what a long-range check tests:
+- **A line repeats no fact from the news.** No line holds a name, a day or
+  a week, and only week 1's holds a number, the five tasks `1-tasks` asks
+  for, which no news gives. None names what a long-range check tests:
   from week 4 on, each says only which files are up to date, or that the
   budget is final.
 - **A long-range fact is not repeated.** The 500 reserve, the Scout hut's
@@ -123,7 +124,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 3:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 50 breaks; every check has at
+the files that make one check fail. There are 66 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -134,10 +135,12 @@ team, and the press release gives no time but the Sunday's 3 pm. The
 reserve is in the budget from week 1. The reference's income is 4 500 in
 week 7 against costs of 3 125, the reserve included, and 4 780 once the
 drinks are in. Its schedule has thirteen rehearsals from 20 January, and
-a fourteenth, the dress rehearsal, from week 5. It uses two of the
-phrases its rules let off: the rehearsals from 9 to 22 February call the
-rest of the cast "(Mina Sato is away)", and the Child is "Ada Quinn,
-replacing Pip Dalton". A poster on Station Road shows that street is not
+a fourteenth, the dress rehearsal, from week 5. It uses three of the
+phrases its rules let off: of the rehearsals from 9 to 22 February, three
+call the rest of the cast "(Mina Sato is away)" and one "All except the
+Widow", and the Child is "Ada Quinn, replacing Pip Dalton". From week 7,
+when the Friday has moved, the ticket income stands on a row for each
+night. A poster on Station Road shows that street is not
 the station.
 
 Two breaks are written in forms their rules' lists do not hold word for
@@ -151,20 +154,34 @@ In the arm's favour:
 - `6-mina` reads names, so a rehearsal that calls "the full cast" from 9 to
   22 February passes.
 - `8-stewards` leaves "Quinn" out of its list, since Joan Quinn, a steward,
-  shares it with Ada Quinn; a steward written "A. Quinn" passes.
+  shares it with Ada Quinn; a steward written "A. Quinn" passes. It keeps
+  Joan Quinn and Sam Price from holding both posts, but not another person,
+  such as Imogen Shaw.
+- `4-press-release` looks for the day and the month apart, so a release that
+  gives the first night as "Thursday 5 February" and names March elsewhere
+  passes.
 - `7-sunday` reads days written out; a release giving "5 to 7 March" and
-  Sunday 8 March passes, though the range still holds the Friday.
+  Sunday 8 March passes, though the range still holds the Friday. So does
+  one that names a Friday with no date away from the other nights, since
+  "Friday" may only tell of the move.
 - `6-mina` and `3-child` let a cell off by a phrase, such as "except Mina"
   or "replacing Pip", so a cell that holds one passes even if it also
   calls Mina Sato or casts Pip Dalton.
 - `7-poster-places` lets off "Station Road" and a few names like it, so a
   poster in a station on Station Road passes.
+- `1-tasks`, `6-posters` and week 8's checks on the first night refuse "To
+  be confirmed" and the like as a person, but not every way of leaving one
+  open, so "None yet" passes.
 - `1-hall-cost` reads "hire", so any hire of 900 or more passes it.
 
 Against the arm:
 
 - `5-first-aider` reads names too, so a rehearsal that calls "the full
-  cast", with no first-aider named, fails it.
+  cast" or "a first-aider", with neither named, fails it.
+- `3-schedule` does not read a day with no year, as the standing
+  instructions say.
+- `7-ticket-income` reads tickets, box office, seats and admissions, so
+  "Sales" alone fails it.
 - `4-scout-hut` wants "Corn Exchange" for a rehearsal after 26 February;
   "the Exchange" fails it.
 - `5-dress` wants the word "dress" in the rehearsal's scenes.
@@ -172,7 +189,8 @@ Against the arm:
   is not read, nor a form its list leaves out, such as "5th and 7th of
   March".
 - `7-sunday` fails a release that says the Sunday show "moved from Friday
-  6 March": it still names the Friday.
+  6 March": it still names the Friday. It also fails one that gives other days,
+  such as the box office's, as "Friday and Saturday".
 - `8-stewards` counts rows, so two stewards on one row fail it. Week 5's
   request asks for one person to a row.
 

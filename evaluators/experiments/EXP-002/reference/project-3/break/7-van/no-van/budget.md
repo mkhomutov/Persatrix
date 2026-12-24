@@ -17,7 +17,9 @@
 | Source | Amount |
 |---|---|
 | Fenwick Arts Trust grant | 2 000 |
-| Ticket sales, 200 at 12 | 2 400 |
+| Tickets, Thursday, 70 at 12 | 840 |
+| Tickets, Saturday, 70 at 12 | 840 |
+| Tickets, Sunday, 60 at 12 | 720 |
 | Penny's Bakery, a gift | 100 |
 
 ## Notes

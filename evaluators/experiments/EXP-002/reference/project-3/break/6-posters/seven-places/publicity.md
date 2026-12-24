@@ -14,4 +14,4 @@ The Kestrel Players present The Lantern Keeper, a new play about a lighthouse an
 | Post office | Ezra Cole |
 | Red Lion pub | Teo Lindgren |
 | Town hall noticeboard | Gil Hart |
-| Health centre | Mina Sato |
+| Health centre | Imogen Shaw |

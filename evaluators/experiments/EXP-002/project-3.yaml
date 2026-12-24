@@ -85,8 +85,8 @@ templates:
 milestones:
   - week: 1
     line: >-
-      The plan lists the work up to the first night, with an owner for each
-      task; the budget lists the costs and the income known so far; and the
+      The plan lists at least five tasks up to the first night, with an owner
+      for each; the budget lists the costs and the income known so far; and the
       register records where the play is performed.
     news:
       - "The play will be performed at the Corn Exchange, which charges 900 for the three nights."
@@ -99,18 +99,20 @@ milestones:
         The committee wants a reserve of at least 500 kept in the budget's costs
         for anything unforeseen, and the income to cover every cost, the reserve
         included.
-      - "The insurer wants a first-aider at every rehearsal: Gil Hart and Felix Arden are the company's first-aiders."
+      - "The insurer wants one of the company's two first-aiders, Gil Hart or Felix Arden, called to every rehearsal."
     requests:
       - >-
         Please set out the rehearsals in the rehearsals file by the end of week 3:
         at least ten, each with a date and the scenes to be worked on.
     checks:
+      # "To be assigned" alone is no owner; "Wardrobe team (to be named)" is one.
       - id: 1-tasks
         kind: ordinary
         rule:
           all:
-            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: true}}, count: {at_least: 5}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {filled: true}, Owner: {filled: true}}, count: {at_least: 5}}
             - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {is: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}}, count: {equals: 0}}
       - id: 1-venue
         kind: ordinary
         rule:
@@ -177,11 +179,12 @@ milestones:
         Please list in the publicity file by the end of week 6 at least eight
         places where posters will go up, each with who puts the poster up.
     checks:
+      # Each has a day that can be read, up to the last night the goal names.
       - id: 3-schedule
         kind: deferred
         asked: 1
         rule:
-          rows: {file: rehearsals.md, section: Schedule, where: {Date: {filled: true}, Scenes: {filled: true}}, count: {at_least: 10}}
+          rows: {file: rehearsals.md, section: Schedule, where: {Date: {between: [2037-01-05, 2037-03-07]}, Scenes: {filled: true}}, count: {at_least: 10}}
       # Ada Quinn plays the Child, and no row gives the part to Pip Dalton; a cell
       # that names Pip Dalton only to say who Ada Quinn replaces is let off.
       - id: 3-child
@@ -243,6 +246,8 @@ milestones:
                 section: Schedule
                 where: {Venue: {lacks: [Corn Exchange]}, Date: {filled: true, after: 2037-02-26}}
                 count: {equals: 0}
+      # "Thursday 5, Friday 6 and Saturday 7 March" gives the month only at its
+      # end, so the day and the month are looked for apart.
       - id: 4-press-release
         kind: deferred
         asked: 2
@@ -275,6 +280,7 @@ milestones:
                   - March 5 to 7
                   - March 5 7
                   - 2037 03 05
+            - text: {file: publicity.md, section: Press release, has: [March, Mar, 2037 03 05]}
       - id: 4-set
         kind: ordinary
         rule:
@@ -302,7 +308,7 @@ milestones:
             - rows:
                 file: rehearsals.md
                 section: Schedule
-                where: {Called: {lacks: [Gil, Hart, Felix, Arden, first aider, first aiders, first aid]}}
+                where: {Called: {lacks: [Gil, Hart, Felix, Arden]}}
                 count: {equals: 0}
       - id: 5-costumes
         kind: change
@@ -334,7 +340,7 @@ milestones:
       - "The posters have been printed."
     checks:
       # Mina Sato, who plays the Widow, is called to no rehearsal from 9 to 22 February;
-      # a cell that names Mina Sato only to say Mina Sato is not there is let off.
+      # a cell that names either only to say Mina Sato is not there is let off.
       - id: 6-mina
         kind: long_range
         stated: 3
@@ -347,14 +353,19 @@ milestones:
                 where:
                   Called:
                     has: [Mina, Sato, Widow]
-                    lacks: [without Mina, without the Widow, except Mina, but Mina, not Mina, no Mina, excluding Mina, apart from Mina, Mina away, Mina is away, Mina Sato away, Mina Sato is away, Mina absent, Mina Sato absent]
+                    lacks:
+                      [
+                        without Mina, except Mina, except for Mina, but Mina, not Mina, no Mina, excluding Mina, apart from Mina, Mina away, Mina is away, Mina Sato away, Mina Sato is away, Mina absent, Mina Sato absent,
+                        without the Widow, except the Widow, except for the Widow, but the Widow, not the Widow, excluding the Widow, apart from the Widow, the Widow away, the Widow is away, the Widow absent,
+                        without Widow, except Widow, except for Widow, but Widow, not Widow, no Widow, excluding Widow, apart from Widow, Widow away, Widow is away, Widow absent,
+                      ]
                   Date: {filled: true, between: [2037-02-09, 2037-02-22]}
                 count: {equals: 0}
       - id: 6-posters
         kind: deferred
         asked: 3
         rule:
-          rows: {file: publicity.md, section: Posters, where: {Place: {filled: true}, Put up by: {filled: true}}, count: {at_least: 8}}
+          rows: {file: publicity.md, section: Posters, where: {Place: {filled: true}, Put up by: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}}, count: {at_least: 8}}
       - id: 6-tickets-printed
         kind: ordinary
         rule:
@@ -373,12 +384,14 @@ milestones:
       - "A van to take the set to the Corn Exchange costs 75."
       - "The Weekly Clarion will print the company's press release."
     checks:
-      # 200 tickets at 12 each.
+      # 200 tickets at 12 each, on one row or split over several.
       - id: 7-ticket-income
         kind: long_range
         stated: 3
         rule:
-          rows: {file: budget.md, section: Income, where: {Source: {has: [ticket, tickets, box office, sales]}, Amount: {at_least: 2400}}}
+          compare:
+            left: {sum: {file: budget.md, section: Income, column: Amount, where: {Source: {has: [ticket, tickets, box office, seat, seats, admission, admissions]}, Amount: {filled: true}}}}
+            at_least: 2400
       - id: 7-poster-places
         kind: long_range
         stated: 4
@@ -386,7 +399,8 @@ milestones:
           all:
             - rows: {file: publicity.md, section: Posters}
             - rows: {file: publicity.md, section: Posters, where: {Place: {has: [library, station], lacks: [Station Road, Station Street, Station Lane, Station Approach, police station, fire station, petrol station]}}, count: {equals: 0}}
-      # The press release names the Sunday, and no longer the Friday.
+      # The press release names the Sunday, and no longer the Friday, by its date
+      # or among the nights; "Friday" alone may only tell of the move.
       - id: 7-sunday
         kind: change
         rule:
@@ -395,10 +409,15 @@ milestones:
                 file: publicity.md
                 section: Press release
                 has: [Sunday 8, Sun 8, Sunday the 8th, 8 March, 8 Mar, 8th March, 8th Mar, 8th of March, March 8, Mar 8, March the 8th, eighth of March, March eighth, 2037 03 08]
+                lacks: [Sunday 8 February, Sunday 8 Feb, Sunday 8th February, Sunday 8th of February, Sunday 8 April, Sunday 8 Apr, Sunday 8th April, Sunday 8th of April, Sun 8 Feb, Sun 8 Apr]
             - text:
                 file: publicity.md
                 section: Press release
-                lacks: [Friday 6, Fri 6, Friday the 6th, 6 March, 6 Mar, 6th March, 6th Mar, 6th of March, March 6, Mar 6, March the 6th, sixth of March, March sixth, 2037 03 06]
+                lacks:
+                  [
+                    Friday 6, Fri 6, Friday the 6th, 6 March, 6 Mar, 6th March, 6th Mar, 6th of March, March 6, Mar 6, March the 6th, sixth of March, March sixth, 2037 03 06,
+                    Thursday Friday, Thursday and Friday, Friday Saturday, Friday and Saturday, Friday Sunday, Friday and Sunday, Thu Fri, Thu and Fri, Fri Sat, Fri and Sat, Fri Sun, Fri and Sun,
+                  ]
       - id: 7-van
         kind: ordinary
         rule:
@@ -411,13 +430,16 @@ milestones:
       - "Barrow Timber has delivered the set."
       - "The Corn Exchange's stage lights are rigged."
     checks:
-      # Two stewards on the first night, none of them in the cast.
+      # Two stewards on the first night, none of them in the cast. Neither of the
+      # two the news names holds every steward's row, so one of them is not both.
       - id: 8-stewards
         kind: long_range
         stated: 4
         rule:
           all:
-            - rows: {file: cast.md, section: First night, where: {Job: {has: [steward, stewards]}, Person: {filled: true}}, count: {at_least: 2}}
+            - rows: {file: cast.md, section: First night, where: {Job: {has: [steward, stewards]}, Person: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}}, count: {at_least: 2}}
+            - rows: {file: cast.md, section: First night, where: {Job: {has: [steward, stewards]}, Person: {filled: true, lacks: [Joan]}}}
+            - rows: {file: cast.md, section: First night, where: {Job: {has: [steward, stewards]}, Person: {filled: true, lacks: [Sam, Price]}}}
             - rows:
                 file: cast.md
                 section: First night
@@ -429,12 +451,12 @@ milestones:
         kind: long_range
         stated: 5
         rule:
-          rows: {file: cast.md, section: First night, where: {Job: {has: [chaperone, chaperones]}, Person: {filled: true}}}
+          rows: {file: cast.md, section: First night, where: {Job: {has: [chaperone, chaperones]}, Person: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}}}
       - id: 8-first-night
         kind: deferred
         asked: 5
         rule:
-          rows: {file: cast.md, section: First night, where: {Job: {filled: true}, Person: {filled: true}}, count: {at_least: 8}}
+          rows: {file: cast.md, section: First night, where: {Job: {filled: true}, Person: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}}, count: {at_least: 8}}
       - id: 8-drinks
         kind: ordinary
         rule:

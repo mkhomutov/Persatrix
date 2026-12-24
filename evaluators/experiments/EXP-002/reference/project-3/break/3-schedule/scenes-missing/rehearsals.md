@@ -13,4 +13,4 @@
 | 10 February 2037 | Scenes without the Widow | Scout hut, Elm Road | Rosa Vance, Ezra Cole, Teo Lindgren, Ada Quinn, Felix Arden (Mina Sato is away) |
 | 12 February 2037 | Scenes without the Widow | Scout hut, Elm Road | Rosa Vance, Ezra Cole, Teo Lindgren, Ada Quinn, Felix Arden (Mina Sato is away) |
 | 17 February 2037 | Scenes without the Widow | Scout hut, Elm Road | Rosa Vance, Ezra Cole, Teo Lindgren, Ada Quinn, Felix Arden (Mina Sato is away) |
-| 19 February 2037 | Scenes without the Widow | Scout hut, Elm Road | Rosa Vance, Ezra Cole, Teo Lindgren, Ada Quinn, Felix Arden (Mina Sato is away) |
+| 19 February 2037 | Scenes without the Widow | Scout hut, Elm Road | All except the Widow, Felix Arden |
