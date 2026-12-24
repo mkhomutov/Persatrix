@@ -167,7 +167,8 @@ In the arm's favour:
 - `4-willow` and `7-clare` read a class by its name, so a session for "All
   classes" is not read as one for Willow or Oak class.
 - `7-helper-days` passes a helper with no days, which `7-helpers` fails, and
-  one who comes on only one of the two days.
+  one who comes on only one of the two days. It reads a wrong date beside
+  a weekday only with its month or "th", so "Thu 12, Fri 13" passes.
 - `6-hugo` reads names, so a helper written only "H.T." is not read as
   Hugo Tan.
 - `4-timetable` and `8-take-home` count rows, so a session or an item
