@@ -181,7 +181,7 @@ def _collect_md_files(repo_root: Path) -> list[Path]:
     silently dropped from the link scan.
 
     ``docs/pr-reviews/`` stays excluded by project convention (see
-    ``.github/copilot-instructions.md``) — PR review reports are
+    ``AGENTS.md``) — PR review reports are
     local-only artifacts, gitignored anyway, and their links resolve
     against repo-root paths rather than ``docs/pr-reviews/``.
 

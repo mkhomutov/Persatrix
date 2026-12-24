@@ -14,7 +14,7 @@ gRPC-status branching:
 * InvalidArgument  — a server-/agent-side bug fails loudly without retry
 
 The generated ``WalletServiceStub`` is mocked at the boundary — no real
-network, per the TDD rule in ``.github/copilot-instructions.md``.
+network, per the TDD rule in ``AGENTS.md``.
 """
 
 from __future__ import annotations

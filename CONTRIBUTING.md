@@ -227,7 +227,7 @@ in the BUSL product is the one residual open question there.
 
 ## Architecture
 
-See [copilot-instructions.md](.github/copilot-instructions.md) for the full architecture overview.
+See [AGENTS.md](AGENTS.md) for the full architecture overview.
 
 ```
 CLI (Rust)  ←──REST──→  Orchestrator (Go)  ←──gRPC──→  Agents (Python)

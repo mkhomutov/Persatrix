@@ -27,7 +27,7 @@ dependencies = [
     # 1.71.2 anyway. What changes is that the generator now says so, instead
     # of being a side effect of a cap on a different package. Bump it the way
     # `mypy-protobuf` asks to be bumped: deliberately, regenerating the stubs
-    # in the same change, with the toolchain CLAUDE.md pins.
+    # in the same change, with the toolchain AGENTS.md pins.
     "grpcio-tools==1.71.2",
     # Load-bearing beyond ordinary compatibility: until the pin above existed,
     # this cap was the only thing holding the stub generator still, by
