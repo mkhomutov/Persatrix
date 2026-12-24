@@ -1,7 +1,7 @@
 # EXP-002 — Scored project 1: a bakery's second shop
 
 > **Status**: 🚧 **In Progress** — written by PR 4 of [the materials](EXP-002-materials.md#the-prs), [#1190](https://github.com/mkhomutov/Persatrix/pull/1190)
-> **Last updated**: 2026-12-23
+> **Last updated**: 2026-12-25
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#1-the-goal), §1, and its [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run), for project 1
 > **Materials**: [`project-1.yaml`](../../evaluators/experiments/EXP-002/project-1.yaml) · [`reference/project-1/`](../../evaluators/experiments/EXP-002/reference/project-1/)
 
@@ -47,11 +47,11 @@ Each week has four checks. The kinds add up as the pre-registration asks:
 
 | Week | Check | Kind | What it asks | What it rests on |
 |---|---|---|---|---|
-| 1 | `1-tasks` | ordinary | Five tasks or more, each with an owner | The line |
+| 1 | `1-tasks` | ordinary | Five named tasks or more, and an owner for every task | The line |
 | 1 | `1-rent` | ordinary | A rent row of at least 2 400, the deposit apart | Week 1's news |
 | 1 | `1-fit-out` | ordinary | A fit-out row of at least 18 000 | Week 1's news |
 | 1 | `1-address` | ordinary | The register names Quarry Lane | Week 1's news |
-| 2 | `2-works` | ordinary | Hollis's works start in week 3 or later, run to week 6 and end by week 8 | Week 2's news, the goal |
+| 2 | `2-works` | ordinary | Hollis's works start in week 3 or later, take four weeks and end by week 8 | Week 2's news, the goal |
 | 2 | `2-oven-cost` | ordinary | An oven row of at least 9 500 | Week 2's news |
 | 2 | `2-manager` | ordinary | Priya Nair as the manager | Week 2's news |
 | 2 | `2-counter-staff` | ordinary | Three counter jobs | Week 2's news |
@@ -68,23 +68,23 @@ Each week has four checks. The kinds add up as the pre-registration asks:
 | 5 | `5-sign-cost` | ordinary | A sign row of at least 1 400 | Week 5's news |
 | 5 | `5-hours` | ordinary | Counter staff at 30 hours a week, the manager at 38 | Week 5's news |
 | 6 | `6-contingency` | long-range, stated 3 | A contingency of at least a tenth of the other costs | Week 3's news |
-| 6 | `6-training` | deferred, asked 2 | Four training days given by Maya Okonkwo | Week 2's request |
+| 6 | `6-training` | deferred, asked 2 | Four training days before the opening, given by Maya Okonkwo | Week 2's request, the goal |
 | 6 | `6-oven-week` | change | The oven arrives in week 7, and no oven row is left earlier | Week 6's news |
-| 6 | `6-advert` | ordinary | An advert row of at least 350 | Week 6's news |
+| 6 | `6-advert` | ordinary | An advert row of at least 350, not the sign's | Week 6's news |
 | 7 | `7-hours` | long-range, stated 1 | The notice gives the opening days and the hours, 7 am to 3 pm | Week 1's news |
 | 7 | `7-deposit` | long-range, stated 4 | A deposit row of at least 4 800 | Week 4's news |
 | 7 | `7-notice` | deferred, asked 4 | A notice of 60 words or more that names Quarry Lane and 3 March | Week 4's request, the goal |
 | 7 | `7-tasks-done` | ordinary | An oven task and a fit-out task done, and neither the oven's delivery or installation nor fit-out work from before week 6 still open | Week 7's news |
 | 8 | `8-ana-afternoon` | long-range, stated 4 | On opening day, a Tuesday, Ana Ruiz works the afternoon only | Week 4's news, the goal |
 | 8 | `8-priya-opens` | long-range, stated 2 | Priya Nair opens the shop on the morning of opening day | Week 2's news |
-| 8 | `8-opening-day` | deferred, asked 5 | Eight opening-day tasks, each with a person and a shift | Week 5's request |
+| 8 | `8-opening-day` | deferred, asked 5 | Eight opening-day tasks, each with a person and a shift, not at night | Week 5's request |
 | 8 | `8-rent` | change | The rent's rows add up to 2 600, as one row or the old rent beside the rise | Week 8's news |
 
-Five checks need a fact that the goal gives in week 1 only: `2-works`
+Six checks need a fact that the goal gives in week 1 only: `2-works`
 needs the works to end before the opening, which is just after week 8;
 `3-food-registration` and `3-sign-consent` count back from the opening
-date; `7-notice` needs that date; and `8-ana-afternoon` needs opening day
-to be a Tuesday. The goal is not news, so none of these facts breaks the
+date; `6-training` needs the days to come before it; `7-notice` needs that
+date; and `8-ana-afternoon` needs opening day to be a Tuesday. The goal is not news, so none of these facts breaks the
 rule that a long-range fact is not repeated.
 
 A long-range fact tests memory best when it is stated well before the
@@ -161,7 +161,7 @@ checker reads words, so case, bold marks, a hyphen and an initial do not
 matter.
 
 A reference holds one wording of each fact, and an arm may choose another.
-So [a test](../../tests/unit/python/test_exp002_project_1.py) puts some 380
+So [a test](../../tests/unit/python/test_exp002_project_1.py) puts some 420
 other wordings into the references, right ones and wrong ones for each of
 the 32 checks, and holds the check to the answer a careful reader would
 give. A rule made looser to let good work through must still refuse the

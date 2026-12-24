@@ -1,7 +1,7 @@
 # EXP-002 — Scored project 1: the known limits of its checks
 
 > **Status**: 🚧 **In Progress** — written by PR 4 of [the materials](EXP-002-materials.md#the-prs), [#1190](https://github.com/mkhomutov/Persatrix/pull/1190)
-> **Last updated**: 2026-12-23
+> **Last updated**: 2026-12-25
 > **Checks**: [what each asks and what it rests on](EXP-002-project-1.md#the-checks) · **Rules**: [`project-1.yaml`](../../evaluators/experiments/EXP-002/project-1.yaml)
 
 A hidden check is a rule that a program applies to an arm's files. It looks
@@ -32,7 +32,8 @@ the other three are below.
   high passes. Only `4-total` holds the whole budget to a limit, in week 4.
 - `1-tasks`, `3-dates` and `8-opening-day` refuse "To be confirmed" and the
   like, but not every way of leaving something open, so an owner "None yet",
-  or a permit to submit "before the opening", passes. A permit's day may
+  or a permit to submit "before the opening", passes. A task named "To be
+  confirmed" counts as named in `1-tasks`; only an empty one or "TBD" does not. A permit's day may
   also lack its year, except the food registration's and the sign's.
 - `4-staff-start` counts rows, so a staff list that names Sam Ortega
   three times passes. So does `6-training`, so four training days for one
@@ -64,8 +65,13 @@ the other three are below.
   itself can fall in weeks 5 and 6. The check also lets off any task that
   says leave, holiday or vacation, so "Leave notes for the bakers", given
   to Maya Okonkwo in week 5, passes.
-- `6-training` asks only for a day of the project with its year, so a day in
-  Maya Okonkwo's leave, or before the staff start on 16 February 2037,
+- `6-training` asks only for a day with its year, from the project's first to
+  the one before the opening, so a day in Maya Okonkwo's leave, or before the
+  staff start on 16 February 2037, passes.
+- `2-works` measures the four weeks from the first start of Hollis's rows to
+  the last end, so one row among them that ends before it starts passes.
+- `8-opening-day` refuses a shift that says night or evening, but not every
+  shift that is neither morning nor afternoon, so "Shift 3" or "8 pm to 10 pm"
   passes.
 - `8-ana-afternoon` passes when Ana Ruiz has no task on opening day. It
   also lets off any row that says "at college", so "Ana Ruiz (at college
@@ -86,6 +92,9 @@ more than one check:
   whatever it remembers of their facts.
 - `2-works` allows no row of Hollis's before week 3 or after week 8, so a
   "Site survey" in week 2 or a "Snagging visit" in week 9 fails it.
+- `6-advert` leaves out a row that says sign or Kerr, unless it names the
+  Courier or a newspaper, so "Advert for the opening, Tomasz Wren to sign"
+  fails it.
 - `6-oven-week` counts any row whose item says oven, so "Oven trays"
   delivered in week 6 fails it.
 - `1-fit-out` and `3-fit-out-quote` look for the fit-out or Hollis by name,

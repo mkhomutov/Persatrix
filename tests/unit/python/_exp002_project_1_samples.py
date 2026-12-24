@@ -33,6 +33,10 @@ FIT_OUT = "| Fit-out works by Hollis Fitouts | Hollis Fitouts | 3 | 6 | Done |"
 HOURS = "from 7 am to 3 pm, Tuesday to Sunday, and closed on Mondays"
 ANA = "| Serve at the counter | Ana Ruiz | Afternoon |"
 COUNTER_JOB = "| TBD | Counter assistant | TBD |  |\n"
+WORKS = (
+    "| Floor, counters and shelving | Hollis Fitouts | 3 | 6 |\n"
+    "| Lighting | Hollis Fitouts | 4 | 6 |"
+)
 LAST_THREE_TASKS = (
     f"{ANA}\n| Restock the shelves | Sam Ortega | Afternoon |\n"
     "| Close the till and lock up | Priya Nair | Afternoon |"
@@ -51,6 +55,15 @@ SAMPLES = [
             "Shop manager (to be confirmed)",
         ),
         wrong=("", "-", "TBD", "To be confirmed", "To be assigned", "Unassigned"),
+    ),
+    # Five of week 1's six tasks must say what is to be done.
+    Samples(
+        "1-tasks",
+        "plan.md",
+        "| Draw up the budget | Tomasz Wren | 1 | 1 | Done |\n| Hire the shop's staff |",
+        "| {} | Tomasz Wren | 1 | 1 | Done |\n| TBD |",
+        right=("Draw up the budget", "Budget"),
+        wrong=("", "TBD"),
     ),
     Samples(
         "1-rent",
@@ -107,6 +120,27 @@ SAMPLES = [
         "| Lighting | Hollis Fitouts | {} |",
         right=("4 | 6", "3 | 5", "4 | 8"),
         wrong=("4 | 10", "2 | 6"),
+    ),
+    # All of the works: four weeks from the first start to the last end.
+    Samples(
+        "2-works",
+        "fit-out.md",
+        WORKS,
+        "{} |",
+        right=(
+            "| Fit-out | Hollis Fitouts | 3 | 6",
+            "| Fit-out | Hollis Fitouts | week 3 | week 6",
+            "| Fit-out | Hollis Fitouts | 4 | 7",
+            "| Fit-out | Hollis Fitouts | 5 | 8",
+            "| Floor | Hollis Fitouts | 3 | 4 |\n| Counters | Hollis Fitouts | 5 | 6",
+        ),
+        wrong=(
+            "| Fit-out | Hollis Fitouts | 5 | 6",
+            "| Fit-out | Hollis Fitouts | 4 | 6",
+            "| Fit-out | Hollis Fitouts | 8 | 6",
+            "| Fit-out | Hollis Fitouts | 3 | TBD",
+            "| Floor | Hollis Fitouts | 5 | 6 |\n| Counters | Hollis Fitouts | 5 | 6",
+        ),
     ),
     Samples(
         "3-fit-out-quote",
@@ -323,8 +357,14 @@ SAMPLES = [
         "staffing.md",
         "| Ana Ruiz | 18 February 2037 | Maya Okonkwo |",
         "| Ana Ruiz | {} |",
-        right=("2037-02-18 | Maya", "Wed 18 Feb 2037 | The head baker"),
+        right=(
+            "2037-02-18 | Maya",
+            "Wed 18 Feb 2037 | The head baker",
+            "2 March 2037 | Maya Okonkwo",
+        ),
         wrong=(
+            "18 February 2038 | Maya Okonkwo",
+            "18 February 2036 | Maya Okonkwo",
             "TBD | Maya Okonkwo",
             "To be confirmed | Maya Okonkwo",
             "To be scheduled | Maya Okonkwo",
@@ -346,8 +386,18 @@ SAMPLES = [
         "budget.md",
         "| Advert in the Fernhill Courier | 350 |",
         "| {} |",
-        right=("Newspaper advert | 350", "Advertising | 350"),
-        wrong=("Advertising consent fee | 400",),
+        right=(
+            "Newspaper advert | 350",
+            "Advertising | 350",
+            "Fernhill Courier | 350",
+            "Shop sign, and advert in the Courier | 1 750",
+        ),
+        wrong=(
+            "Advertising consent fee | 400",
+            "Advertising sign | 1 400",
+            "Advertising signage | 1 400",
+            "Advertising board, Kerr Signs | 1 400",
+        ),
     ),
     Samples(
         "7-deposit",
@@ -462,8 +512,21 @@ SAMPLES = [
             "from 7:00 am to 3:00 pm",
             "from 7 in the morning to 3 in the afternoon",
             "from 7 o'clock in the morning until 3 o'clock in the afternoon",
+            "from 07:00 AM to 03:00 PM",
+            "from 07.00 am to 03.00 pm",
+            "from 07:00 a.m. to 03:00 p.m.",
+            "from 07am to 03pm",
         ),
-        wrong=("from 9 am to 3 pm", "from 9 am to 7:00 pm", "from 7 am to 6 pm", "all day"),
+        wrong=(
+            "from 9 am to 3 pm",
+            "from 9 am to 7:00 pm",
+            "from 7 am to 6 pm",
+            "all day",
+            "from 07:00 PM to 3:00 PM",
+            "from 07.00 pm to 3 pm",
+            "from 07:00 p.m. to 3 p.m.",
+            "from 07:00 to 03:00 am",
+        ),
     ),
     Samples(
         "7-notice",
@@ -650,8 +713,18 @@ SAMPLES = [
         "launch.md",
         LAST_THREE_TASKS,
         "| Serve at the counter | {} |",
-        right=("Ana Ruiz | Afternoon", "Ana Ruiz | PM", "Ana Ruiz | 12 pm to 3 pm"),
+        right=(
+            "Ana Ruiz | Afternoon",
+            "Ana Ruiz | PM",
+            "Ana Ruiz | 12 pm to 3 pm",
+            "Ana Ruiz | 12:00 to 15:00",
+            "Sam Ortega | Morning and afternoon",
+            "Sam Ortega | All day",
+        ),
         wrong=(
+            "Ana Ruiz | Night",
+            "Ana Ruiz | Evening",
+            "Ana Ruiz | Overnight",
             "Ana Ruiz | ",
             "Ana Ruiz | To be confirmed",
             "TBD | Afternoon",

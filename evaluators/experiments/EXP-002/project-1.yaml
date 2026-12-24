@@ -104,12 +104,13 @@ milestones:
         Please list the equipment the shop needs in the fit-out file by the end
         of week 4, with a supplier and a delivery week for each item.
     checks:
-      # "To be assigned" alone is no owner; "Shop manager (to be hired)" is one.
+      # Five tasks that say what they are. "To be assigned" alone is no owner; "Shop
+      # manager (to be hired)" is one.
       - id: 1-tasks
         kind: ordinary
         rule:
           all:
-            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: true}}, count: {at_least: 5}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {filled: true}, Owner: {filled: true}}, count: {at_least: 5}}
             - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
             - rows: {file: plan.md, section: Tasks, where: {Owner: {is: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}}, count: {equals: 0}}
       - id: 1-rent
@@ -144,15 +145,19 @@ milestones:
         Please add a training day for each of the four new staff to the staffing
         file by the end of week 6. Maya Okonkwo gives the training.
     checks:
-      # Hollis's works start in week 3 at the earliest, run to week 6 and end by
-      # week 8, before the shop opens.
+      # Hollis's works start in week 3 at the earliest, take four weeks from the first
+      # start to the last end, and end by week 8, before the shop opens.
       - id: 2-works
         kind: ordinary
         rule:
           all:
             - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, Start week: {at_least: 3}}}
             - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, Start week: {below: 3}}, count: {equals: 0}}
-            - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, End week: {at_least: 6}}}
+            - compare:
+                left: {max: {file: fit-out.md, section: Works, column: End week, where: {Contractor: {has: [Hollis]}, End week: {filled: true}}}}
+                at_least:
+                  min: {file: fit-out.md, section: Works, column: Start week, where: {Contractor: {has: [Hollis]}, Start week: {filled: true}}}
+                  plus: 3
             - rows: {file: fit-out.md, section: Works, where: {Contractor: {has: [Hollis]}, End week: {above: 8}}, count: {equals: 0}}
       - id: 2-oven-cost
         kind: ordinary
@@ -369,8 +374,9 @@ milestones:
             at_least:
               sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {lacks: [contingency, contingencies, reserve, buffer]}, Amount: {filled: true}}}
               times: 0.1
-      # Each has a day that can be read, any day of the project: that the days miss
-      # Maya Okonkwo's leave is a long-range fact, and no part of the request.
+      # Each has a day that can be read, any day from the project's first to the one
+      # before the opening: that the days miss Maya Okonkwo's leave is a long-range
+      # fact, and no part of the request.
       - id: 6-training
         kind: deferred
         asked: 2
@@ -378,7 +384,7 @@ milestones:
           rows:
             file: staffing.md
             section: Training
-            where: {Name: {filled: true}, Training day: {at_least: 2037-01-05}, Trainer: {has: [Maya, Okonkwo, head baker]}}
+            where: {Name: {filled: true}, Training day: {between: [2037-01-05, 2037-03-02]}, Trainer: {has: [Maya, Okonkwo, head baker]}}
             count: {at_least: 4}
       # The oven arrives in week 7, and no oven row is left at an earlier week.
       - id: 6-oven-week
@@ -391,10 +397,13 @@ milestones:
                 section: Equipment
                 where: {Item: {has: [oven, ovens]}, Delivery week: {filled: true, below: 7}}
                 count: {equals: 0}
+      # The shop's sign is no advert, whatever its row calls it.
       - id: 6-advert
         kind: ordinary
         rule:
-          rows: {file: budget.md, section: Costs, where: {Item: {has: [advert, adverts, advertisement, advertising, ad, ads, Courier, newspaper], lacks: [consent]}, Amount: {at_least: 350}}}
+          any:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [Courier, newspaper], lacks: [consent]}, Amount: {at_least: 350}}}
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [advert, adverts, advertisement, advertising, ad, ads], lacks: [consent, sign, signs, signage, Kerr]}, Amount: {at_least: 350}}}
 
   - week: 7
     line: The plan shows which tasks are done and which are still to do.
@@ -440,9 +449,9 @@ milestones:
             - text:
                 file: launch.md
                 section: Notice
-                has: [7 am, 7 a m, 7 00, 07 00, "7.00", "07.00", 7 in the morning, "7 o'clock in the morning"]
-                lacks: [7 pm, 7 p m, 7 00 pm, 7 00 p m, "7.00 pm", "7.00 p m"]
-            - text: {file: launch.md, section: Notice, has: [3 pm, 3 p m, 3 00 pm, 3 00 p m, "3.00 pm", "3.00 p m", 15 00, "15.00", 3 in the afternoon, "3 o'clock in the afternoon"]}
+                has: [7 am, 7 a m, 07 am, 07 a m, 7 00, 07 00, "7.00", "07.00", 7 in the morning, "7 o'clock in the morning"]
+                lacks: [7 pm, 7 p m, 07 pm, 07 p m, 7 00 pm, 7 00 p m, 07 00 pm, 07 00 p m, "7.00 pm", "7.00 p m", "07.00 pm", "07.00 p m"]
+            - text: {file: launch.md, section: Notice, has: [3 pm, 3 p m, 03 pm, 03 p m, 3 00 pm, 3 00 p m, 03 00 pm, 03 00 p m, "3.00 pm", "3.00 p m", "03.00 pm", "03.00 p m", 15 00, "15.00", 3 in the afternoon, "3 o'clock in the afternoon"]}
       - id: 7-deposit
         kind: long_range
         stated: 4
@@ -564,6 +573,7 @@ milestones:
             file: launch.md
             section: Opening day
             where: {Person: {has: [Priya, Nair]}, Task: {has: [open, opens, opening, unlock, unlocks, unlocking]}, Shift: {has: [morning, am, a m]}}
+      # The request asks for a shift in the morning or the afternoon, so a night's is none.
       - id: 8-opening-day
         kind: deferred
         asked: 5
@@ -571,7 +581,7 @@ milestones:
           rows:
             file: launch.md
             section: Opening day
-            where: {Task: {filled: true}, Person: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}, Shift: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be agreed, to be arranged, to be scheduled, to be set, not known, unknown]}}
+            where: {Task: {filled: true}, Person: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be assigned, to be agreed, to be named, unassigned, not known, unknown]}, Shift: {filled: true, lacks: [to be confirmed, to be decided, to be determined, to be agreed, to be arranged, to be scheduled, to be set, not known, unknown, night, nights, overnight, evening, evenings]}}
             count: {at_least: 8}
       # The rent's rows add up to the new amount, whether it is one row or the old
       # rent with the rise beside it; the deposit is no rent.
