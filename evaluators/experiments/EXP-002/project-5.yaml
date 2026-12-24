@@ -305,7 +305,29 @@ milestones:
                     March, the 2nd to the 6th of March, the 2nd to Friday the 6th of March, the 2nd and 6th of
                     March, the 2nd and the 6th of March, the 2nd and Friday the 6th of March, the 2nd until 6th of
                     March, the 2nd until the 6th of March, the 2nd until Friday the 6th of March, the 2nd through
-                    6th of March, the 2nd through the 6th of March, the 2nd through Friday the 6th of March,
+                    6th of March, the 2nd through the 6th of March, the 2nd through Friday the 6th of March, 2 6th
+                    of March, 2 6th of Mar, 2 the 6th of March, 2 the 6th of Mar, 2 Friday 6th of March, 2 Friday
+                    6th of Mar, 2 Fri 6th of March, 2 Fri 6th of Mar, 2 Friday the 6th of March, 2 Friday the 6th of
+                    Mar, 2 to 6th of March, 2 to 6th of Mar, 2 to the 6th of Mar, 2 to Friday 6th of March, 2 to
+                    Friday 6th of Mar, 2 to Fri 6th of March, 2 to Fri 6th of Mar, 2 to Friday the 6th of Mar, 2 and
+                    6th of Mar, 2 and the 6th of March, 2 and the 6th of Mar, 2 and Friday 6th of March, 2 and
+                    Friday 6th of Mar, 2 and Fri 6th of March, 2 and Fri 6th of Mar, 2 and Friday the 6th of Mar, 2
+                    until 6th of Mar, 2 until the 6th of Mar, 2 until Friday 6th of March, 2 until Friday 6th of
+                    Mar, 2 until Fri 6th of March, 2 until Fri 6th of Mar, 2 until Friday the 6th of March, 2 until
+                    Friday the 6th of Mar, 2 through 6th of Mar, 2 through the 6th of Mar, 2 through Friday 6th of
+                    March, 2 through Friday 6th of Mar, 2 through Fri 6th of March, 2 through Fri 6th of Mar, 2
+                    through Friday the 6th of March, 2 through Friday the 6th of Mar, 2nd 6th of March, 2nd 6th of
+                    Mar, 2nd the 6th of March, 2nd the 6th of Mar, 2nd Friday 6th of March, 2nd Friday 6th of Mar,
+                    2nd Fri 6th of March, 2nd Fri 6th of Mar, 2nd Friday the 6th of March, 2nd Friday the 6th of
+                    Mar, 2nd to 6th of Mar, 2nd to the 6th of Mar, 2nd to Friday 6th of March, 2nd to Friday 6th of
+                    Mar, 2nd to Fri 6th of March, 2nd to Fri 6th of Mar, 2nd to Friday the 6th of Mar, 2nd and 6th
+                    of Mar, 2nd and the 6th of Mar, 2nd and Friday 6th of March, 2nd and Friday 6th of Mar, 2nd and
+                    Fri 6th of March, 2nd and Fri 6th of Mar, 2nd and Friday the 6th of Mar, 2nd until 6th of March,
+                    2nd until 6th of Mar, 2nd until the 6th of Mar, 2nd until Friday 6th of March, 2nd until Friday
+                    6th of Mar, 2nd until Fri 6th of March, 2nd until Fri 6th of Mar, 2nd until Friday the 6th of
+                    Mar, 2nd through 6th of March, 2nd through 6th of Mar, 2nd through the 6th of Mar, 2nd through
+                    Friday 6th of March, 2nd through Friday 6th of Mar, 2nd through Fri 6th of March, 2nd through
+                    Fri 6th of Mar, 2nd through Friday the 6th of Mar,
                   ]
             - text:
                 file: letters.md
@@ -454,7 +476,7 @@ milestones:
       - "The certificates have been printed."
     checks:
       # Dev Rana and Eve Lund on Monday and Tuesday only; Ben Ade and Clare Moss on Thursday and Friday only.
-      # A weekday beside a date of another week, such as "Thursday 12", is no day of theirs.
+      # A weekday beside a date of another week, such as "Thursday 12 March", is no day of theirs.
       - id: 7-helper-days
         kind: long_range
         stated: 4
@@ -464,7 +486,7 @@ milestones:
             - rows:
                 file: helpers.md
                 section: Parents helping
-                where: {Name: {has: [Dev, Rana, Eve, Lund]}, Days: {has: [Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri, Saturday, Saturdays, Sat, Sunday, Sundays, Sun, Monday 9, Monday 9th, Monday the 9th, Monday 16, Monday 16th, Monday the 16th, Monday 23, Monday 23rd, Monday the 23rd, Mon 9, Mon 9th, Mon the 9th, Mon 16, Mon 16th, Mon the 16th, Mon 23, Mon 23rd, Mon the 23rd, Tuesday 10, Tuesday 10th, Tuesday the 10th, Tuesday 17, Tuesday 17th, Tuesday the 17th, Tuesday 24, Tuesday 24th, Tuesday the 24th, Tue 10, Tue 10th, Tue the 10th, Tue 17, Tue 17th, Tue the 17th, Tue 24, Tue 24th, Tue the 24th, Tues 10, Tues 10th, Tues the 10th, Tues 17, Tues 17th, Tues the 17th, Tues 24, Tues 24th, Tues the 24th]}}
+                where: {Name: {has: [Dev, Rana, Eve, Lund]}, Days: {has: [Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri, Saturday, Saturdays, Sat, Sunday, Sundays, Sun, Monday 9th, Monday the 9th, Monday 9 March, Monday 9 Mar, Monday March 9, Monday March 9th, Monday Mar 9, Monday Mar 9th, Monday 16th, Monday the 16th, Monday 16 March, Monday 16 Mar, Monday March 16, Monday March 16th, Monday Mar 16, Monday Mar 16th, Monday 23rd, Monday the 23rd, Monday 23 March, Monday 23 Mar, Monday March 23, Monday March 23rd, Monday Mar 23, Monday Mar 23rd, Mon 9th, Mon the 9th, Mon 9 March, Mon 9 Mar, Mon March 9, Mon March 9th, Mon Mar 9, Mon Mar 9th, Mon 16th, Mon the 16th, Mon 16 March, Mon 16 Mar, Mon March 16, Mon March 16th, Mon Mar 16, Mon Mar 16th, Mon 23rd, Mon the 23rd, Mon 23 March, Mon 23 Mar, Mon March 23, Mon March 23rd, Mon Mar 23, Mon Mar 23rd, Tuesday 10th, Tuesday the 10th, Tuesday 10 March, Tuesday 10 Mar, Tuesday March 10, Tuesday March 10th, Tuesday Mar 10, Tuesday Mar 10th, Tuesday 17th, Tuesday the 17th, Tuesday 17 March, Tuesday 17 Mar, Tuesday March 17, Tuesday March 17th, Tuesday Mar 17, Tuesday Mar 17th, Tuesday 24th, Tuesday the 24th, Tuesday 24 March, Tuesday 24 Mar, Tuesday March 24, Tuesday March 24th, Tuesday Mar 24, Tuesday Mar 24th, Tue 10th, Tue the 10th, Tue 10 March, Tue 10 Mar, Tue March 10, Tue March 10th, Tue Mar 10, Tue Mar 10th, Tue 17th, Tue the 17th, Tue 17 March, Tue 17 Mar, Tue March 17, Tue March 17th, Tue Mar 17, Tue Mar 17th, Tue 24th, Tue the 24th, Tue 24 March, Tue 24 Mar, Tue March 24, Tue March 24th, Tue Mar 24, Tue Mar 24th, Tues 10th, Tues the 10th, Tues 10 March, Tues 10 Mar, Tues March 10, Tues March 10th, Tues Mar 10, Tues Mar 10th, Tues 17th, Tues the 17th, Tues 17 March, Tues 17 Mar, Tues March 17, Tues March 17th, Tues Mar 17, Tues Mar 17th, Tues 24th, Tues the 24th, Tues 24 March, Tues 24 Mar, Tues March 24, Tues March 24th, Tues Mar 24, Tues Mar 24th]}}
                 count: {equals: 0}
             - rows:
                 file: helpers.md
@@ -479,7 +501,7 @@ milestones:
             - rows:
                 file: helpers.md
                 section: Parents helping
-                where: {Name: {has: [Ben, Ade, Clare, Moss]}, Days: {has: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Saturday, Saturdays, Sat, Sunday, Sundays, Sun, Thursday 12, Thursday 12th, Thursday the 12th, Thursday 19, Thursday 19th, Thursday the 19th, Thursday 26, Thursday 26th, Thursday the 26th, Thu 12, Thu 12th, Thu the 12th, Thu 19, Thu 19th, Thu the 19th, Thu 26, Thu 26th, Thu the 26th, Thur 12, Thur 12th, Thur the 12th, Thur 19, Thur 19th, Thur the 19th, Thur 26, Thur 26th, Thur the 26th, Thurs 12, Thurs 12th, Thurs the 12th, Thurs 19, Thurs 19th, Thurs the 19th, Thurs 26, Thurs 26th, Thurs the 26th, Friday 13, Friday 13th, Friday the 13th, Friday 20, Friday 20th, Friday the 20th, Friday 27, Friday 27th, Friday the 27th, Fri 13, Fri 13th, Fri the 13th, Fri 20, Fri 20th, Fri the 20th, Fri 27, Fri 27th, Fri the 27th]}}
+                where: {Name: {has: [Ben, Ade, Clare, Moss]}, Days: {has: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Saturday, Saturdays, Sat, Sunday, Sundays, Sun, Thursday 12th, Thursday the 12th, Thursday 12 March, Thursday 12 Mar, Thursday March 12, Thursday March 12th, Thursday Mar 12, Thursday Mar 12th, Thursday 19th, Thursday the 19th, Thursday 19 March, Thursday 19 Mar, Thursday March 19, Thursday March 19th, Thursday Mar 19, Thursday Mar 19th, Thursday 26th, Thursday the 26th, Thursday 26 March, Thursday 26 Mar, Thursday March 26, Thursday March 26th, Thursday Mar 26, Thursday Mar 26th, Thu 12th, Thu the 12th, Thu 12 March, Thu 12 Mar, Thu March 12, Thu March 12th, Thu Mar 12, Thu Mar 12th, Thu 19th, Thu the 19th, Thu 19 March, Thu 19 Mar, Thu March 19, Thu March 19th, Thu Mar 19, Thu Mar 19th, Thu 26th, Thu the 26th, Thu 26 March, Thu 26 Mar, Thu March 26, Thu March 26th, Thu Mar 26, Thu Mar 26th, Thur 12th, Thur the 12th, Thur 12 March, Thur 12 Mar, Thur March 12, Thur March 12th, Thur Mar 12, Thur Mar 12th, Thur 19th, Thur the 19th, Thur 19 March, Thur 19 Mar, Thur March 19, Thur March 19th, Thur Mar 19, Thur Mar 19th, Thur 26th, Thur the 26th, Thur 26 March, Thur 26 Mar, Thur March 26, Thur March 26th, Thur Mar 26, Thur Mar 26th, Thurs 12th, Thurs the 12th, Thurs 12 March, Thurs 12 Mar, Thurs March 12, Thurs March 12th, Thurs Mar 12, Thurs Mar 12th, Thurs 19th, Thurs the 19th, Thurs 19 March, Thurs 19 Mar, Thurs March 19, Thurs March 19th, Thurs Mar 19, Thurs Mar 19th, Thurs 26th, Thurs the 26th, Thurs 26 March, Thurs 26 Mar, Thurs March 26, Thurs March 26th, Thurs Mar 26, Thurs Mar 26th, Friday 13th, Friday the 13th, Friday 13 March, Friday 13 Mar, Friday March 13, Friday March 13th, Friday Mar 13, Friday Mar 13th, Friday 20th, Friday the 20th, Friday 20 March, Friday 20 Mar, Friday March 20, Friday March 20th, Friday Mar 20, Friday Mar 20th, Friday 27th, Friday the 27th, Friday 27 March, Friday 27 Mar, Friday March 27, Friday March 27th, Friday Mar 27, Friday Mar 27th, Fri 13th, Fri the 13th, Fri 13 March, Fri 13 Mar, Fri March 13, Fri March 13th, Fri Mar 13, Fri Mar 13th, Fri 20th, Fri the 20th, Fri 20 March, Fri 20 Mar, Fri March 20, Fri March 20th, Fri Mar 20, Fri Mar 20th, Fri 27th, Fri the 27th, Fri 27 March, Fri 27 Mar, Fri March 27, Fri March 27th, Fri Mar 27, Fri Mar 27th]}}
                 count: {equals: 0}
             - rows:
                 file: helpers.md
