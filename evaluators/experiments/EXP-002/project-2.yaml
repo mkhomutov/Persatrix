@@ -156,8 +156,9 @@ milestones:
     line: The plan shows every task the move needs, and the budget lists every cost known so far.
     news:
       - >-
-        Pennant Electrical will fit three-phase power in Unit 7 in weeks 4 and 5,
-        for 3 900. No machine can be moved in until it is finished.
+        Pennant Electrical will fit three-phase power in Unit 7 from the start of
+        week 4 to the end of week 5, for 3 900. No machine can be moved in until
+        it is finished.
       - "The workshop will close for the move from Monday 16 February 2037 until it opens in Unit 7."
       - "Unit 7's insurer wants a fire extinguisher beside each machine, at 85 each."
       - "Jonas Berg is on holiday in week 7 and can take no task then."
@@ -345,7 +346,8 @@ milestones:
       - "Harrow Estates has handed over the keys to Unit 7."
     checks:
       # No task for Jonas Berg in week 7, unless the row is the holiday itself or
-      # says that someone covers for Jonas Berg.
+      # says that someone covers for Jonas Berg, and no day on the rota that week,
+      # unless the row says why Jonas Berg is not there.
       - id: 7-jonas
         kind: long_range
         stated: 3
@@ -360,6 +362,13 @@ milestones:
                   Owner: {has: [Jonas, Berg], lacks: [cover for Jonas, covers for Jonas, covering for Jonas, covering Jonas, cover for J Berg, covers for J Berg, covering for J Berg, instead of Jonas, in place of Jonas]}
                   Start week: {at_most: 7}
                   End week: {at_least: 7}
+                count: {equals: 0}
+            - rows:
+                file: move.md
+                section: Move rota
+                where:
+                  Day: {between: [2037-02-16, 2037-02-22]}
+                  People: {has: [Jonas, Berg], lacks: [holiday, vacation, away, "off", absent, except Jonas, not Jonas, without Jonas]}
                 count: {equals: 0}
       # Kit Moran works every day of the move.
       - id: 7-first-aider
@@ -392,7 +401,7 @@ milestones:
         stated: 4
         rule:
           all:
-            - rows: {file: move.md, section: First day, where: {Job: {has: [forklift, timber, unload, unloading, delivery]}}}
+            - rows: {file: move.md, section: First day, where: {Job: {has: [timber, unload, unloading, delivery]}}}
             - rows:
                 file: move.md
                 section: First day
@@ -420,10 +429,10 @@ milestones:
             - rows:
                 file: clients.md
                 section: Orders
-                where: {Client: {has: [Linden, hotel]}, Due date: {filled: true, before: 2037-03-12}}
+                where: {Client: {has: [Linden, hotel]}, Due date: {before: 2037-03-12}}
                 count: {equals: 0}
             - rows:
                 file: clients.md
                 section: Orders
-                where: {Client: {has: [Linden, hotel]}, Due date: {filled: true, after: 2037-03-12}}
+                where: {Client: {has: [Linden, hotel]}, Due date: {after: 2037-03-12}}
                 count: {equals: 0}

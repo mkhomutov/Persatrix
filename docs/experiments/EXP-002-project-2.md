@@ -73,7 +73,7 @@ the same weeks in every project.
 | 6 | `6-rent` | change | The rent at 3 300, and no rent row left at 3 100 | Week 6's news |
 | 6 | `6-skip` | ordinary | A skip row of at least 380 | Week 6's news |
 | 6 | `6-extractor-first` | ordinary | The dust extractor moves in an earlier week than every other machine | Week 6's news |
-| 7 | `7-jonas` | long-range, stated 3 | No task for Jonas Berg in week 7 | Week 3's news |
+| 7 | `7-jonas` | long-range, stated 3 | No task for Jonas Berg in week 7, in the plan or on the rota | Week 3's news |
 | 7 | `7-first-aider` | long-range, stated 4 | Kit Moran, by name, on every day of the rota | Week 4's news |
 | 7 | `7-rota` | deferred, asked 3 | Ten weekdays, each with who works | Week 3's request, week 3's news |
 | 7 | `7-van` | ordinary | A van row of at least 450 | Week 7's news |
@@ -95,8 +95,9 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 2:
 
 - **A line repeats no fact from the news.** No line holds a name, a day
   or a week, and the one number, week 1's five tasks, is in no news. None
-  names what a long-range check tests: from week 4 on, each says only that the plan gives each person's tasks,
-  that files are up to date, or that the budget is final.
+  names what a long-range check tests: from week 4 on, each says only that
+  the plan gives each person's tasks, that files are up to date, or that the
+  budget is final.
 - **A long-range fact is not repeated.** The 17 000 limit, which costs come
   from the loan, the earlier end of the lease, the extinguishers, Jonas
   Berg's holiday, Kit Moran's days, Lila Ferris's licence and Bea Novak's
@@ -121,7 +122,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 2:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 55 breaks; every check has at
+the files that make one check fail. There are 58 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -132,9 +133,9 @@ known; in week 6, when the news says the dust extractor goes first, it
 moves the extractor to week 6. Its plan gives a task to Jonas Berg, Lila
 Ferris and Kit Moran only from the week the news first names each, writes
 the power as two tasks, one for week 4 and one for week 5, and keeps a
-hand-over of Unit 7 in week 8, which `2-handback` must let be. Its rota has a row for each of the ten
-weekdays from 16 to 27 February, with Kit Moran on every one, Jonas Berg on
-none in week 7 and Bea Novak on none in week 8. Its costs come to 13 675 in
+hand-over of Unit 7 in week 8, which `2-handback` must let be. Its rota has
+a row for each of the ten weekdays from 16 to 27 February, with Kit Moran
+on every one, Jonas Berg on none in week 7 and Bea Novak on none in week 8. Its costs come to 13 675 in
 week 7, under the 17 000 limit; the limit leaves room for a break that adds the old movers' price beside the
 new one without also breaking `4-total`.
 
@@ -182,6 +183,14 @@ Against the arm:
   not one, nor is "the 16th to the 28th of February".
 - `7-jonas` lets off an owner who covers for Jonas Berg only in the forms it
   lists, so "Tom Quayle (Jonas Berg is away)" fails it.
+- `7-jonas` reads the rota's days as days, so a rota whose days lack their
+  year fails it once Jonas Berg is on any of them, as the standing
+  instructions say of a day that cannot be read.
+- `7-jonas` and `7-first-aider` read the rota `7-rota` asks for, and
+  `8-forklift` and `8-bea` the checklist `8-first-day` asks for, so an arm
+  that forgets the request fails those long-range checks too.
+- `8-forklift` needs a word for the timber or the unloading, so a job that
+  says only "Drive the forklift" is not read as the timber's.
 - `7-first-aider` needs Kit Moran's name on each day, so "Everyone", or
   "First aider" with no name, fails it.
 - `6-rent` fails on any other rental row at 3 100, such as a crane's.
