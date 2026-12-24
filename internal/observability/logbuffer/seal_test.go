@@ -3,7 +3,6 @@ package logbuffer
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 	"time"
 
@@ -172,17 +171,15 @@ func TestSealAfterGrace_ProtectsTheRingFromEviction(t *testing.T) {
 // A failed background write must not keep the ring from eviction for good:
 // with a broken disk every finished run would otherwise stay in memory.
 func TestSealAfterGrace_FailedWriteDoesNotPinTheRing(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("read-only chmod is not portable on Windows")
-	}
 	dir := t.TempDir()
 	b, err := New(Config{Dir: dir, PerExecution: 8, MaxExecutions: 2, RatePerExec: 1000, SealGrace: 10 * time.Millisecond}, zaptest.NewLogger(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = b.Close() })
 
 	require.Equal(t, DropNone, b.Append(mkEntry("exec-broken", "INFO", "run failed")))
-	require.NoError(t, os.Chmod(dir, 0o500))
-	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	// A plain file where the run's folder must go makes the write fail,
+	// even for root, which writes into a read-only folder anyway.
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "exec-broken"), nil, 0o600))
 	b.SealAfterGrace("exec-broken")
 
 	b.mu.RLock()

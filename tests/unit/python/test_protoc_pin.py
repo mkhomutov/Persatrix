@@ -154,7 +154,7 @@ def test_the_shared_step_and_the_go_plugins_are_not_mistaken_for_an_install() ->
 
 def test_the_docs_state_the_release_the_step_installs() -> None:
     version, _ = _pins()
-    for doc in ("CONTRIBUTING.md", "CLAUDE.md", "docs/methodology/automation-catalogue.md"):
+    for doc in ("CONTRIBUTING.md", "AGENTS.md", "docs/methodology/automation-catalogue.md"):
         text = " ".join((REPO_ROOT / doc).read_text(encoding="utf-8").split())
         assert re.search(rf"protoc\*?\*? {re.escape(version)}\b", text), (
             f"{doc} does not state protoc {version}, the release CI installs"

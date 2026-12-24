@@ -3,7 +3,6 @@ package logbuffer
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"sync/atomic"
 	"testing"
 
@@ -101,10 +100,6 @@ func TestRateWarnedPrunedOnEviction(t *testing.T) {
 // it from LRU eviction so the entries are not silently lost. PR #172
 // review coverage gap.
 func TestSeal_DiskFlushFailureDoesNotMarkRingFlushed(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("read-only chmod is not portable on Windows")
-	}
-
 	cfg := Defaults()
 	cfg.Dir = t.TempDir()
 	b, err := New(cfg, zaptest.NewLogger(t))
@@ -113,10 +108,9 @@ func TestSeal_DiskFlushFailureDoesNotMarkRingFlushed(t *testing.T) {
 
 	require.Equal(t, DropNone, b.Append(mkEntry("exec-fail", "INFO", "before-seal")))
 
-	// Make the disk store's root unwritable so MkdirAll for the
-	// per-execution subdirectory fails.
-	require.NoError(t, os.Chmod(cfg.Dir, 0o500))
-	t.Cleanup(func() { _ = os.Chmod(cfg.Dir, 0o700) })
+	// Put a plain file where the run's folder must go, so MkdirAll fails.
+	// A read-only folder would not do: root writes into one anyway.
+	require.NoError(t, os.WriteFile(filepath.Join(cfg.Dir, "exec-fail"), nil, 0o600))
 
 	err = b.Seal("exec-fail")
 	require.Error(t, err, "Seal must surface the disk flush error")

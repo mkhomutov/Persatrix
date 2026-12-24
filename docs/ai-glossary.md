@@ -5,8 +5,8 @@ artifacts (code, docs, RFCs, PRs, reviews, plans). The terms below are the
 default vocabulary; alternative phrasings should be avoided unless clarity
 genuinely requires them.
 
-This file is referenced by both `CLAUDE.md` (repo root) and
-`.github/copilot-instructions.md`. Update it before introducing new terms.
+This file is referenced by `AGENTS.md` (repo root), which every assistant
+reads. Update it before introducing new terms.
 Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 [process glossary](methodology/process-glossary.md).
 
@@ -722,13 +722,13 @@ Process vocabulary (scope lock, cuttable, live arc, finding, …) lives in the
 ### Claude Code
 - **Aliases:** —
 - **Disallowed:** "Claude" (when meaning the assistant), "Anthropic CLI"
-- **Definition:** Anthropic's CLI assistant. Configured via the repo-root `CLAUDE.md`, which imports `.github/copilot-instructions.md`, and a short `CLAUDE.md` in `agents/`, `tests/`, `evaluators/`, `internal/`, `cmd/` and `cli/`, which imports that folder's Python, Go or Rust rules from `.github/instructions/`.
-- **Example:** "Claude Code follows the response-style rules in CLAUDE.md."
+- **Definition:** Anthropic's CLI assistant. Configured via the repo-root `CLAUDE.md`, which imports `AGENTS.md`, and a short `CLAUDE.md` in `agents/`, `tests/`, `evaluators/`, `internal/`, `cmd/` and `cli/`, which imports that folder's Python, Go or Rust rules from `.github/instructions/`.
+- **Example:** "Claude Code follows the response-style rules in AGENTS.md."
 
 ### Copilot
 - **Aliases:** "GitHub Copilot"
 - **Disallowed:** "the assistant" (when ambiguous), "AI pair"
-- **Definition:** GitHub's assistant. Configured via `.github/copilot-instructions.md`.
+- **Definition:** GitHub's assistant. Configured via `.github/copilot-instructions.md`, which points to `AGENTS.md`.
 - **Example:** "Copilot reads the same project guidelines as Claude Code."
 
 ## Storage Architecture Roadmap

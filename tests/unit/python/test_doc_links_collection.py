@@ -14,7 +14,7 @@ These tests pin the post-fix contract:
     * A file tracked by git at depth ≥ 3 outside ``docs/`` is collected.
     * Untracked / git-internal markdown files are not collected.
     * ``docs/pr-reviews/`` stays excluded (project convention — see
-      ``.github/copilot-instructions.md``).
+      ``AGENTS.md``).
     * Outside a git checkout, the function falls back to the legacy
       glob behaviour rather than crashing — preserves the script's
       defensive posture for downstream tarball consumers.
