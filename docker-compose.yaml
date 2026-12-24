@@ -379,7 +379,7 @@ services:
   # post-start crash. Tracked as a follow-up in
   # docs/rfcs/0019-pr-plan.md "From PR 4 review".
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.166.0
+    image: otel/opentelemetry-collector-contrib:0.167.0
     restart: unless-stopped
     command: ["--config=/etc/otelcol/otel-collector.yaml"]
     volumes:
@@ -409,7 +409,7 @@ services:
 
   # ─── Observability: Prometheus (metrics backend, dev only) ─────
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yaml
