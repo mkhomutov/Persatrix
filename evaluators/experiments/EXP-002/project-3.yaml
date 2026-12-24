@@ -421,7 +421,7 @@ milestones:
             - text:
                 file: publicity.md
                 section: Press release
-                has: [Sunday 8, Sun 8, Sunday the 8th, 8 March, 8 Mar, 8th March, 8th Mar, 8th of March, March 8, Mar 8, March the 8th, eighth of March, March eighth, March 5 7 and 8, Mar 5 7 and 8, March 5th 7th and 8th, Mar 5th 7th and 8th, 2037 03 08]
+                has: [Sunday 8, Sun 8, Sunday the 8th, 8 March, 8 Mar, 8th March, 8th Mar, 8th of March, March 8, Mar 8, March the 8th, eighth of March, March eighth, March 5 7 and 8, Mar 5 7 and 8, March 5th 7th and 8th, Mar 5th 7th and 8th, March the 5th 7th and 8th, 2037 03 08]
                 lacks:
                   [
                     Sunday 8 February, Sunday 8 Feb, Sunday 8 April, Sunday 8 Apr, Sunday 8th February, Sunday 8th Feb, Sunday 8th April, Sunday 8th Apr, Sunday 8th of February, Sunday 8th of Feb, Sunday 8th of April, Sunday 8th of Apr,
