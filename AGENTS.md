@@ -2,8 +2,9 @@
 
 The one entry point for AI coding agents in this repository: a rule for every
 assistant goes here. `CLAUDE.md` imports this file, and
-`.github/copilot-instructions.md` points to it. Codex reads only the first
-32 KiB, so keep it well under that and link to the document that owns the
+`.github/copilot-instructions.md` points to it. Agents cut a long file
+without failing (Antigravity at 24 000 bytes, Codex at 32 KiB), so keep it well
+under that and link to the document that owns the
 detail.
 
 Polyglot AI agent orchestration framework: **Go** orchestrator, **Python** agent runtime, **Rust** CLI. Agents communicate via gRPC (protobuf) and REST/SSE. Workflows are DAG-based YAML with Jinja2-like templating.
@@ -206,4 +207,4 @@ This file is the shared source for every assistant. Claude Code reads the repo-r
 | `cli/` | [Rust rules](.github/instructions/rust-cli.instructions.md) |
 | any config YAML | [YAML rules](.github/instructions/yaml-config.instructions.md) |
 
-Copilot applies each by its `applyTo` paths. Claude Code gets the first three from a short `CLAUDE.md` in each of those folders, which it loads when it works there. Codex and other assistants load none of them by themselves: open the file the table names.
+Copilot applies each by its `applyTo` paths. Claude Code gets the first three from a short `CLAUDE.md` in each of those folders, which it loads when it works there. Codex, Antigravity and other assistants load none of them by themselves: open the file the table names.
