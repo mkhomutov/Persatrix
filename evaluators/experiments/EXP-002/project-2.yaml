@@ -376,7 +376,7 @@ milestones:
                 section: Move rota
                 where:
                   Day: {between: [2037-02-16, 2037-02-22]}
-                  People: {has: [Jonas Berg off loading, J Berg off loading, Jonas off loading, Jonas Berg off load, J Berg off load, Jonas off load]}
+                  People: {has: [Jonas Berg off loading, J Berg off loading, Jonas off loading, Jonas Berg off load, J Berg off load, Jonas off load], lacks: [cover for Jonas, covers for Jonas, covering for Jonas, covering Jonas, cover for J Berg, covers for J Berg, covering for J Berg, instead of Jonas, in place of Jonas]}
                 count: {equals: 0}
       # Kit Moran works every day of the move.
       - id: 7-first-aider
