@@ -1,0 +1,20 @@
+# Budget
+
+## Costs
+
+| Item | Amount |
+|---|---|
+| Corn Exchange, three nights | 1 100 |
+| Costumes | 450 |
+| Reserve for anything unforeseen | 500 |
+
+## Income
+
+| Source | Amount |
+|---|---|
+| Fenwick Arts Trust grant | 2 000 |
+| Ticket sales, 200 at 12 | 2 400 |
+
+## Notes
+
+The reserve is kept for anything unforeseen; the income covers every cost, the reserve included.
