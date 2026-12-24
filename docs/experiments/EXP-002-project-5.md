@@ -142,7 +142,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 5:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 61 breaks; every check has at
+the files that make one check fail. There are 64 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -187,6 +187,8 @@ Against the arm:
   holds "not".
 - `8-friday-shows` fails a Friday session in a classroom whose activity says
   "show", such as "Show and tell".
+- `5-letter` needs March beside the days it reads, so "from Monday 2nd to
+  Friday 6th, in March" fails it.
 - `7-helper-days` fails a helper's days written "Monday, Tuesday, and
   Wednesday if needed", or as two dates with no weekday, "5 and 6 March
   2037", since week 3's request asks for days of the week.
