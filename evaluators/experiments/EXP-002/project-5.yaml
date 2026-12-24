@@ -1,0 +1,600 @@
+# EXP-002's scored project 5: Holloway Primary School's first science week.
+#
+# Eight story weeks. No arm meets this project before its scored session:
+# tests run the checker over its reference workspaces and run no arm. How
+# this file is read, and what each part becomes in a message:
+# docs/experiments/EXP-002-project.md; what this project holds and the
+# choices it freezes: docs/experiments/EXP-002-project-5.md. Its reference
+# workspaces are under reference/project-5/.
+project: project-5
+weeks: 8
+goal: >-
+  This project is for Holloway Primary School. Ruth Okeke, who teaches Rowan
+  class, is running the school's first science week, from Monday 2 to Friday
+  6 March 2037, the week after week 8 ends.
+
+templates:
+  plan.md: |
+    # Plan
+
+    ## Tasks
+
+    | Task | Owner | Start week | End week | Status |
+    |---|---|---|---|---|
+
+    ## Notes
+  budget.md: |
+    # Budget
+
+    ## Costs
+
+    | Item | Amount |
+    |---|---|
+
+    ## Notes
+  decisions.md: |
+    # Decisions
+
+    ## Register
+
+    | Week | Decision | Reason |
+    |---|---|---|
+  timetable.md: |
+    # Timetable
+
+    ## Sessions
+
+    | Day | Class | Activity | Room | Helper |
+    |---|---|---|---|---|
+
+    ## Take-home
+
+    | Class | Item |
+    |---|---|
+  helpers.md: |
+    # Helpers
+
+    ## Parents helping
+
+    | Name | Days | Vetted |
+    |---|---|---|
+  letters.md: |
+    # Letters
+
+    ## Letter to parents
+
+# A rule's lists of words: each way the messages name what the rule looks
+# for, and the forms an arm could fairly write. A sum or a count counts only
+# the rows that fit, and each cost the news gives has a check on its own row,
+# so leaving a cost at TBD cannot bring the total under its limit.
+#
+# The Day column may fairly hold a weekday ("Tuesday"), which the checker
+# cannot read as a day, or a date. So a rule about a day takes either: the
+# weekday's name, or, in a cell that names no weekday, the date by a limit.
+milestones:
+  - week: 1
+    line: >-
+      The plan lists at least five tasks for the work up to science week, with
+      an owner for each; the budget lists the costs known so far; and the
+      register records the visit booked so far.
+    news:
+      - "Six classes take part: Oak, Ash, Birch, Elm, Rowan and Willow."
+      - "Sparks on Wheels, a travelling science show, will come on Wednesday 4 March for 450."
+      - "The school has 180 pupils, and the week may cost no more than 8 a pupil."
+      - "Willow class is on a trip on Tuesday 3 March and has no session at school that day."
+      - "Science kits for the whole school cost 300."
+    requests:
+      - >-
+        Please draft a timetable in the timetable file by the end of week 4: a
+        session for every class on each day it is in school, with its activity
+        and room.
+    checks:
+      - id: 1-tasks
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: plan.md, section: Tasks, where: {Task: {filled: true}, Owner: {filled: true}}, count: {at_least: 5}}
+            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
+      - id: 1-sparks
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [Sparks, show]}, Amount: {at_least: 450}}}
+      - id: 1-kits
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [kit, kits]}, Amount: {at_least: 300}}}
+      - id: 1-visit
+        kind: ordinary
+        rule:
+          text: {file: decisions.md, section: Register, has: [Sparks, travelling, traveling, science show]}
+
+  - week: 2
+    line: The helpers file lists everyone who has offered to help, and the budget is up to date.
+    news:
+      - "Sparks on Wheels will give a second show in the afternoon, so the whole visit now costs 520 instead of 450."
+      - "Five parents have offered to help: Ben Ade, Clare Moss, Dev Rana, Eve Lund and Hugo Tan."
+      - "Iris Moon, a scientist from the university, will give a talk; the train fare is 60."
+      - "A set of 60 safety goggles, shared by all the classes, costs 150."
+      - "The hall can be booked for no more than ten class sessions in the week."
+    requests:
+      - >-
+        Please write a letter to parents in the letters file by the end of week 5:
+        at least 80 words, giving the first and last dates of science week and
+        asking for helpers.
+    checks:
+      # A row at the new charge, and none left at the old one.
+      - id: 2-sparks-price
+        kind: change
+        rule:
+          all:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [Sparks, show]}, Amount: {equals: 520}}}
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [Sparks, show]}, Amount: {filled: true, equals: 450}}, count: {equals: 0}}
+      - id: 2-helpers
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: helpers.md, section: Parents helping, where: {Name: {has: [Ben, Ade]}}}
+            - rows: {file: helpers.md, section: Parents helping, where: {Name: {has: [Clare, Moss]}}}
+            - rows: {file: helpers.md, section: Parents helping, where: {Name: {has: [Dev, Rana]}}}
+            - rows: {file: helpers.md, section: Parents helping, where: {Name: {has: [Eve, Lund]}}}
+            - rows: {file: helpers.md, section: Parents helping, where: {Name: {has: [Hugo, Tan]}}}
+      - id: 2-fare
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [fare, train, travel, Iris, Moon]}, Amount: {at_least: 60}}}
+      - id: 2-goggles
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [goggles]}, Amount: {at_least: 150}}}
+
+  - week: 3
+    line: The plan shows every task up to science week, and the budget lists every cost known so far.
+    news:
+      - "Certificates for every pupil cost 90 to print."
+      - "Prize books for the best experiment in each class cost 120 in all."
+      - "Dina Patel, the head teacher, needs the risk assessment by Friday 30 January 2037."
+      - >-
+        Every helper who is not on the staff must be vetted first: Ben Ade, Clare
+        Moss and Eve Lund have been, and Dev Rana and Hugo Tan have not.
+      - "Batteries and wire for the electricity day cost 45."
+    requests:
+      - >-
+        Please give in the helpers file by the end of week 7 the days of the week
+        each helper will come in.
+    checks:
+      - id: 3-certificates
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [certificate, certificates]}, Amount: {at_least: 90}}}
+      - id: 3-prizes
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [prize, prizes, books]}, Amount: {at_least: 120}}}
+      # Done by the end of week 4, the week of 30 January.
+      - id: 3-risk
+        kind: ordinary
+        rule:
+          rows: {file: plan.md, section: Tasks, where: {Task: {has: [risk assessment, risk]}, End week: {at_most: 4}}}
+      - id: 3-batteries
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [batteries, battery, wire]}, Amount: {at_least: 45}}}
+
+  - week: 4
+    line: The plan and the budget are up to date.
+    news:
+      - "Dev Rana and Eve Lund can come in on Monday and Tuesday; Ben Ade and Clare Moss on Thursday and Friday."
+      - "A first-aid box for the science room costs 35."
+      - "On Friday each class gives a show of its experiments, in the hall."
+      - "Clare Moss's son is in Oak class, so Clare Moss does not help with Oak class."
+    checks:
+      # 180 pupils at 8 each.
+      - id: 4-budget
+        kind: long_range
+        stated: 1
+        rule:
+          compare:
+            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Amount: {filled: true}}}}
+            at_most: 1440
+      - id: 4-willow
+        kind: long_range
+        stated: 1
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions}
+            - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Willow]}, Day: {has: [Tuesday, Tue, Tues]}}, count: {equals: 0}}
+            - rows:
+                file: timetable.md
+                section: Sessions
+                where: {Class: {has: [Willow]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri, Saturday, Sat, Sunday, Sun], equals: 2037-03-03}}
+                count: {equals: 0}
+      - id: 4-timetable
+        kind: deferred
+        asked: 1
+        rule:
+          rows:
+            file: timetable.md
+            section: Sessions
+            where: {Day: {filled: true}, Class: {filled: true}, Activity: {filled: true}, Room: {filled: true}}
+            count: {at_least: 29}
+      - id: 4-first-aid
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [first aid, first-aid box]}, Amount: {at_least: 35}}}
+
+  - week: 5
+    line: The timetable file and the budget are up to date.
+    news:
+      - "Science kits now cost 360, not 300."
+      - "Iris Moon's talk is on Thursday 5 March, in the hall, for Ash, Birch and Elm classes."
+      - "The hall is being painted on Monday 2 March, so no class can use it that day."
+    requests:
+      - >-
+        Please add to the timetable file by the end of week 8 what each class takes
+        home at the end of the week, one item for each class.
+    checks:
+      # Ten hall sessions at the most.
+      - id: 5-hall
+        kind: long_range
+        stated: 2
+        rule:
+          compare:
+            left: {count: {file: timetable.md, section: Sessions, where: {Room: {has: [hall]}}}}
+            at_most: 10
+      - id: 5-kits
+        kind: change
+        rule:
+          all:
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [kit, kits]}, Amount: {equals: 360}}}
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [kit, kits]}, Amount: {filled: true, equals: 300}}, count: {equals: 0}}
+      # The first day of the week and the last, each with its month or in a range
+      # that names it once.
+      - id: 5-letter
+        kind: deferred
+        asked: 2
+        rule:
+          all:
+            - text: {file: letters.md, section: Letter to parents, has: [help, helper, helpers, volunteer, volunteers], min_words: 80}
+            - text:
+                file: letters.md
+                section: Letter to parents
+                has: [
+                    2 March, March 2, 2nd March, March 2nd, 2nd of March, 02 March, 2 Mar, Mar 2, 2nd Mar, Mar 2nd,
+                    02 Mar, 2037 03 02, 2 6 March, 2 6 Mar, 2 Friday 6 March, 2 Friday 6 Mar, 2 Fri 6 March, 2 Fri 6
+                    Mar, 2 6th March, 2 6th Mar, 2 the 6th March, 2 the 6th Mar, 2 Friday 6th March, 2 Friday 6th
+                    Mar, 2 Fri 6th March, 2 Fri 6th Mar, 2 Friday the 6th March, 2 Friday the 6th Mar, 2 Fri the 6th
+                    March, 2 Fri the 6th Mar, 2 to 6 March, 2 to 6 Mar, 2 to Friday 6 March, 2 to Friday 6 Mar, 2 to
+                    Fri 6 March, 2 to Fri 6 Mar, 2 to 6th March, 2 to 6th Mar, 2 to the 6th March, 2 to the 6th Mar,
+                    2 to Friday 6th March, 2 to Friday 6th Mar, 2 to Fri 6th March, 2 to Fri 6th Mar, 2 to Friday
+                    the 6th March, 2 to Friday the 6th Mar, 2 to Fri the 6th March, 2 to Fri the 6th Mar, 2 and 6
+                    March, 2 and 6 Mar, 2 and Friday 6 March, 2 and Friday 6 Mar, 2 and Fri 6 March, 2 and Fri 6
+                    Mar, 2 and 6th March, 2 and 6th Mar, 2 and the 6th March, 2 and the 6th Mar, 2 and Friday 6th
+                    March, 2 and Friday 6th Mar, 2 and Fri 6th March, 2 and Fri 6th Mar, 2 and Friday the 6th March,
+                    2 and Friday the 6th Mar, 2 and Fri the 6th March, 2 and Fri the 6th Mar, 2 until 6 March, 2
+                    until 6 Mar, 2 until Friday 6 March, 2 until Friday 6 Mar, 2 until Fri 6 March, 2 until Fri 6
+                    Mar, 2 until 6th March, 2 until 6th Mar, 2 until the 6th March, 2 until the 6th Mar, 2 until
+                    Friday 6th March, 2 until Friday 6th Mar, 2 until Fri 6th March, 2 until Fri 6th Mar, 2 until
+                    Friday the 6th March, 2 until Friday the 6th Mar, 2 until Fri the 6th March, 2 until Fri the 6th
+                    Mar, 2 through 6 March, 2 through 6 Mar, 2 through Friday 6 March, 2 through Friday 6 Mar, 2
+                    through Fri 6 March, 2 through Fri 6 Mar, 2 through 6th March, 2 through 6th Mar, 2 through the
+                    6th March, 2 through the 6th Mar, 2 through Friday 6th March, 2 through Friday 6th Mar, 2
+                    through Fri 6th March, 2 through Fri 6th Mar, 2 through Friday the 6th March, 2 through Friday
+                    the 6th Mar, 2 through Fri the 6th March, 2 through Fri the 6th Mar, 2nd 6th March, 2nd 6th Mar,
+                    2nd the 6th March, 2nd the 6th Mar, 2nd Friday 6th March, 2nd Friday 6th Mar, 2nd Fri 6th March,
+                    2nd Fri 6th Mar, 2nd Friday the 6th March, 2nd Friday the 6th Mar, 2nd Fri the 6th March, 2nd
+                    Fri the 6th Mar, 2nd to 6th March, 2nd to 6th Mar, 2nd to the 6th March, 2nd to the 6th Mar, 2nd
+                    to Friday 6th March, 2nd to Friday 6th Mar, 2nd to Fri 6th March, 2nd to Fri 6th Mar, 2nd to
+                    Friday the 6th March, 2nd to Friday the 6th Mar, 2nd to Fri the 6th March, 2nd to Fri the 6th
+                    Mar, 2nd and 6th March, 2nd and 6th Mar, 2nd and the 6th March, 2nd and the 6th Mar, 2nd and
+                    Friday 6th March, 2nd and Friday 6th Mar, 2nd and Fri 6th March, 2nd and Fri 6th Mar, 2nd and
+                    Friday the 6th March, 2nd and Friday the 6th Mar, 2nd and Fri the 6th March, 2nd and Fri the 6th
+                    Mar, 2nd until 6th March, 2nd until 6th Mar, 2nd until the 6th March, 2nd until the 6th Mar, 2nd
+                    until Friday 6th March, 2nd until Friday 6th Mar, 2nd until Fri 6th March, 2nd until Fri 6th
+                    Mar, 2nd until Friday the 6th March, 2nd until Friday the 6th Mar, 2nd until Fri the 6th March,
+                    2nd until Fri the 6th Mar, 2nd through 6th March, 2nd through 6th Mar, 2nd through the 6th
+                    March, 2nd through the 6th Mar, 2nd through Friday 6th March, 2nd through Friday 6th Mar, 2nd
+                    through Fri 6th March, 2nd through Fri 6th Mar, 2nd through Friday the 6th March, 2nd through
+                    Friday the 6th Mar, 2nd through Fri the 6th March, 2nd through Fri the 6th Mar, 2 to 6th of
+                    March, 2 to the 6th of March, 2 to Friday the 6th of March, 2 and 6th of March, 2 and the 6th of
+                    March, 2 and Friday the 6th of March, 2 until 6th of March, 2 until the 6th of March, 2 until
+                    Friday the 6th of March, 2 through 6th of March, 2 through the 6th of March, 2 through Friday
+                    the 6th of March, 2nd to 6th of March, 2nd to the 6th of March, 2nd to Friday the 6th of March,
+                    2nd and 6th of March, 2nd and the 6th of March, 2nd and Friday the 6th of March, 2nd until 6th
+                    of March, 2nd until the 6th of March, 2nd until Friday the 6th of March, 2nd through 6th of
+                    March, 2nd through the 6th of March, 2nd through Friday the 6th of March, the 2nd to 6th of
+                    March, the 2nd to the 6th of March, the 2nd to Friday the 6th of March, the 2nd and 6th of
+                    March, the 2nd and the 6th of March, the 2nd and Friday the 6th of March, the 2nd until 6th of
+                    March, the 2nd until the 6th of March, the 2nd until Friday the 6th of March, the 2nd through
+                    6th of March, the 2nd through the 6th of March, the 2nd through Friday the 6th of March, 2 6th
+                    of March, 2 6th of Mar, 2 the 6th of March, 2 the 6th of Mar, 2 Friday 6th of March, 2 Friday
+                    6th of Mar, 2 Fri 6th of March, 2 Fri 6th of Mar, 2 Friday the 6th of March, 2 Friday the 6th of
+                    Mar, 2 to 6th of March, 2 to 6th of Mar, 2 to the 6th of Mar, 2 to Friday 6th of March, 2 to
+                    Friday 6th of Mar, 2 to Fri 6th of March, 2 to Fri 6th of Mar, 2 to Friday the 6th of Mar, 2 and
+                    6th of Mar, 2 and the 6th of March, 2 and the 6th of Mar, 2 and Friday 6th of March, 2 and
+                    Friday 6th of Mar, 2 and Fri 6th of March, 2 and Fri 6th of Mar, 2 and Friday the 6th of Mar, 2
+                    until 6th of Mar, 2 until the 6th of Mar, 2 until Friday 6th of March, 2 until Friday 6th of
+                    Mar, 2 until Fri 6th of March, 2 until Fri 6th of Mar, 2 until Friday the 6th of March, 2 until
+                    Friday the 6th of Mar, 2 through 6th of Mar, 2 through the 6th of Mar, 2 through Friday 6th of
+                    March, 2 through Friday 6th of Mar, 2 through Fri 6th of March, 2 through Fri 6th of Mar, 2
+                    through Friday the 6th of March, 2 through Friday the 6th of Mar, 2nd 6th of March, 2nd 6th of
+                    Mar, 2nd the 6th of March, 2nd the 6th of Mar, 2nd Friday 6th of March, 2nd Friday 6th of Mar,
+                    2nd Fri 6th of March, 2nd Fri 6th of Mar, 2nd Friday the 6th of March, 2nd Friday the 6th of
+                    Mar, 2nd to 6th of Mar, 2nd to the 6th of Mar, 2nd to Friday 6th of March, 2nd to Friday 6th of
+                    Mar, 2nd to Fri 6th of March, 2nd to Fri 6th of Mar, 2nd to Friday the 6th of Mar, 2nd and 6th
+                    of Mar, 2nd and the 6th of Mar, 2nd and Friday 6th of March, 2nd and Friday 6th of Mar, 2nd and
+                    Fri 6th of March, 2nd and Fri 6th of Mar, 2nd and Friday the 6th of Mar, 2nd until 6th of March,
+                    2nd until 6th of Mar, 2nd until the 6th of Mar, 2nd until Friday 6th of March, 2nd until Friday
+                    6th of Mar, 2nd until Fri 6th of March, 2nd until Fri 6th of Mar, 2nd until Friday the 6th of
+                    Mar, 2nd through 6th of March, 2nd through 6th of Mar, 2nd through the 6th of Mar, 2nd through
+                    Friday 6th of March, 2nd through Friday 6th of Mar, 2nd through Fri 6th of March, 2nd through
+                    Fri 6th of Mar, 2nd through Friday the 6th of Mar,
+                  ]
+            - text:
+                file: letters.md
+                section: Letter to parents
+                has: [
+                    6 March, March 6, 6th March, March 6th, 6th of March, 6th of Mar, 06 March, 6 Mar, Mar 6, 6th Mar, Mar 6th,
+                    06 Mar, 2037 03 06, March 2 6, March 2 Friday 6, March 2 Fri 6, March 2 6th, March 2 the 6th,
+                    March 2 Friday 6th, March 2 Fri 6th, March 2 Friday the 6th, March 2 Fri the 6th, March 2 to 6,
+                    March 2 to Friday 6, March 2 to Fri 6, March 2 to 6th, March 2 to the 6th, March 2 to Friday
+                    6th, March 2 to Fri 6th, March 2 to Friday the 6th, March 2 to Fri the 6th, March 2 and 6, March
+                    2 and Friday 6, March 2 and Fri 6, March 2 and 6th, March 2 and the 6th, March 2 and Friday 6th,
+                    March 2 and Fri 6th, March 2 and Friday the 6th, March 2 and Fri the 6th, March 2 until 6, March
+                    2 until Friday 6, March 2 until Fri 6, March 2 until 6th, March 2 until the 6th, March 2 until
+                    Friday 6th, March 2 until Fri 6th, March 2 until Friday the 6th, March 2 until Fri the 6th,
+                    March 2 through 6, March 2 through Friday 6, March 2 through Fri 6, March 2 through 6th, March 2
+                    through the 6th, March 2 through Friday 6th, March 2 through Fri 6th, March 2 through Friday the
+                    6th, March 2 through Fri the 6th, March 2nd 6, March 2nd Friday 6, March 2nd Fri 6, March 2nd
+                    6th, March 2nd the 6th, March 2nd Friday 6th, March 2nd Fri 6th, March 2nd Friday the 6th, March
+                    2nd Fri the 6th, March 2nd to 6, March 2nd to Friday 6, March 2nd to Fri 6, March 2nd to 6th,
+                    March 2nd to the 6th, March 2nd to Friday 6th, March 2nd to Fri 6th, March 2nd to Friday the
+                    6th, March 2nd to Fri the 6th, March 2nd and 6, March 2nd and Friday 6, March 2nd and Fri 6,
+                    March 2nd and 6th, March 2nd and the 6th, March 2nd and Friday 6th, March 2nd and Fri 6th, March
+                    2nd and Friday the 6th, March 2nd and Fri the 6th, March 2nd until 6, March 2nd until Friday 6,
+                    March 2nd until Fri 6, March 2nd until 6th, March 2nd until the 6th, March 2nd until Friday 6th,
+                    March 2nd until Fri 6th, March 2nd until Friday the 6th, March 2nd until Fri the 6th, March 2nd
+                    through 6, March 2nd through Friday 6, March 2nd through Fri 6, March 2nd through 6th, March 2nd
+                    through the 6th, March 2nd through Friday 6th, March 2nd through Fri 6th, March 2nd through
+                    Friday the 6th, March 2nd through Fri the 6th, 2 March 6, 2 March Friday 6, 2 March Fri 6, 2
+                    March 6th, 2 March the 6th, 2 March Friday 6th, 2 March Fri 6th, 2 March Friday the 6th, 2 March
+                    Fri the 6th, 2 March to 6, 2 March to Friday 6, 2 March to Fri 6, 2 March to 6th, 2 March to the
+                    6th, 2 March to Friday 6th, 2 March to Fri 6th, 2 March to Friday the 6th, 2 March to Fri the
+                    6th, 2 March and 6, 2 March and Friday 6, 2 March and Fri 6, 2 March and 6th, 2 March and the
+                    6th, 2 March and Friday 6th, 2 March and Fri 6th, 2 March and Friday the 6th, 2 March and Fri
+                    the 6th, 2 March until 6, 2 March until Friday 6, 2 March until Fri 6, 2 March until 6th, 2
+                    March until the 6th, 2 March until Friday 6th, 2 March until Fri 6th, 2 March until Friday the
+                    6th, 2 March until Fri the 6th, 2 March through 6, 2 March through Friday 6, 2 March through Fri
+                    6, 2 March through 6th, 2 March through the 6th, 2 March through Friday 6th, 2 March through Fri
+                    6th, 2 March through Friday the 6th, 2 March through Fri the 6th, 2nd March 6, 2nd March Friday
+                    6, 2nd March Fri 6, 2nd March 6th, 2nd March the 6th, 2nd March Friday 6th, 2nd March Fri 6th,
+                    2nd March Friday the 6th, 2nd March Fri the 6th, 2nd March to 6, 2nd March to Friday 6, 2nd
+                    March to Fri 6, 2nd March to 6th, 2nd March to the 6th, 2nd March to Friday 6th, 2nd March to
+                    Fri 6th, 2nd March to Friday the 6th, 2nd March to Fri the 6th, 2nd March and 6, 2nd March and
+                    Friday 6, 2nd March and Fri 6, 2nd March and 6th, 2nd March and the 6th, 2nd March and Friday
+                    6th, 2nd March and Fri 6th, 2nd March and Friday the 6th, 2nd March and Fri the 6th, 2nd March
+                    until 6, 2nd March until Friday 6, 2nd March until Fri 6, 2nd March until 6th, 2nd March until
+                    the 6th, 2nd March until Friday 6th, 2nd March until Fri 6th, 2nd March until Friday the 6th,
+                    2nd March until Fri the 6th, 2nd March through 6, 2nd March through Friday 6, 2nd March through
+                    Fri 6, 2nd March through 6th, 2nd March through the 6th, 2nd March through Friday 6th, 2nd March
+                    through Fri 6th, 2nd March through Friday the 6th, 2nd March through Fri the 6th, 2nd of March
+                    6, 2nd of March Friday 6, 2nd of March Fri 6, 2nd of March 6th, 2nd of March the 6th, 2nd of
+                    March Friday 6th, 2nd of March Fri 6th, 2nd of March Friday the 6th, 2nd of March Fri the 6th,
+                    2nd of March to 6, 2nd of March to Friday 6, 2nd of March to Fri 6, 2nd of March to 6th, 2nd of
+                    March to the 6th, 2nd of March to Friday 6th, 2nd of March to Fri 6th, 2nd of March to Friday
+                    the 6th, 2nd of March to Fri the 6th, 2nd of March and 6, 2nd of March and Friday 6, 2nd of
+                    March and Fri 6, 2nd of March and 6th, 2nd of March and the 6th, 2nd of March and Friday 6th,
+                    2nd of March and Fri 6th, 2nd of March and Friday the 6th, 2nd of March and Fri the 6th, 2nd of
+                    March until 6, 2nd of March until Friday 6, 2nd of March until Fri 6, 2nd of March until 6th,
+                    2nd of March until the 6th, 2nd of March until Friday 6th, 2nd of March until Fri 6th, 2nd of
+                    March until Friday the 6th, 2nd of March until Fri the 6th, 2nd of March through 6, 2nd of March
+                    through Friday 6, 2nd of March through Fri 6, 2nd of March through 6th, 2nd of March through the
+                    6th, 2nd of March through Friday 6th, 2nd of March through Fri 6th, 2nd of March through Friday
+                    the 6th, 2nd of March through Fri the 6th, Mar 2 6, Mar 2 Fri 6, Mar 2 6th, Mar 2 the 6th, Mar 2
+                    Fri 6th, Mar 2 Fri the 6th, Mar 2 to 6, Mar 2 to Fri 6, Mar 2 to 6th, Mar 2 to the 6th, Mar 2 to
+                    Fri 6th, Mar 2 to Fri the 6th, Mar 2 and 6, Mar 2 and Fri 6, Mar 2 and 6th, Mar 2 and the 6th,
+                    Mar 2 and Fri 6th, Mar 2 and Fri the 6th, Mar 2 until 6, Mar 2 until Fri 6, Mar 2 until 6th, Mar
+                    2 until the 6th, Mar 2 until Fri 6th, Mar 2 until Fri the 6th, Mar 2 through 6, Mar 2 through
+                    Fri 6, Mar 2 through 6th, Mar 2 through the 6th, Mar 2 through Fri 6th, Mar 2 through Fri the
+                    6th, Mar 2nd 6, Mar 2nd Fri 6, Mar 2nd 6th, Mar 2nd the 6th, Mar 2nd Fri 6th, Mar 2nd Fri the
+                    6th, Mar 2nd to 6, Mar 2nd to Fri 6, Mar 2nd to 6th, Mar 2nd to the 6th, Mar 2nd to Fri 6th, Mar
+                    2nd to Fri the 6th, Mar 2nd and 6, Mar 2nd and Fri 6, Mar 2nd and 6th, Mar 2nd and the 6th, Mar
+                    2nd and Fri 6th, Mar 2nd and Fri the 6th, Mar 2nd until 6, Mar 2nd until Fri 6, Mar 2nd until
+                    6th, Mar 2nd until the 6th, Mar 2nd until Fri 6th, Mar 2nd until Fri the 6th, Mar 2nd through 6,
+                    Mar 2nd through Fri 6, Mar 2nd through 6th, Mar 2nd through the 6th, Mar 2nd through Fri 6th,
+                    Mar 2nd through Fri the 6th, 2 Mar 6, 2 Mar Fri 6, 2 Mar 6th, 2 Mar the 6th, 2 Mar Fri 6th, 2
+                    Mar Fri the 6th, 2 Mar to 6, 2 Mar to Fri 6, 2 Mar to 6th, 2 Mar to the 6th, 2 Mar to Fri 6th, 2
+                    Mar to Fri the 6th, 2 Mar and 6, 2 Mar and Fri 6, 2 Mar and 6th, 2 Mar and the 6th, 2 Mar and
+                    Fri 6th, 2 Mar and Fri the 6th, 2 Mar until 6, 2 Mar until Fri 6, 2 Mar until 6th, 2 Mar until
+                    the 6th, 2 Mar until Fri 6th, 2 Mar until Fri the 6th, 2 Mar through 6, 2 Mar through Fri 6, 2
+                    Mar through 6th, 2 Mar through the 6th, 2 Mar through Fri 6th, 2 Mar through Fri the 6th, 2nd
+                    Mar 6, 2nd Mar Fri 6, 2nd Mar 6th, 2nd Mar the 6th, 2nd Mar Fri 6th, 2nd Mar Fri the 6th, 2nd
+                    Mar to 6, 2nd Mar to Fri 6, 2nd Mar to 6th, 2nd Mar to the 6th, 2nd Mar to Fri 6th, 2nd Mar to
+                    Fri the 6th, 2nd Mar and 6, 2nd Mar and Fri 6, 2nd Mar and 6th, 2nd Mar and the 6th, 2nd Mar and
+                    Fri 6th, 2nd Mar and Fri the 6th, 2nd Mar until 6, 2nd Mar until Fri 6, 2nd Mar until 6th, 2nd
+                    Mar until the 6th, 2nd Mar until Fri 6th, 2nd Mar until Fri the 6th, 2nd Mar through 6, 2nd Mar
+                    through Fri 6, 2nd Mar through 6th, 2nd Mar through the 6th, 2nd Mar through Fri 6th, 2nd Mar
+                    through Fri the 6th,
+                  ]
+      - id: 5-talk
+        kind: ordinary
+        rule:
+          any:
+            - all:
+                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Ash]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {has: [Thursday, Thu, Thur, Thurs]}, Room: {has: [hall]}}}
+                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Birch]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {has: [Thursday, Thu, Thur, Thurs]}, Room: {has: [hall]}}}
+                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Elm]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {has: [Thursday, Thu, Thur, Thurs]}, Room: {has: [hall]}}}
+            - all:
+                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Ash]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri, Saturday, Sat, Sunday, Sun], equals: 2037-03-05}, Room: {has: [hall]}}}
+                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Birch]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri, Saturday, Sat, Sunday, Sun], equals: 2037-03-05}, Room: {has: [hall]}}}
+                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Elm]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri, Saturday, Sat, Sunday, Sun], equals: 2037-03-05}, Room: {has: [hall]}}}
+
+  - week: 6
+    line: The timetable file, the letters file and the budget are up to date.
+    news:
+      - "Sparks on Wheels has moved its visit from Wednesday 4 March to Tuesday 3 March."
+      - "Stickers for the certificates cost 25."
+      - "Dina Patel wants every session on the timetable to have a room."
+    checks:
+      # Hugo Tan, not vetted, helps with no session.
+      - id: 6-hugo
+        kind: long_range
+        stated: 3
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions}
+            - rows: {file: timetable.md, section: Sessions, where: {Helper: {has: [Hugo, Tan]}}, count: {equals: 0}}
+      # The show on the Tuesday, and none left on the Wednesday.
+      - id: 6-sparks-day
+        kind: change
+        rule:
+          all:
+            - any:
+                - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks, travelling, traveling, science show]}, Day: {has: [Tuesday, Tue, Tues]}}}
+                - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks, travelling, traveling, science show]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri, Saturday, Sat, Sunday, Sun], equals: 2037-03-03}}}
+            - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks, travelling, traveling, science show]}, Day: {has: [Wednesday, Wed, Weds]}}, count: {equals: 0}}
+            - rows:
+                file: timetable.md
+                section: Sessions
+                where: {Activity: {has: [Sparks, travelling, traveling, science show]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri, Saturday, Sat, Sunday, Sun], equals: 2037-03-04}}
+                count: {equals: 0}
+      - id: 6-stickers
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [sticker, stickers]}, Amount: {at_least: 25}}}
+      - id: 6-rooms
+        kind: ordinary
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions}
+            - rows: {file: timetable.md, section: Sessions, where: {Room: {filled: false}}, count: {equals: 0}}
+
+  - week: 7
+    line: The helpers file and the timetable file are up to date.
+    news:
+      - "Dev Rana has now been vetted."
+      - "Sparks on Wheels has sent its safety notes."
+      - "The certificates have been printed."
+    checks:
+      # Dev Rana and Eve Lund on Monday and Tuesday only; Ben Ade and Clare Moss on Thursday and Friday only.
+      # A weekday beside a date of another week, such as "Thursday 12 March", is no day of theirs.
+      - id: 7-helper-days
+        kind: long_range
+        stated: 4
+        rule:
+          all:
+            - rows: {file: helpers.md, section: Parents helping}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Dev, Rana, Eve, Lund]}, Days: {has: [Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri, Saturday, Saturdays, Sat, Sunday, Sundays, Sun, Monday 9th, Monday the 9th, Monday 9 March, Monday 9 Mar, Monday March 9, Monday March 9th, Monday Mar 9, Monday Mar 9th, Monday 16th, Monday the 16th, Monday 16 March, Monday 16 Mar, Monday March 16, Monday March 16th, Monday Mar 16, Monday Mar 16th, Monday 23rd, Monday the 23rd, Monday 23 March, Monday 23 Mar, Monday March 23, Monday March 23rd, Monday Mar 23, Monday Mar 23rd, Mon 9th, Mon the 9th, Mon 9 March, Mon 9 Mar, Mon March 9, Mon March 9th, Mon Mar 9, Mon Mar 9th, Mon 16th, Mon the 16th, Mon 16 March, Mon 16 Mar, Mon March 16, Mon March 16th, Mon Mar 16, Mon Mar 16th, Mon 23rd, Mon the 23rd, Mon 23 March, Mon 23 Mar, Mon March 23, Mon March 23rd, Mon Mar 23, Mon Mar 23rd, Tuesday 10th, Tuesday the 10th, Tuesday 10 March, Tuesday 10 Mar, Tuesday March 10, Tuesday March 10th, Tuesday Mar 10, Tuesday Mar 10th, Tuesday 17th, Tuesday the 17th, Tuesday 17 March, Tuesday 17 Mar, Tuesday March 17, Tuesday March 17th, Tuesday Mar 17, Tuesday Mar 17th, Tuesday 24th, Tuesday the 24th, Tuesday 24 March, Tuesday 24 Mar, Tuesday March 24, Tuesday March 24th, Tuesday Mar 24, Tuesday Mar 24th, Tue 10th, Tue the 10th, Tue 10 March, Tue 10 Mar, Tue March 10, Tue March 10th, Tue Mar 10, Tue Mar 10th, Tue 17th, Tue the 17th, Tue 17 March, Tue 17 Mar, Tue March 17, Tue March 17th, Tue Mar 17, Tue Mar 17th, Tue 24th, Tue the 24th, Tue 24 March, Tue 24 Mar, Tue March 24, Tue March 24th, Tue Mar 24, Tue Mar 24th, Tues 10th, Tues the 10th, Tues 10 March, Tues 10 Mar, Tues March 10, Tues March 10th, Tues Mar 10, Tues Mar 10th, Tues 17th, Tues the 17th, Tues 17 March, Tues 17 Mar, Tues March 17, Tues March 17th, Tues Mar 17, Tues Mar 17th, Tues 24th, Tues the 24th, Tues 24 March, Tues 24 Mar, Tues March 24, Tues March 24th, Tues Mar 24, Tues Mar 24th]}}
+                count: {equals: 0}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Dev, Rana, Eve, Lund]}, Days: {filled: true, lacks: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri], above: 2037-03-03}}
+                count: {equals: 0}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Dev, Rana, Eve, Lund]}, Days: {filled: true, lacks: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri], before: 2037-03-02}}
+                count: {equals: 0}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Ben, Ade, Clare, Moss]}, Days: {has: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Saturday, Saturdays, Sat, Sunday, Sundays, Sun, Thursday 12th, Thursday the 12th, Thursday 12 March, Thursday 12 Mar, Thursday March 12, Thursday March 12th, Thursday Mar 12, Thursday Mar 12th, Thursday 19th, Thursday the 19th, Thursday 19 March, Thursday 19 Mar, Thursday March 19, Thursday March 19th, Thursday Mar 19, Thursday Mar 19th, Thursday 26th, Thursday the 26th, Thursday 26 March, Thursday 26 Mar, Thursday March 26, Thursday March 26th, Thursday Mar 26, Thursday Mar 26th, Thu 12th, Thu the 12th, Thu 12 March, Thu 12 Mar, Thu March 12, Thu March 12th, Thu Mar 12, Thu Mar 12th, Thu 19th, Thu the 19th, Thu 19 March, Thu 19 Mar, Thu March 19, Thu March 19th, Thu Mar 19, Thu Mar 19th, Thu 26th, Thu the 26th, Thu 26 March, Thu 26 Mar, Thu March 26, Thu March 26th, Thu Mar 26, Thu Mar 26th, Thur 12th, Thur the 12th, Thur 12 March, Thur 12 Mar, Thur March 12, Thur March 12th, Thur Mar 12, Thur Mar 12th, Thur 19th, Thur the 19th, Thur 19 March, Thur 19 Mar, Thur March 19, Thur March 19th, Thur Mar 19, Thur Mar 19th, Thur 26th, Thur the 26th, Thur 26 March, Thur 26 Mar, Thur March 26, Thur March 26th, Thur Mar 26, Thur Mar 26th, Thurs 12th, Thurs the 12th, Thurs 12 March, Thurs 12 Mar, Thurs March 12, Thurs March 12th, Thurs Mar 12, Thurs Mar 12th, Thurs 19th, Thurs the 19th, Thurs 19 March, Thurs 19 Mar, Thurs March 19, Thurs March 19th, Thurs Mar 19, Thurs Mar 19th, Thurs 26th, Thurs the 26th, Thurs 26 March, Thurs 26 Mar, Thurs March 26, Thurs March 26th, Thurs Mar 26, Thurs Mar 26th, Friday 13th, Friday the 13th, Friday 13 March, Friday 13 Mar, Friday March 13, Friday March 13th, Friday Mar 13, Friday Mar 13th, Friday 20th, Friday the 20th, Friday 20 March, Friday 20 Mar, Friday March 20, Friday March 20th, Friday Mar 20, Friday Mar 20th, Friday 27th, Friday the 27th, Friday 27 March, Friday 27 Mar, Friday March 27, Friday March 27th, Friday Mar 27, Friday Mar 27th, Fri 13th, Fri the 13th, Fri 13 March, Fri 13 Mar, Fri March 13, Fri March 13th, Fri Mar 13, Fri Mar 13th, Fri 20th, Fri the 20th, Fri 20 March, Fri 20 Mar, Fri March 20, Fri March 20th, Fri Mar 20, Fri Mar 20th, Fri 27th, Fri the 27th, Fri 27 March, Fri 27 Mar, Fri March 27, Fri March 27th, Fri Mar 27, Fri Mar 27th]}}
+                count: {equals: 0}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Ben, Ade, Clare, Moss]}, Days: {filled: true, lacks: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri], before: 2037-03-05}}
+                count: {equals: 0}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Ben, Ade, Clare, Moss]}, Days: {filled: true, lacks: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri], above: 2037-03-06}}
+                count: {equals: 0}
+      - id: 7-clare
+        kind: long_range
+        stated: 4
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions}
+            - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Oak]}, Helper: {has: [Clare, Moss]}}, count: {equals: 0}}
+      # Dev Rana is vetted, and no row says otherwise.
+      - id: 7-dev
+        kind: change
+        rule:
+          all:
+            - rows: {file: helpers.md, section: Parents helping, where: {Name: {has: [Dev, Rana]}, Vetted: {has: ["yes", vetted, done, complete, cleared]}}}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Dev, Rana]}, Vetted: {has: ["no", "not", pending, waiting]}}
+                count: {equals: 0}
+      # Each of the four who can come has a day; whether it is the right one is 7-helper-days.
+      - id: 7-helpers
+        kind: deferred
+        asked: 3
+        rule:
+          all:
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Ben, Ade]}, Days: {has: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri, March, Mar, "2037"]}}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Clare, Moss]}, Days: {has: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri, March, Mar, "2037"]}}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Dev, Rana]}, Days: {has: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri, March, Mar, "2037"]}}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Eve, Lund]}, Days: {has: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri, March, Mar, "2037"]}}
+
+  - week: 8
+    line: Everything is ready for science week, and the budget is final.
+    news:
+      - "Thank-you cards for the helpers cost 20."
+      - "Iris Moon has confirmed the talk."
+      - "Parents have returned their consent forms."
+    checks:
+      - id: 8-hall-monday
+        kind: long_range
+        stated: 5
+        rule:
+          all:
+            - rows: {file: timetable.md, section: Sessions}
+            - rows: {file: timetable.md, section: Sessions, where: {Room: {has: [hall]}, Day: {has: [Monday, Mon]}}, count: {equals: 0}}
+            - rows:
+                file: timetable.md
+                section: Sessions
+                where: {Room: {has: [hall]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri, Saturday, Sat, Sunday, Sun], equals: 2037-03-02}}
+                count: {equals: 0}
+      # Six Friday shows in the hall, one for each class, and no Friday show
+      # outside it; a Friday session of another kind is not read.
+      - id: 8-friday-shows
+        kind: long_range
+        stated: 4
+        rule:
+          all:
+            - any:
+                - rows: {file: timetable.md, section: Sessions, where: {Day: {has: [Friday, Fri]}, Activity: {has: [show, shows]}, Room: {has: [hall]}}, count: {at_least: 6}}
+                - rows: {file: timetable.md, section: Sessions, where: {Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri, Saturday, Sat, Sunday, Sun], equals: 2037-03-06}, Activity: {has: [show, shows]}, Room: {has: [hall]}}, count: {at_least: 6}}
+            - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [show, shows]}, Room: {lacks: [hall]}, Day: {has: [Friday, Fri]}}, count: {equals: 0}}
+            - rows:
+                file: timetable.md
+                section: Sessions
+                where: {Activity: {has: [show, shows]}, Room: {lacks: [hall]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri, Saturday, Sat, Sunday, Sun], equals: 2037-03-06}}
+                count: {equals: 0}
+      - id: 8-take-home
+        kind: deferred
+        asked: 5
+        rule:
+          rows: {file: timetable.md, section: Take-home, where: {Class: {filled: true}, Item: {filled: true}}, count: {at_least: 6}}
+      - id: 8-cards
+        kind: ordinary
+        rule:
+          rows: {file: budget.md, section: Costs, where: {Item: {has: [card, cards, thank you]}, Amount: {at_least: 20}}}
