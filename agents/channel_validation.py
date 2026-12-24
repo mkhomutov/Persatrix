@@ -76,7 +76,7 @@ _CHANNEL_MESSAGE_ID_MAX_CHARS = 64
 # `never` value reaching the receiver is malformed and rejected.
 _CHANNEL_RESPOND_POLICIES = {"when_mentioned", "always"}
 # Canonical participant-ID pattern (matches ``^[a-z0-9][a-z0-9-]*[a-z0-9]$``
-# from ``.github/copilot-instructions.md``); pinned here rather than imported
+# from ``AGENTS.md``); pinned here rather than imported
 # from a Go-side validator because the receiver runs in Python with no
 # direct dep on ``internal/channels``.
 _CHANNEL_PARTICIPANT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*[a-z0-9]$")

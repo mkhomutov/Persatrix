@@ -67,7 +67,7 @@ _STATEMENTS_OF_THE_MARKS = [
     (_SIBLING, "three caps ({limit} lines for code,"),
     (_SIBLING, "the warning for code past {warn} lines is pinned"),
     ("scripts/pre_commit.py", "(code: ≤{limit} lines, a warning over {warn}; docs: ≤3000 words)"),
-    ("CLAUDE.md", "a code file warns over {warn} lines and fails over {limit}"),
+    ("AGENTS.md", "a code file warns over {warn} lines and fails over {limit}"),
     (_GUIDE, "**A warning over {warn} lines; fails over {limit}**"),
     (_GUIDE, "**A code file over {warn} lines**"),
     (_GUIDE, "is listed as a warning on every run and fails only over {limit}"),

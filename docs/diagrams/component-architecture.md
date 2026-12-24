@@ -267,7 +267,7 @@ MCP bridge as unslotted with RFC 0010.
 
 The stub packages are placeholders with `TODO` comments that compile but do not
 implement behaviour. They are intentional — removing them is a policy violation
-per [CLAUDE.md](../../CLAUDE.md).
+per [AGENTS.md](../../AGENTS.md).
 
 ## Arrows left out
 

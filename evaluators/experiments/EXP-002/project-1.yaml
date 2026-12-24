@@ -88,8 +88,8 @@ templates:
 milestones:
   - week: 1
     line: >-
-      The plan lists the work up to the opening, with an owner for each task;
-      the budget lists the costs known so far; and the register records where
+      The plan lists the work up to the opening, at least five tasks, with an
+      owner for each task; the budget lists the costs known so far; and the register records where
       the shop is.
     news:
       - >-
