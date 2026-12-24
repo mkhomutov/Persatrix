@@ -263,7 +263,7 @@ GRANDFATHERED_FILES: frozenset[str] = frozenset({
     # required adding the canonical PR-4 terminology (closing-state
     # interaction, summary-pending sentinel, summary-unavailable
     # sentinel, interaction janitor) to the glossary per the project's
-    # own term-policy in `.github/copilot-instructions.md`. The new
+    # own term-policy in `AGENTS.md`. The new
     # section is already trimmed to ~150 words (one definition per
     # term, no aliases/examples sections). Splitting the glossary by
     # topic is a separate maintenance refactor; grandfather here until

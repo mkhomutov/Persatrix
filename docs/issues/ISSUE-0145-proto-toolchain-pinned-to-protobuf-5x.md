@@ -89,7 +89,7 @@ The upgrade is not a bump. It needs, in one change:
 
 1. Raise the `protobuf` cap and the `grpcio-tools` pin together — they are a
    matched pair, and pip cannot resolve a mixed state at all.
-2. Regenerate every Python stub **with the CI-pinned toolchain** — `CLAUDE.md`
+2. Regenerate every Python stub **with the CI-pinned toolchain** — `AGENTS.md`
    pins protoc and the plugin versions precisely because a newer local
    toolchain emits stubs that fail the staleness gate.
 3. Move `mypy-protobuf` off the exact `3.6.0` pin in the same change and
