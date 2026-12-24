@@ -4,6 +4,10 @@
 // or one test's remembered channel or folded rail leaks into the next.
 import { beforeEach } from "vitest";
 
+// A wide window for every test: jsdom answers media queries as a 1024 px screen,
+// where the panels fold away. A test of a narrow layout stubs its own.
+globalThis.matchMedia = (query) => ({ matches: query.includes("min-width") });
+
 beforeEach(() => {
   localStorage.clear();
 });
