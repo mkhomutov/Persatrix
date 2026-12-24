@@ -68,7 +68,7 @@ updates:
       # #870 and then #879 both did.
       #
       # Regenerating against a new protobuf major is real work with a
-      # toolchain requirement (CLAUDE.md pins protoc and the plugins to the
+      # toolchain requirement (AGENTS.md pins protoc and the plugins to the
       # versions CI uses), so it does not belong in a monthly sweep. Same
       # trade as the anthropic rule above: the deliberate upgrade will not be
       # offered either, and is tracked in
