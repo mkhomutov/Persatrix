@@ -122,7 +122,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 2:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 58 breaks; every check has at
+the files that make one check fail. There are 59 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.

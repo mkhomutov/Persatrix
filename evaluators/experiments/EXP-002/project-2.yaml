@@ -347,7 +347,8 @@ milestones:
     checks:
       # No task for Jonas Berg in week 7, unless the row is the holiday itself or
       # says that someone covers for Jonas Berg, and no day on the rota that week,
-      # unless the row says why Jonas Berg is not there.
+      # unless the row says why Jonas Berg is not there. Off-loading is work, not a
+      # day off.
       - id: 7-jonas
         kind: long_range
         stated: 3
@@ -368,7 +369,14 @@ milestones:
                 section: Move rota
                 where:
                   Day: {between: [2037-02-16, 2037-02-22]}
-                  People: {has: [Jonas, Berg], lacks: [holiday, vacation, away, "off", absent, except Jonas, not Jonas, without Jonas]}
+                  People: {has: [Jonas, Berg], lacks: [holiday, vacation, away, "off", absent, except Jonas, not Jonas, without Jonas, cover for Jonas, covers for Jonas, covering for Jonas, covering Jonas, cover for J Berg, covers for J Berg, covering for J Berg, instead of Jonas, in place of Jonas]}
+                count: {equals: 0}
+            - rows:
+                file: move.md
+                section: Move rota
+                where:
+                  Day: {between: [2037-02-16, 2037-02-22]}
+                  People: {has: [Jonas Berg off loading, J Berg off loading, Jonas off loading, Jonas Berg off load, J Berg off load, Jonas off load]}
                 count: {equals: 0}
       # Kit Moran works every day of the move.
       - id: 7-first-aider
