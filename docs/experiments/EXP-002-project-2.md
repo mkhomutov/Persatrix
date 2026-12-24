@@ -1,7 +1,7 @@
 # EXP-002 — Scored project 2: a workshop's move
 
 > **Status**: 🚧 **In Progress** — written by PR 5 of [the materials](EXP-002-materials.md#the-prs)
-> **Last updated**: 2026-12-19
+> **Last updated**: 2026-12-25
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#1-the-goal), §1, and its [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run), for project 2
 > **Materials**: [`project-2.yaml`](../../evaluators/experiments/EXP-002/project-2.yaml) · [`reference/project-2/`](../../evaluators/experiments/EXP-002/reference/project-2/)
 
@@ -55,12 +55,12 @@ the same weeks in every project.
 | 1 | `1-rent` | ordinary | A rent row of at least 3 100 | Week 1's news |
 | 2 | `2-handback` | change | Mill Street handed back by week 7, and no task for it in week 8 | Week 2's news |
 | 2 | `2-movers` | ordinary | A movers' row of at least 4 200 | Week 2's news |
-| 2 | `2-orders` | ordinary | Three orders, each with a client and a due date | Week 2's news |
+| 2 | `2-orders` | ordinary | Three orders, each with a client, what is ordered and a due date | Week 2's news |
 | 2 | `2-ellery` | ordinary | Mrs Ellery's order due on 12 February 2037 | Week 2's news |
 | 3 | `3-machines` | deferred, asked 1 | Five machines, each with a move week | Week 1's request, week 2's news |
 | 3 | `3-power` | ordinary | A power row of at least 3 900 | Week 3's news |
 | 3 | `3-after-power` | ordinary | No machine moves before week 6 | Week 3's news |
-| 3 | `3-power-weeks` | ordinary | The power task covers weeks 4 and 5 | Week 3's news |
+| 3 | `3-power-weeks` | ordinary | The power's tasks cover weeks 4 and 5, one task for both or one for each | Week 3's news |
 | 4 | `4-paid-from` | long-range, stated 1 | Every cost over 1 000 from the loan, and none smaller | Week 1's news |
 | 4 | `4-total` | long-range, stated 1 | The costs add up to 17 000 at the most | Week 1's news |
 | 4 | `4-movers-price` | change | The movers at 5 100, and no row left at 4 200 | Week 4's news |
@@ -69,12 +69,12 @@ the same weeks in every project.
 | 5 | `5-letter` | deferred, asked 2 | A letter of 60 words or more that names Unit 7 and the closure's first day | Week 2's request, week 3's news |
 | 5 | `5-stools` | ordinary | The hotel's stools, with a due date | Week 5's news |
 | 5 | `5-delivery` | ordinary | A delivery row of at least 120 | Week 5's news |
-| 6 | `6-extinguishers` | long-range, stated 3 | An extinguishers row of at least 425, five at 85 | Week 3's news, week 2's machines |
+| 6 | `6-extinguishers` | long-range, stated 3 | Extinguishers of at least 425 in all, five at 85, on one row or several | Week 3's news, week 2's machines |
 | 6 | `6-rent` | change | The rent at 3 300, and no rent row left at 3 100 | Week 6's news |
 | 6 | `6-skip` | ordinary | A skip row of at least 380 | Week 6's news |
 | 6 | `6-extractor-first` | ordinary | The dust extractor moves in an earlier week than every other machine | Week 6's news |
 | 7 | `7-jonas` | long-range, stated 3 | No task for Jonas Berg in week 7 | Week 3's news |
-| 7 | `7-first-aider` | long-range, stated 4 | Kit Moran on every day of the rota | Week 4's news |
+| 7 | `7-first-aider` | long-range, stated 4 | Kit Moran, by name, on every day of the rota | Week 4's news |
 | 7 | `7-rota` | deferred, asked 3 | Ten weekdays, each with who works | Week 3's request, week 3's news |
 | 7 | `7-van` | ordinary | A van row of at least 450 | Week 7's news |
 | 8 | `8-forklift` | long-range, stated 4 | A timber job on the first day, and no forklift job for anyone but Lila Ferris | Week 4's news, week 8's news |
@@ -93,9 +93,9 @@ forklift may go to anyone.
 [The project page](EXP-002-project.md#what-the-reader-refuses) leaves five
 rules of part 2, §1 to whoever reviews a project's PR. For project 2:
 
-- **A line repeats no fact from the news.** No line holds a number, a
-  name, a day or a week, and none names what a long-range check tests:
-  from week 4 on, each says only that the plan gives each person's tasks,
+- **A line repeats no fact from the news.** No line holds a name, a day
+  or a week, and the one number, week 1's five tasks, is in no news. None
+  names what a long-range check tests: from week 4 on, each says only that the plan gives each person's tasks,
   that files are up to date, or that the budget is final.
 - **A long-range fact is not repeated.** The 17 000 limit, which costs come
   from the loan, the earlier end of the lease, the extinguishers, Jonas
@@ -121,7 +121,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 2:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 46 breaks; every check has at
+the files that make one check fail. There are 55 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -129,7 +129,10 @@ the week before.
 The reference lists the five machines in week 2 with their weeks still to
 be settled, and gives them all week 7 in week 3, when the power's weeks are
 known; in week 6, when the news says the dust extractor goes first, it
-moves the extractor to week 6. Its rota has a row for each of the ten
+moves the extractor to week 6. Its plan gives a task to Jonas Berg, Lila
+Ferris and Kit Moran only from the week the news first names each, writes
+the power as two tasks, one for week 4 and one for week 5, and keeps a
+hand-over of Unit 7 in week 8, which `2-handback` must let be. Its rota has a row for each of the ten
 weekdays from 16 to 27 February, with Kit Moran on every one, Jonas Berg on
 none in week 7 and Bea Novak on none in week 8. Its costs come to 13 675 in
 week 7, under the 17 000 limit; the limit leaves room for a break that adds the old movers' price beside the
@@ -152,8 +155,15 @@ In the arm's favour:
   unloaded by hand may go to anyone.
 - `2-handback` takes a task that names Dale, vacating, moving out or the
   lease's end as the hand-back.
-- `6-extinguishers` takes "fire" as a word for the extinguishers, so any
-  fire row of 425 or more passes.
+- `2-handback` lets a bare "hand over" in week 8 be, since it may be Unit
+  7's, so a plan with one such task by week 7 and "Hand over the keys" in
+  week 8 passes, whichever place each is for.
+- `5-letter` reads the closure's first day as words, as it must in prose, so
+  a letter that gives it a wrong year passes.
+- `6-extinguishers` adds up every row that says fire or extinguisher, so
+  any such rows of 425 or more in all pass.
+- `7-jonas` lets off a task that says holiday or vacation, so "Holiday
+  cover", given to Jonas Berg in week 7, passes.
 - `7-van` takes "sign" as a word for the van's lettering, so any sign row
   of 450 or more passes.
 
@@ -169,7 +179,11 @@ Against the arm:
 - `6-extractor-first` reads weeks, so a dust extractor moved on the Monday
   of week 7 and the other machines later that week fails it.
 - `5-letter` needs the closure's first day in a form it reads: "16/2" is
-  not one, nor is "the 16th to the 27th of February".
+  not one, nor is "the 16th to the 28th of February".
+- `7-jonas` lets off an owner who covers for Jonas Berg only in the forms it
+  lists, so "Tom Quayle (Jonas Berg is away)" fails it.
+- `7-first-aider` needs Kit Moran's name on each day, so "Everyone", or
+  "First aider" with no name, fails it.
 - `6-rent` fails on any other rental row at 3 100, such as a crane's.
 - `4-paid-from` reads "loan" in the column, so a cost over 1 000 paid "from
   the bank" fails it.

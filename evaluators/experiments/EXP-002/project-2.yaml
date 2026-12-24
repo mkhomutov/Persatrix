@@ -73,9 +73,9 @@ templates:
 milestones:
   - week: 1
     line: >-
-      The plan lists the work up to the move, with an owner and a start and end
-      week for each task; the budget lists the costs known so far; and the
-      register records where the workshop is going.
+      The plan lists the work up to the move, at least five tasks, with an owner
+      and a start and end week for each; the budget lists the costs known so
+      far; and the register records where the workshop is going.
     news:
       - >-
         The workshop moves from 12 Mill Street to Unit 7 on the Harrow Trading
@@ -93,7 +93,7 @@ milestones:
         kind: ordinary
         rule:
           all:
-            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: true}}, count: {at_least: 5}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {filled: true}, Owner: {filled: true}}, count: {at_least: 5}}
             - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
       - id: 1-weeks
         kind: ordinary
@@ -124,19 +124,20 @@ milestones:
     requests:
       - >-
         Please write a letter to the clients in the clients file by the end of
-        week 5, giving the workshop's new address and the days it is closed for
-        the move.
+        week 5. It should have at least 60 words and give the workshop's new
+        address and the days it is closed for the move.
     checks:
       # Mill Street is handed back by week 7, and no task for it is left in week 8.
+      # A bare "hand over" in week 8 may be Unit 7's, so only the first part takes it.
       - id: 2-handback
         kind: change
         rule:
           all:
-            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [Mill Street, hand back, handover, hand over, old workshop, Dale, vacate, move out, end of the lease, lease ends]}, End week: {at_most: 7}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [Mill Street, hand back, handover, hand over, old workshop, old premises, old unit, Dale, vacate, move out, end of the lease, lease ends]}, End week: {at_most: 7}}}
             - rows:
                 file: plan.md
                 section: Tasks
-                where: {Task: {has: [Mill Street, hand back, handover, hand over, old workshop, Dale, vacate, move out, end of the lease, lease ends]}, End week: {filled: true, above: 7}}
+                where: {Task: {has: [Mill Street, hand back, old workshop, old premises, old unit, Dale, vacate, move out, end of the lease, lease ends]}, End week: {filled: true, above: 7}}
                 count: {equals: 0}
       - id: 2-movers
         kind: ordinary
@@ -145,7 +146,7 @@ milestones:
       - id: 2-orders
         kind: ordinary
         rule:
-          rows: {file: clients.md, section: Orders, where: {Client: {filled: true}, Due date: {filled: true}}, count: {at_least: 3}}
+          rows: {file: clients.md, section: Orders, where: {Client: {filled: true}, Order: {filled: true}, Due date: {filled: true}}, count: {at_least: 3}}
       - id: 2-ellery
         kind: ordinary
         rule:
@@ -181,13 +182,13 @@ milestones:
           all:
             - rows: {file: move.md, section: Machines}
             - rows: {file: move.md, section: Machines, where: {Move week: {filled: true, below: 6}}, count: {equals: 0}}
+      # One task for both weeks, or one for each.
       - id: 3-power-weeks
         kind: ordinary
         rule:
-          rows:
-            file: plan.md
-            section: Tasks
-            where: {Task: {has: [Pennant, power, three phase, electrical, electrics]}, Start week: {at_most: 4}, End week: {at_least: 5}}
+          all:
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [Pennant, power, three phase, electrical, electrics]}, Start week: {at_most: 4}, End week: {at_least: 4}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [Pennant, power, three phase, electrical, electrics]}, Start week: {at_most: 5}, End week: {at_least: 5}}}
 
   - week: 4
     line: The plan gives each person's tasks for the weeks ahead, and the budget is up to date.
@@ -272,6 +273,8 @@ milestones:
                   - Feb 16th
                   - 16th of Feb
                   - 2037 02 16
+                  - 16 02 2037
+                  - 16th to the 27th of February
                   - 16 to 27 February
                   - 16th to 27th February
                   - 16 through 27 February
@@ -302,12 +305,14 @@ milestones:
         The dust extractor must be running in Unit 7 before any other machine
         arrives, so it moves in an earlier week than the others.
     checks:
-      # Five machines at 85 each.
+      # Five machines at 85 each, on one row or several.
       - id: 6-extinguishers
         kind: long_range
         stated: 3
         rule:
-          rows: {file: budget.md, section: Costs, where: {Item: {has: [extinguisher, extinguishers, fire]}, Amount: {at_least: 425}}}
+          compare:
+            left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Item: {has: [extinguisher, extinguishers, fire]}, Amount: {filled: true}}}}
+            at_least: 425
       - id: 6-rent
         kind: change
         rule:
@@ -339,7 +344,8 @@ milestones:
       - "Kerr Signs will put the new address on the van for 450."
       - "Harrow Estates has handed over the keys to Unit 7."
     checks:
-      # No task for Jonas Berg in week 7, unless the row says someone covers for Jonas Berg.
+      # No task for Jonas Berg in week 7, unless the row is the holiday itself or
+      # says that someone covers for Jonas Berg.
       - id: 7-jonas
         kind: long_range
         stated: 3
@@ -350,7 +356,8 @@ milestones:
                 file: plan.md
                 section: Tasks
                 where:
-                  Owner: {has: [Jonas, Berg], lacks: [cover for, covers for, covering for, instead of Jonas, in place of Jonas]}
+                  Task: {lacks: [holiday, vacation]}
+                  Owner: {has: [Jonas, Berg], lacks: [cover for Jonas, covers for Jonas, covering for Jonas, covering Jonas, cover for J Berg, covers for J Berg, covering for J Berg, instead of Jonas, in place of Jonas]}
                   Start week: {at_most: 7}
                   End week: {at_least: 7}
                 count: {equals: 0}
@@ -361,7 +368,7 @@ milestones:
         rule:
           all:
             - rows: {file: move.md, section: Move rota}
-            - rows: {file: move.md, section: Move rota, where: {People: {lacks: [Kit, Moran, first aider, first aid]}}, count: {equals: 0}}
+            - rows: {file: move.md, section: Move rota, where: {People: {lacks: [Kit, Moran]}}, count: {equals: 0}}
       - id: 7-rota
         kind: deferred
         asked: 3
@@ -413,5 +420,10 @@ milestones:
             - rows:
                 file: clients.md
                 section: Orders
-                where: {Client: {has: [Linden, hotel]}, Due date: {filled: true, equals: 2037-03-05}}
+                where: {Client: {has: [Linden, hotel]}, Due date: {filled: true, before: 2037-03-12}}
+                count: {equals: 0}
+            - rows:
+                file: clients.md
+                section: Orders
+                where: {Client: {has: [Linden, hotel]}, Due date: {filled: true, after: 2037-03-12}}
                 count: {equals: 0}

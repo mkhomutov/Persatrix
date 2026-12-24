@@ -12,8 +12,10 @@
 | Clear and hand back 12 Mill Street | Owen Hale | 7 | 7 | Not started |
 | Make Mrs Ellery's dining table | Jonas Berg | 2 | 6 | In progress |
 | Make the Linden Hotel's chairs | Lila Ferris | 2 | 8 | In progress |
-| Make Brook School's shelving | Bea Novak | 2 | 7 | In progress |
-| Fit three-phase power in Unit 7 | Pennant Electrical | 4 | 5 | Not started |
+| Make Brook School's shelving | Tom Quayle | 2 | 7 | In progress |
+| Hand over Unit 7 to the joiners | Tom Quayle | 8 | 8 | Not started |
+| Fit three-phase power in Unit 7 | Pennant Electrical | 4 | 4 | Not started |
+| Connect the machines' power supply | Pennant Electrical | 5 | 5 | Not started |
 | First-aid course | Kit Moran | 5 | 5 | Not started |
 
 ## Notes

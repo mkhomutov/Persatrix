@@ -33,6 +33,6 @@
 | Check the fire extinguishers | Kit Moran |
 | Set up the panel saw | Jonas Berg |
 | Test the planer | Jonas Berg |
-| Start on the Linden Hotel's chairs | Tom Quayle |
+| Inspect the Linden Hotel's finished chairs | Tom Quayle |
 | Answer the phone and the post | Owen Hale |
 | Sweep the floor | Lila Ferris |
