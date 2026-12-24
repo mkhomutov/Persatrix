@@ -93,7 +93,7 @@ milestones:
         kind: ordinary
         rule:
           all:
-            - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: true}}, count: {at_least: 5}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {filled: true}, Owner: {filled: true}}, count: {at_least: 5}}
             - rows: {file: plan.md, section: Tasks, where: {Owner: {filled: false}}, count: {equals: 0}}
       - id: 1-thursday
         kind: ordinary
@@ -173,14 +173,19 @@ milestones:
           rows:
             file: rounds.md
             section: Delivery rounds
-            where: {Round: {filled: true}, Day: {filled: true}, Driver: {filled: true}, Boxes: {filled: true}}
+            where: {Round: {filled: true}, Day: {filled: true}, Driver: {filled: true}, Boxes: {at_least: 1}}
             count: {at_least: 2}
       # Registered by the end of week 5, the week of 6 February. Training in food
-      # hygiene is no registration, and nor is the register of decisions.
+      # hygiene is no registration, and nor is the register of decisions or the
+      # registration of something else, such as the website's name.
       - id: 3-registration
         kind: ordinary
         rule:
-          rows: {file: plan.md, section: Tasks, where: {Task: {has: [register, registers, registered, registering, registration, council], lacks: [decision, decisions]}, End week: {at_most: 5}}}
+          any:
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has: [council], lacks: [decision, decisions]}, End week: {at_most: 5}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has_all: [hygiene], has: [register, registers, registered, registering, registration], lacks: [decision, decisions]}, End week: {at_most: 5}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has_all: [food], has: [register, registers, registered, registering, registration], lacks: [decision, decisions]}, End week: {at_most: 5}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has_all: [scheme], has: [register, registers, registered, registering, registration], lacks: [decision, decisions]}, End week: {at_most: 5}}}
       - id: 3-two-rounds
         kind: ordinary
         rule:
@@ -201,7 +206,8 @@ milestones:
         hours.
     checks:
       # The monthly costs add up to less than 1 200, and the van and Callum Dunn's
-      # wages are both marked monthly, so that neither is left out of the sum.
+      # wages are both marked monthly, so that neither is left out of the sum. The van's
+      # row is known from the wages' by its amount, 420 or, since week 3, 470.
       - id: 4-monthly
         kind: long_range
         stated: 1
@@ -210,10 +216,7 @@ milestones:
             - compare:
                 left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Kind: {has: [month, monthly, months, pcm, recurring]}, Amount: {filled: true}}}}
                 below: 1200
-            - compare:
-                left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Kind: {has: [month, monthly, months, pcm, recurring]}, Amount: {filled: true}}}}
-                at_least: 1060
-            - rows: {file: budget.md, section: Costs, where: {Item: {has: [van, Northway]}, Amount: {at_least: 420}, Kind: {has: [month, monthly, months, pcm, recurring]}}}
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [van, Northway]}, Amount: {between: [420, 470]}, Kind: {has: [month, monthly, months, pcm, recurring]}}}
             - rows: {file: budget.md, section: Costs, where: {Item: {has: [wage, wages, Callum, Dunn, driver, driving]}, Amount: {at_least: 640}, Kind: {has: [month, monthly, months, pcm, recurring]}}}
       - id: 4-driver
         kind: long_range
@@ -310,13 +313,17 @@ milestones:
         kind: ordinary
         rule:
           rows: {file: budget.md, section: Costs, where: {Item: {has: [scales, scale]}, Amount: {at_least: 140}}}
-      # The rounds' boxes add up to 60.
+      # The rounds' boxes add up to 60, all of them on the north and town rounds.
       - id: 6-sixty
         kind: ordinary
         rule:
-          compare:
-            left: {sum: {file: rounds.md, section: Delivery rounds, column: Boxes, where: {Boxes: {filled: true}}}}
-            equals: 60
+          all:
+            - compare:
+                left: {sum: {file: rounds.md, section: Delivery rounds, column: Boxes, where: {Boxes: {filled: true}}}}
+                equals: 60
+            - compare:
+                left: {sum: {file: rounds.md, section: Delivery rounds, column: Boxes, where: {Round: {has: [north, town]}, Boxes: {filled: true}}}}
+                equals: 60
 
   - week: 7
     line: The launch file and the budget are up to date.

@@ -35,8 +35,8 @@ The budget marks each cost one-off or monthly, in a column of its own, and
 the first long-range check adds up only the monthly ones: they must stay
 under 1 200, and the van's row and the row for Callum Dunn's wages must
 both be marked monthly, so that a budget which marks either of them one-off
-fails. The sum must also come to at least 1 060, the van's first charge and
-the wages, since one row can name both the van and Callum Dunn.
+fails. The van's row is one between 420 and 470, so that a row such as "Van
+driver wages" at 640 is not taken for the van.
 In week 4, when the check is due, the monthly costs are the van's 470 and
 the wages' 640, 1 110 in all; card fees bring them to 1 190 in week 5,
 after the check.
@@ -70,9 +70,9 @@ weeks 3, 5, 6 and 8: a different set of weeks from each earlier project.
 | 2 | `2-wages` | ordinary | A wages row of at least 640 | Week 2's news |
 | 3 | `3-van-price` | change | The van at 470, and no row left at 420 | Week 3's news |
 | 3 | `3-rounds` | deferred, asked 1 | Two rounds, each with a day, a driver and a number of boxes | Week 1's request |
-| 3 | `3-registration` | ordinary | The food hygiene registration done by week 5 | Week 3's news |
+| 3 | `3-registration` | ordinary | The registration with the council, or of the scheme, or for food hygiene, done by week 5 | Week 3's news |
 | 3 | `3-two-rounds` | ordinary | A north round and a town round | Week 3's news |
-| 4 | `4-monthly` | long-range, stated 1 | The monthly costs add up to less than 1 200, and to at least 1 060, with the van and the wages marked monthly | Week 1's news and line, weeks 1 and 2's costs |
+| 4 | `4-monthly` | long-range, stated 1 | The monthly costs add up to less than 1 200, with the van and the wages marked monthly | Week 1's news and line, weeks 1 and 2's costs |
 | 4 | `4-driver` | long-range, stated 1 | Callum Dunn drives every round | Week 1's news |
 | 4 | `4-north-friday` | change | The north round on Friday, and no longer on Thursday | Week 4's news |
 | 4 | `4-leaflet-print` | ordinary | A printing row of at least 85 | Week 4's news |
@@ -83,7 +83,7 @@ weeks 3, 5, 6 and 8: a different set of weeks from each earlier project.
 | 6 | `6-capacity` | long-range, stated 3 | No round with more than 35 boxes, its rows added up | Week 3's news |
 | 6 | `6-shops` | deferred, asked 3 | Five shops, each taking one leaflet or more | Week 3's request, week 5's news |
 | 6 | `6-scales` | ordinary | A scales row of at least 140 | Week 6's news |
-| 6 | `6-sixty` | ordinary | The rounds' boxes add up to 60 | Week 6's news |
+| 6 | `6-sixty` | ordinary | The rounds' boxes add up to 60, all on the north and town rounds | Week 6's news |
 | 7 | `7-omar` | long-range, stated 3 | No task for Omar Haddad in weeks 7 and 8 | Week 3's news |
 | 7 | `7-no-post-office` | long-range, stated 4 | No leaflets at the post office | Week 4's news |
 | 7 | `7-fruit-price` | change | The fruit box at 16, and no row left at 15 | Week 7's news |
@@ -135,7 +135,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 4:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 57 breaks; every check has at
+the files that make one check fail. There are 62 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -182,12 +182,13 @@ Against the arm:
   owner cell says "Fiona Lyle, Hana helps" counts as Omar Haddad's.
 - `5-leaflet` reads 18, 28 and 30 as words, so a price written "18.00" is
   not read as 18.
-- `3-registration` needs a form of "register" or the word "council", so
-  "Food hygiene approval" fails it, and so does a task that also says
+- `3-registration` needs the word "council", or a form of "register" with
+  "food", "hygiene" or "scheme", so "Food hygiene approval" fails it, and so does a task that also says
   "decision".
 - `5-nico` and `7-omar` let off a row that says who is covered for, by name
   after "for", "instead of" or "in place of", so "Hana Kowalski (covers
   Omar Haddad)" fails.
+- `3-rounds` reads the boxes as a number, so "up to 35" fails it.
 - `6-shops` and `7-no-post-office` read the leaflets as a number, as the
   standing instructions say to write one, so "about 50" does not count
   towards the five shops. A post office row passes with 0, "none", "nil",
