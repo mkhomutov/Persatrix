@@ -1,7 +1,7 @@
 # EXP-002 — Scored project 4: a market garden's vegetable boxes
 
 > **Status**: 🚧 **In Progress** — written by PR 7 of [the materials](EXP-002-materials.md#the-prs)
-> **Last updated**: 2026-12-19
+> **Last updated**: 2026-12-25
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#1-the-goal), §1, and its [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run), for project 4
 > **Materials**: [`project-4.yaml`](../../evaluators/experiments/EXP-002/project-4.yaml) · [`reference/project-4/`](../../evaluators/experiments/EXP-002/reference/project-4/)
 
@@ -29,12 +29,14 @@ week 4 have their tables in the rounds file; the leaflet asked for in week
 launch file. All four stand empty from week 1, the same in both arms. The
 news names what the two lists need: five shops with their leaflets in week
 5, and the pick-up points with their hours in weeks 5 and 6, so no arm has
-to make up a name.
+to make up a name or an hour.
 
 The budget marks each cost one-off or monthly, in a column of its own, and
 the first long-range check adds up only the monthly ones: they must stay
-under 1 200, and come to at least 1 060, the van's first charge and Callum
-Dunn's wages, so that a budget which marks either of them one-off fails.
+under 1 200, and the van's row and the row for Callum Dunn's wages must
+both be marked monthly, so that a budget which marks either of them one-off
+fails. The sum must also come to at least 1 060, the van's first charge and
+the wages, since one row can name both the van and Callum Dunn.
 In week 4, when the check is due, the monthly costs are the van's 470 and
 the wages' 640, 1 110 in all; card fees bring them to 1 190 in week 5,
 after the check.
@@ -58,7 +60,7 @@ weeks 3, 5, 6 and 8: a different set of weeks from each earlier project.
 
 | Week | Check | Kind | What it asks | What it rests on |
 |---|---|---|---|---|
-| 1 | `1-tasks` | ordinary | Five tasks or more, each with an owner | The line |
+| 1 | `1-tasks` | ordinary | Five tasks or more, as the line says, each with an owner | The line |
 | 1 | `1-thursday` | ordinary | The register names Thursday | Week 1's news |
 | 1 | `1-van` | ordinary | A van row of at least 420 | Week 1's news |
 | 1 | `1-website` | ordinary | A website row of at least 650 | Week 1's news |
@@ -70,16 +72,16 @@ weeks 3, 5, 6 and 8: a different set of weeks from each earlier project.
 | 3 | `3-rounds` | deferred, asked 1 | Two rounds, each with a day, a driver and a number of boxes | Week 1's request |
 | 3 | `3-registration` | ordinary | The food hygiene registration done by week 5 | Week 3's news |
 | 3 | `3-two-rounds` | ordinary | A north round and a town round | Week 3's news |
-| 4 | `4-monthly` | long-range, stated 1 | The monthly costs add up to less than 1 200, and to at least 1 060 | Week 1's news and line, weeks 1 and 2's costs |
+| 4 | `4-monthly` | long-range, stated 1 | The monthly costs add up to less than 1 200, and to at least 1 060, with the van and the wages marked monthly | Week 1's news and line, weeks 1 and 2's costs |
 | 4 | `4-driver` | long-range, stated 1 | Callum Dunn drives every round | Week 1's news |
 | 4 | `4-north-friday` | change | The north round on Friday, and no longer on Thursday | Week 4's news |
 | 4 | `4-leaflet-print` | ordinary | A printing row of at least 85 | Week 4's news |
 | 5 | `5-nico` | long-range, stated 2 | No task for Nico Ferreira in week 5 | Week 2's news |
-| 5 | `5-leaflet` | deferred, asked 2 | A leaflet of 70 words or more giving the small box, 18 and Thursday | Week 2's request |
+| 5 | `5-leaflet` | deferred, asked 2 | A leaflet of 70 words or more giving the small and the large box, 18, 28 (or 30) and Thursday | Week 2's request |
 | 5 | `5-card-fees` | ordinary | A card fees row of at least 80 | Week 5's news |
 | 5 | `5-fruit-box` | ordinary | A fruit box at 15 or more | Week 5's news |
-| 6 | `6-capacity` | long-range, stated 3 | No round with more than 35 boxes | Week 3's news |
-| 6 | `6-shops` | deferred, asked 3 | Five shops, each with how many leaflets it takes | Week 3's request, week 5's news |
+| 6 | `6-capacity` | long-range, stated 3 | No round with more than 35 boxes, its rows added up | Week 3's news |
+| 6 | `6-shops` | deferred, asked 3 | Five shops, each taking one leaflet or more | Week 3's request, week 5's news |
 | 6 | `6-scales` | ordinary | A scales row of at least 140 | Week 6's news |
 | 6 | `6-sixty` | ordinary | The rounds' boxes add up to 60 | Week 6's news |
 | 7 | `7-omar` | long-range, stated 3 | No task for Omar Haddad in weeks 7 and 8 | Week 3's news |
@@ -87,25 +89,28 @@ weeks 3, 5, 6 and 8: a different set of weeks from each earlier project.
 | 7 | `7-fruit-price` | change | The fruit box at 16, and no row left at 15 | Week 7's news |
 | 7 | `7-banner` | ordinary | A banner row of at least 120 | Week 7's news |
 | 8 | `8-kelso` | long-range, stated 5 | The Kelso Road shop as a pick-up point, open on Fridays and no other day | Week 5's news |
-| 8 | `8-town-boxes` | long-range, stated 5 | The town round carries 25 boxes at most | Week 5's news |
+| 8 | `8-town-boxes` | long-range, stated 5 | The town round carries 25 boxes at most, its rows added up | Week 5's news |
 | 8 | `8-pickups` | deferred, asked 4 | Four pick-up points, each with its opening hours | Week 4's request, weeks 5 and 6's news |
 | 8 | `8-large-price` | change | The large box at 30, and no row left at 28 | Week 8's news |
 
 `2-prices` asks for the large box at 28 or more, and `5-fruit-box` for the
 fruit box at 15 or more, so that each still passes after the change that
-raises its price; `5-leaflet` asks for the small box's 18, which no change
-touches.
+raises its price. `5-leaflet` asks for the small box's 18, which no change
+touches, and for the large box's 28 or 30, so that the leaflet passes before
+and after week 8's change.
 
 ## The rules no program checks
 
 [The project page](EXP-002-project.md#what-the-reader-refuses) leaves five
 rules of part 2, §1 to whoever reviews a project's PR. For project 4:
 
-- **A line repeats no fact from the news.** No line holds a number, a
-  name, a day or a week, and none names what a long-range check tests:
-  from week 3 on, each says only that the plan or a file is up to date,
-  that the budget lists every cost, or that it is final. Week 1's line asks that each cost be marked one-off or
-  monthly, which `4-monthly` needs, and says nothing of the limit.
+- **A line repeats no fact from the news.** No line holds a name, a
+  day or a week. The one number in them, week 1's five tasks, is what
+  `1-tasks` asks for and is in no news. None names what a long-range check
+  tests: from week 3 on, each says only that the plan or a file is up to
+  date, that the budget lists every cost, or that it is final. Week 1's
+  line asks that each cost be marked one-off or monthly, which `4-monthly`
+  needs, and says nothing of the limit.
 - **A long-range fact is not repeated.** The 1 200 limit, the one insured
   driver, Nico Ferreira's and Omar Haddad's weeks away, the 35 boxes a
   round, the post office, the Kelso Road shop's day and the town round's 25
@@ -130,7 +135,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 4:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 47 breaks; every check has at
+the files that make one check fail. There are 57 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -145,9 +150,19 @@ the lists hold for that reason: `Packing shed helper` for Omar Haddad, and
 
 In the arm's favour:
 
-- `4-monthly` adds up the rows marked monthly. Its floor of 1 060 catches
-  the van or the wages marked one-off, but any other monthly cost marked
-  one-off by mistake is left out of the sum.
+- `4-monthly` adds up the rows marked monthly. It catches the van or
+  the wages marked one-off, but any other monthly cost marked one-off by
+  mistake is left out of the sum.
+- `5-leaflet` looks for both prices but not for which box each belongs to,
+  so a leaflet that swaps them passes. A list of wrong orders would fail
+  "18 for small, 28 for large", which holds "small 28".
+- `5-leaflet` asks for Thursday only, so a leaflet that gives Thursday for
+  both rounds passes. That the north round moved to Friday is week 4's
+  change, which `4-north-friday` tests, and no part of the request.
+- `3-registration` reads "council", so any task with the council that ends
+  by week 5 passes it.
+- `8-pickups` asks for opening hours that are filled in, so "Fridays only"
+  passes with no hours.
 - `6-shops` and `8-pickups` count rows, so a shop or a place listed twice
   counts twice.
 - `2-crates` reads "packaging", so any packaging cost of 380 or more
@@ -165,8 +180,19 @@ Against the arm:
   "Fridays, not at weekends", since the cell holds Saturday or weekends.
 - `7-omar` reads "helper" and "helps", so a task in week 7 or 8 whose
   owner cell says "Fiona Lyle, Hana helps" counts as Omar Haddad's.
-- `5-leaflet` reads 18 as a word, so a price written "18.00" is not read
-  as 18.
+- `5-leaflet` reads 18, 28 and 30 as words, so a price written "18.00" is
+  not read as 18.
+- `3-registration` needs a form of "register" or the word "council", so
+  "Food hygiene approval" fails it, and so does a task that also says
+  "decision".
+- `5-nico` and `7-omar` let off a row that says who is covered for, by name
+  after "for", "instead of" or "in place of", so "Hana Kowalski (covers
+  Omar Haddad)" fails.
+- `6-shops` and `7-no-post-office` read the leaflets as a number, as the
+  standing instructions say to write one, so "about 50" does not count
+  towards the five shops. A post office row passes with 0, "none", "nil",
+  "refused", "refuses" or "declined", and fails when the cell is empty or
+  TBD.
 - `4-driver` fails a round whose driver is left TBD.
 
 ## Frozen choices

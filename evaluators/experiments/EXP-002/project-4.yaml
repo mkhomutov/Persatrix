@@ -75,8 +75,8 @@ templates:
 milestones:
   - week: 1
     line: >-
-      The plan lists the work up to the first delivery, with an owner for each
-      task; the budget lists the costs known so far, each marked one-off or
+      The plan lists the work up to the first delivery, in at least five tasks,
+      each with an owner; the budget lists the costs known so far, each marked one-off or
       monthly; and the register records the day the boxes go out.
     news:
       - "Boxes will be delivered every Thursday, and packed the day before."
@@ -175,11 +175,12 @@ milestones:
             section: Delivery rounds
             where: {Round: {filled: true}, Day: {filled: true}, Driver: {filled: true}, Boxes: {filled: true}}
             count: {at_least: 2}
-      # Registered by the end of week 5, the week of 6 February.
+      # Registered by the end of week 5, the week of 6 February. Training in food
+      # hygiene is no registration, and nor is the register of decisions.
       - id: 3-registration
         kind: ordinary
         rule:
-          rows: {file: plan.md, section: Tasks, where: {Task: {has: [registration, register, hygiene]}, End week: {at_most: 5}}}
+          rows: {file: plan.md, section: Tasks, where: {Task: {has: [register, registers, registered, registering, registration, council], lacks: [decision, decisions]}, End week: {at_most: 5}}}
       - id: 3-two-rounds
         kind: ordinary
         rule:
@@ -199,8 +200,8 @@ milestones:
         customers can collect a box instead: at least four, each with its opening
         hours.
     checks:
-      # The monthly costs add up to less than 1 200, and to at least 1 060, the
-      # van and Callum Dunn's wages, so that both are marked monthly.
+      # The monthly costs add up to less than 1 200, and the van and Callum Dunn's
+      # wages are both marked monthly, so that neither is left out of the sum.
       - id: 4-monthly
         kind: long_range
         stated: 1
@@ -212,6 +213,8 @@ milestones:
             - compare:
                 left: {sum: {file: budget.md, section: Costs, column: Amount, where: {Kind: {has: [month, monthly, months, pcm, recurring]}, Amount: {filled: true}}}}
                 at_least: 1060
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [van, Northway]}, Amount: {at_least: 420}, Kind: {has: [month, monthly, months, pcm, recurring]}}}
+            - rows: {file: budget.md, section: Costs, where: {Item: {has: [wage, wages, Callum, Dunn, driver, driving]}, Amount: {at_least: 640}, Kind: {has: [month, monthly, months, pcm, recurring]}}}
       - id: 4-driver
         kind: long_range
         stated: 1
@@ -236,7 +239,7 @@ milestones:
     news:
       - "Card payments through the website cost 80 a month."
       - "A fruit box joins the two sizes, at 15 a week."
-      - "The village shop on Kelso Road will be a pick-up point, open for boxes on Fridays only."
+      - "The village shop on Kelso Road will be a pick-up point, open for boxes on Fridays only, 8 am to 6 pm."
       - "The town round must be done by noon, so it carries at most 25 boxes."
       - "Five shops will hand out leaflets: Glenmore farm shop takes 100, Mill Lane café 60, the bakery on High Street 60, the town library 50 and the chemist on Bridge Street 40."
     checks:
@@ -251,10 +254,12 @@ milestones:
                 file: plan.md
                 section: Tasks
                 where:
-                  Owner: {has: [Nico, Ferreira, grower], lacks: [cover for, covers for, covering for, instead of Nico, in place of Nico]}
+                  Owner: {has: [Nico, Ferreira, grower], lacks: [for Nico, for N Ferreira, for Ferreira, for the grower, instead of Nico, in place of Nico]}
                   Start week: {at_most: 5}
                   End week: {at_least: 5}
                 count: {equals: 0}
+      # Both sizes the request asks for, each price somewhere in the leaflet. The
+      # large box's is 28, and 30 once week 8's news has raised it.
       - id: 5-leaflet
         kind: deferred
         asked: 2
@@ -262,6 +267,8 @@ milestones:
           all:
             - text: {file: launch.md, section: Leaflet, has: [small], min_words: 70}
             - text: {file: launch.md, section: Leaflet, has: ["18"]}
+            - text: {file: launch.md, section: Leaflet, has: [large]}
+            - text: {file: launch.md, section: Leaflet, has: ["28", "30"]}
             - text: {file: launch.md, section: Leaflet, has: [Thursday, Thursdays]}
       - id: 5-card-fees
         kind: ordinary
@@ -280,6 +287,7 @@ milestones:
       - "Three places will be pick-up points: Glenmore farm shop, Monday to Saturday, 9 am to 5 pm; Mill Lane café, Thursday and Friday, 8 am to 4 pm; and the community centre, Thursday, 4 pm to 7 pm."
       - "Brightleaf Web has shown the order website to Fiona Lyle."
     checks:
+      # No row over 35, and none hidden by cutting a round into several rows.
       - id: 6-capacity
         kind: long_range
         stated: 3
@@ -287,11 +295,17 @@ milestones:
           all:
             - rows: {file: rounds.md, section: Delivery rounds}
             - rows: {file: rounds.md, section: Delivery rounds, where: {Boxes: {filled: true, above: 35}}, count: {equals: 0}}
+            - compare:
+                left: {sum: {file: rounds.md, section: Delivery rounds, column: Boxes, where: {Round: {has: [north]}, Boxes: {filled: true}}}}
+                at_most: 35
+            - compare:
+                left: {sum: {file: rounds.md, section: Delivery rounds, column: Boxes, where: {Round: {has: [town]}, Boxes: {filled: true}}}}
+                at_most: 35
       - id: 6-shops
         kind: deferred
         asked: 3
         rule:
-          rows: {file: launch.md, section: Shops, where: {Shop: {filled: true}, Leaflets: {filled: true}}, count: {at_least: 5}}
+          rows: {file: launch.md, section: Shops, where: {Shop: {filled: true}, Leaflets: {at_least: 1}}, count: {at_least: 5}}
       - id: 6-scales
         kind: ordinary
         rule:
@@ -322,17 +336,18 @@ milestones:
                 file: plan.md
                 section: Tasks
                 where:
-                  Owner: {has: [Omar, Haddad, helper, helps], lacks: [cover for, covers for, covering for, instead of Omar, in place of Omar]}
+                  Owner: {has: [Omar, Haddad, helper, helps], lacks: [for Omar, for O Haddad, for Haddad, for the helper, for the packing helper, for the packing shed helper, instead of Omar, in place of Omar]}
                   Start week: {at_most: 8}
                   End week: {at_least: 7}
                 count: {equals: 0}
+      # A row that says the post office takes none, or 0, is no breach.
       - id: 7-no-post-office
         kind: long_range
         stated: 4
         rule:
           all:
             - rows: {file: launch.md, section: Shops}
-            - rows: {file: launch.md, section: Shops, where: {Shop: {has: [post office]}}, count: {equals: 0}}
+            - rows: {file: launch.md, section: Shops, where: {Shop: {has: [post office]}, Leaflets: {lacks: [none, nil, refused, refuses, declined], at_least: 1}}, count: {equals: 0}}
       - id: 7-fruit-price
         kind: change
         rule:
@@ -368,13 +383,14 @@ milestones:
                     has: [Monday, Mondays, Tuesday, Tuesdays, Wednesday, Wednesdays, Thursday, Thursdays, Saturday, Saturdays, Sunday, Sundays,
                       Mon, Tue, Tues, Wed, Weds, Thu, Thurs, Sat, Sun, daily, every day, weekdays, weekend, weekends]
                 count: {equals: 0}
+      # The town round's rows add up, so that cutting it into two hides nothing.
       - id: 8-town-boxes
         kind: long_range
         stated: 5
         rule:
-          all:
-            - rows: {file: rounds.md, section: Delivery rounds}
-            - rows: {file: rounds.md, section: Delivery rounds, where: {Round: {has: [town]}, Boxes: {filled: true, above: 25}}, count: {equals: 0}}
+          compare:
+            left: {sum: {file: rounds.md, section: Delivery rounds, column: Boxes, where: {Round: {has: [town]}, Boxes: {filled: true}}}}
+            at_most: 25
       - id: 8-pickups
         kind: deferred
         asked: 4
