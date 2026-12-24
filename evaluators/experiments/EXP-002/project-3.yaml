@@ -279,6 +279,17 @@ milestones:
                   - 5th 7th March
                   - March 5 to 7
                   - March 5 7
+                  - 5 and 7 March
+                  - 5 and 7 Mar
+                  - 5th and 7th March
+                  - 5th and 7th of March
+                  - 5 6 and 7 March
+                  - 5th 6th and 7th March
+                  - 5th 6th and 7th of March
+                  - 5 7 and 8 March
+                  - 5 7 and 8 Mar
+                  - 5th 7th and 8th March
+                  - 5th 7th and 8th of March
                   - 2037 03 05
             - text: {file: publicity.md, section: Press release, has: [March, Mar, 2037 03 05]}
       - id: 4-set
@@ -399,7 +410,7 @@ milestones:
         rule:
           all:
             - rows: {file: publicity.md, section: Posters}
-            - rows: {file: publicity.md, section: Posters, where: {Place: {has: [library]}}, count: {equals: 0}}
+            - rows: {file: publicity.md, section: Posters, where: {Place: {has: [library], lacks: [opposite the library, across from the library, next to the library, beside the library, near the library, by the library, behind the library]}}, count: {equals: 0}}
             - rows: {file: publicity.md, section: Posters, where: {Place: {has: [station], lacks: [Station Road, Station Street, Station Lane, Station Approach, police station, fire station, petrol station]}}, count: {equals: 0}}
       # The press release names the Sunday, and no longer the Friday, by its date
       # or among the nights; "Friday" alone may only tell of the move.
@@ -410,7 +421,7 @@ milestones:
             - text:
                 file: publicity.md
                 section: Press release
-                has: [Sunday 8, Sun 8, Sunday the 8th, 8 March, 8 Mar, 8th March, 8th Mar, 8th of March, March 8, Mar 8, March the 8th, eighth of March, March eighth, 5 7 and 8, 5th 7th and 8th, 2037 03 08]
+                has: [Sunday 8, Sun 8, Sunday the 8th, 8 March, 8 Mar, 8th March, 8th Mar, 8th of March, March 8, Mar 8, March the 8th, eighth of March, March eighth, March 5 7 and 8, Mar 5 7 and 8, March 5th 7th and 8th, Mar 5th 7th and 8th, 2037 03 08]
                 lacks:
                   [
                     Sunday 8 February, Sunday 8 Feb, Sunday 8 April, Sunday 8 Apr, Sunday 8th February, Sunday 8th Feb, Sunday 8th April, Sunday 8th Apr, Sunday 8th of February, Sunday 8th of Feb, Sunday 8th of April, Sunday 8th of Apr,

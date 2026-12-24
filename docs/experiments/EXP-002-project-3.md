@@ -124,7 +124,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 3:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 70 breaks; every check has at
+the files that make one check fail. There are 71 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -167,8 +167,9 @@ In the arm's favour:
 - `6-mina` and `3-child` let a cell off by a phrase, such as "except Mina"
   or "replacing Pip", so a cell that holds one passes even if it also
   calls Mina Sato or casts Pip Dalton.
-- `7-poster-places` lets off "Station Road" and a few names like it, so a
-  poster in a station on Station Road passes.
+- `7-poster-places` lets off "Station Road" and a few names like it, and a
+  place "opposite the library" or beside it, so a poster in a station on
+  Station Road, or in "the library annex, next to the library", passes.
 - `1-tasks`, `6-posters` and week 8's checks on the first night refuse "To
   be confirmed" and the like as a person, but not every way of leaving one
   open, so "None yet" passes.
@@ -186,7 +187,7 @@ Against the arm:
   "the Exchange" fails it.
 - `5-dress` wants the word "dress" in the rehearsal's scenes.
 - `4-press-release` wants the first night's day written out, so "5/3/2037"
-  is not read, nor a form its list leaves out, such as "5th and 7th of
+  is not read, nor a form its list leaves out, such as "5th–8th of
   March".
 - `7-sunday` fails a release that says the Sunday show "moved from Friday
   6 March": it still names the Friday. It also fails one that gives other days,
