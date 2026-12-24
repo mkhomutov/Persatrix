@@ -104,8 +104,9 @@ lasted three weeks of rewriting the file.
 [The project page](EXP-002-project.md#what-the-reader-refuses) leaves five
 rules of part 2, §1 to whoever reviews a project's PR. For project 1:
 
-- **A line repeats no fact from the news.** No line holds a number, a
-  name, a day or a week, and none names what a long-range check tests. In
+- **A line repeats no fact from the news.** No line holds a name,
+  a day or a week, week 1's "at least five tasks" is the only number, and
+  none names what a long-range check tests. In
   weeks 4, 6 and 8 the line says of the file such a check reads only that
   it is up to date, or final. Week 5's line asks for an owner for each task
   in the plan, the file `5-maya-leave` reads; week 1's line asks for the
