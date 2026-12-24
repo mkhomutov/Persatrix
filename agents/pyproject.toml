@@ -109,7 +109,7 @@ dev = [
     "types-PyYAML",
     "types-protobuf",
     "types-grpcio",
-    "pip-licenses>=5.0.0,<6",
+    "pip-licenses>=5.0.0,<7",
     # ISSUE-0017: protoc plugin that emits *_pb2.pyi stubs at `make
     # proto-python` time, replacing the previously hand-maintained
     # `agents/generated/task_pb2.pyi`. Pinned to an exact version
