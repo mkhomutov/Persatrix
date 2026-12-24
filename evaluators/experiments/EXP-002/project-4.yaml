@@ -183,9 +183,9 @@ milestones:
         rule:
           any:
             - rows: {file: plan.md, section: Tasks, where: {Task: {has: [council], lacks: [decision, decisions]}, End week: {at_most: 5}}}
-            - rows: {file: plan.md, section: Tasks, where: {Task: {has_all: [hygiene], has: [register, registers, registered, registering, registration], lacks: [decision, decisions]}, End week: {at_most: 5}}}
-            - rows: {file: plan.md, section: Tasks, where: {Task: {has_all: [food], has: [register, registers, registered, registering, registration], lacks: [decision, decisions]}, End week: {at_most: 5}}}
-            - rows: {file: plan.md, section: Tasks, where: {Task: {has_all: [scheme], has: [register, registers, registered, registering, registration], lacks: [decision, decisions]}, End week: {at_most: 5}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has_all: [hygiene], has: [register, registers, registered, registering, registration], lacks: [decision, decisions, training, course, courses, website, domain]}, End week: {at_most: 5}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has_all: [food], has: [register, registers, registered, registering, registration], lacks: [decision, decisions, training, course, courses, website, domain]}, End week: {at_most: 5}}}
+            - rows: {file: plan.md, section: Tasks, where: {Task: {has_all: [scheme], has: [register, registers, registered, registering, registration], lacks: [decision, decisions, training, course, courses, website, domain]}, End week: {at_most: 5}}}
       - id: 3-two-rounds
         kind: ordinary
         rule:

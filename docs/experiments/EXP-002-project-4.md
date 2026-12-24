@@ -135,7 +135,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 4:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 62 breaks; every check has at
+the files that make one check fail. There are 64 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -184,7 +184,8 @@ Against the arm:
   not read as 18.
 - `3-registration` needs the word "council", or a form of "register" with
   "food", "hygiene" or "scheme", so "Food hygiene approval" fails it, and so does a task that also says
-  "decision".
+  "decision", or, with no "council" in it, "training", "course", "website"
+  or "domain".
 - `5-nico` and `7-omar` let off a row that says who is covered for, by name
   after "for", "instead of" or "in place of", so "Hana Kowalski (covers
   Omar Haddad)" fails.
