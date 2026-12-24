@@ -66,7 +66,7 @@ When updating:
 
 ### Architecture Documentation
 **Files**: `docs/diagrams/`, the Architecture section of
-`.github/copilot-instructions.md`, and each RFC's own design. The
+`AGENTS.md`, and each RFC's own design. The
 architecture sections of `docs/ai-agents-orchestration-spec.md` are the April
 2026 design, not the current one.
 
@@ -144,7 +144,7 @@ One canonical document per topic. Link to it; do not copy from it.
 | Protobuf contracts | `proto/*.proto` |
 | Contributor setup and quality gates | `CONTRIBUTING.md` |
 | Security policy | `SECURITY.md` |
-| Agent working rules | `.github/copilot-instructions.md` (shared source), `CLAUDE.md` at the repo root (Claude-specific, imports the shared file), `.github/instructions/*.md` (per language; Claude Code gets the Python, Go and Rust ones through a short `CLAUDE.md` in `agents/`, `tests/`, `evaluators/`, `internal/`, `cmd/` and `cli/`) |
+| Agent working rules | `AGENTS.md` at the repo root (shared source), `CLAUDE.md` beside it (Claude-specific, imports the shared file), `.github/copilot-instructions.md` (points to it), `.github/instructions/*.md` (per language; Claude Code gets the Python, Go and Rust ones through a short `CLAUDE.md` in `agents/`, `tests/`, `evaluators/`, `internal/`, `cmd/` and `cli/`) |
 
 ## Where Documents Live, and When They Freeze
 

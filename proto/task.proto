@@ -129,7 +129,7 @@ message ChatResponse {
 // without parsing. Orchestrator MUST validate agreement with the prefix
 // on publish (Phase 2 `ChannelRouter`); receivers MUST drop on mismatch
 // as malformed rather than pick one source (deny-by-default per
-// `.github/copilot-instructions.md`; PR #246 deep review security
+// `AGENTS.md`; PR #246 deep review security
 // finding — tightened from prior "SHOULD"). Receiver-side enforcement
 // lives in `agents/channel_validation.py::validate_channel_message_event`
 // (RFC 0011 PR 4a-i, #248).

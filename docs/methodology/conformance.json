@@ -102,6 +102,7 @@
     "ROADMAP.md",
     "scripts/checks/roadmap_status.py",
     "scripts/checks/amendment_evidence.py",
+    "AGENTS.md",
     "CLAUDE.md",
     ".github/copilot-instructions.md"
   ]
