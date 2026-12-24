@@ -10,7 +10,7 @@ leasing near-simultaneously) starved late callers into the
 wallet RPC must therefore carry the hosting agent's id as ``x-agent-id``.
 
 The generated ``WalletServiceStub`` is mocked at the boundary — no real
-network, per the TDD rule in ``.github/copilot-instructions.md``.
+network, per the TDD rule in ``AGENTS.md``.
 """
 
 from __future__ import annotations

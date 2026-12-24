@@ -63,7 +63,7 @@ only in CI run in that PR's required checks.
 
 From v0.3.0, new unit-level code follows red-green-refactor: a failing test
 first, confirmed failing; the minimum implementation; then refactor
-([copilot-instructions §TDD](../../.github/copilot-instructions.md#tdd), per-language
+([AGENTS.md §TDD](../../AGENTS.md#tdd), per-language
 rules in `.github/instructions/`). Integration tests (layers 4–5) are exempt
 and are written after the unit layer validates the pieces. TDD is a
 convention with no automated evidence trail; the review checks for it by
