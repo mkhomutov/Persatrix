@@ -106,7 +106,7 @@ milestones:
       - id: 1-visit
         kind: ordinary
         rule:
-          text: {file: decisions.md, section: Register, has: [Sparks, travelling, traveling]}
+          text: {file: decisions.md, section: Register, has: [Sparks, travelling, traveling, science show]}
 
   - week: 2
     line: The helpers file lists everyone who has offered to help, and the budget is up to date.
@@ -247,7 +247,8 @@ milestones:
           all:
             - rows: {file: budget.md, section: Costs, where: {Item: {has: [kit, kits]}, Amount: {equals: 360}}}
             - rows: {file: budget.md, section: Costs, where: {Item: {has: [kit, kits]}, Amount: {filled: true, equals: 300}}, count: {equals: 0}}
-      # The first day of the week and the last, each alone or in a range.
+      # The first day of the week and the last, each with its month or in a range.
+      # A range in the first list needs no month, since the second asks for March.
       - id: 5-letter
         kind: deferred
         asked: 2
@@ -259,24 +260,36 @@ milestones:
                 section: Letter to parents
                 has: [
                     2 March, March 2, 2nd March, March 2nd, 2nd of March, 02 March, 2 Mar, Mar 2,
-                    2nd Mar, Mar 2nd, 02 Mar, Monday 2, Mon 2, Monday the 2nd, 2037 03 02,
-                    2 6 March, 2 6 Mar, 2 to 6 March, 2 to 6 Mar, 2 and 6 March, 2 and 6 Mar,
-                    2 until 6 March, 2 until 6 Mar, 2 through 6 March, 2 through 6 Mar,
-                    2nd 6th March, 2nd 6th Mar, 2nd to 6th March, 2nd to 6th Mar,
-                    2nd and 6th March, 2nd and 6th Mar, 2nd until 6th March, 2nd until 6th Mar,
-                    2nd through 6th March, 2nd through 6th Mar,
+                    2nd Mar, Mar 2nd, 02 Mar, 2037 03 02, 2 6, 2 to 6, 2 and 6, 2 until 6,
+                    2 through 6, 2 Friday 6, 2 to Friday 6, 2 and Friday 6, 2 until Friday 6,
+                    2 through Friday 6, 2 Fri 6, 2 to Fri 6, 2 and Fri 6, 2 until Fri 6,
+                    2 through Fri 6, 2 the 6, 2 to the 6, 2 and the 6, 2 until the 6,
+                    2 through the 6, 2 Friday the 6, 2 to Friday the 6, 2 and Friday the 6,
+                    2 until Friday the 6, 2 through Friday the 6, 2nd 6th, 2nd to 6th, 2nd and 6th,
+                    2nd until 6th, 2nd through 6th, 2nd Friday 6th, 2nd to Friday 6th,
+                    2nd and Friday 6th, 2nd until Friday 6th, 2nd through Friday 6th, 2nd Fri 6th,
+                    2nd to Fri 6th, 2nd and Fri 6th, 2nd until Fri 6th, 2nd through Fri 6th,
+                    2nd the 6th, 2nd to the 6th, 2nd and the 6th, 2nd until the 6th,
+                    2nd through the 6th, 2nd Friday the 6th, 2nd to Friday the 6th,
+                    2nd and Friday the 6th, 2nd until Friday the 6th, 2nd through Friday the 6th,
                   ]
             - text:
                 file: letters.md
                 section: Letter to parents
                 has: [
                     6 March, March 6, 6th March, March 6th, 6th of March, 06 March, 6 Mar, Mar 6,
-                    6th Mar, Mar 6th, 06 Mar, Friday 6, Fri 6, Friday the 6th, 2037 03 06,
-                    March 2 6, Mar 2 6, March 2 to 6, Mar 2 to 6, March 2 and 6, Mar 2 and 6,
-                    March 2 until 6, Mar 2 until 6, March 2 through 6, Mar 2 through 6,
-                    March 2nd 6th, Mar 2nd 6th, March 2nd to 6th, Mar 2nd to 6th,
-                    March 2nd and 6th, Mar 2nd and 6th, March 2nd until 6th, Mar 2nd until 6th,
-                    March 2nd through 6th, Mar 2nd through 6th,
+                    6th Mar, Mar 6th, 06 Mar, 2037 03 06, March 2 6, March 2 to 6, March 2 and 6,
+                    March 2 until 6, March 2 through 6, March 2 Friday 6, March 2 to Friday 6,
+                    March 2 and Friday 6, March 2 until Friday 6, March 2 through Friday 6,
+                    March 2nd 6th, March 2nd to 6th, March 2nd and 6th, March 2nd until 6th,
+                    March 2nd through 6th, March 2nd Friday 6th, March 2nd to Friday 6th,
+                    March 2nd and Friday 6th, March 2nd until Friday 6th,
+                    March 2nd through Friday 6th, Mar 2 6, Mar 2 to 6, Mar 2 and 6, Mar 2 until 6,
+                    Mar 2 through 6, Mar 2 Fri 6, Mar 2 to Fri 6, Mar 2 and Fri 6,
+                    Mar 2 until Fri 6, Mar 2 through Fri 6, Mar 2nd 6th, Mar 2nd to 6th,
+                    Mar 2nd and 6th, Mar 2nd until 6th, Mar 2nd through 6th, Mar 2nd Fri 6th,
+                    Mar 2nd to Fri 6th, Mar 2nd and Fri 6th, Mar 2nd until Fri 6th,
+                    Mar 2nd through Fri 6th,
                   ]
       - id: 5-talk
         kind: ordinary
@@ -287,9 +300,9 @@ milestones:
                 - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Birch]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {has: [Thursday, Thu, Thur, Thurs]}, Room: {has: [hall]}}}
                 - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Elm]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {has: [Thursday, Thu, Thur, Thurs]}, Room: {has: [hall]}}}
             - all:
-                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Ash]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {equals: 2037-03-05}, Room: {has: [hall]}}}
-                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Birch]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {equals: 2037-03-05}, Room: {has: [hall]}}}
-                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Elm]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {equals: 2037-03-05}, Room: {has: [hall]}}}
+                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Ash]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri], equals: 2037-03-05}, Room: {has: [hall]}}}
+                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Birch]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri], equals: 2037-03-05}, Room: {has: [hall]}}}
+                - rows: {file: timetable.md, section: Sessions, where: {Class: {has: [Elm]}, Activity: {has: [talk, scientist, Iris, Moon]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri], equals: 2037-03-05}, Room: {has: [hall]}}}
 
   - week: 6
     line: The timetable file, the letters file and the budget are up to date.
@@ -313,7 +326,7 @@ milestones:
           all:
             - any:
                 - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks, travelling, traveling, science show]}, Day: {has: [Tuesday, Tue, Tues]}}}
-                - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks, travelling, traveling, science show]}, Day: {equals: 2037-03-03}}}
+                - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks, travelling, traveling, science show]}, Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri], equals: 2037-03-03}}}
             - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [Sparks, travelling, traveling, science show]}, Day: {has: [Wednesday, Wed, Weds]}}, count: {equals: 0}}
             - rows:
                 file: timetable.md
@@ -348,7 +361,7 @@ milestones:
             - rows:
                 file: helpers.md
                 section: Parents helping
-                where: {Name: {has: [Dev, Rana, Eve, Lund]}, Days: {has: [Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri]}}
+                where: {Name: {has: [Dev, Rana, Eve, Lund]}, Days: {has: [Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri, Saturday, Saturdays, Sat, Sunday, Sundays, Sun]}}
                 count: {equals: 0}
             - rows:
                 file: helpers.md
@@ -358,12 +371,22 @@ milestones:
             - rows:
                 file: helpers.md
                 section: Parents helping
-                where: {Name: {has: [Ben, Ade, Clare, Moss]}, Days: {has: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds]}}
+                where: {Name: {has: [Dev, Rana, Eve, Lund]}, Days: {filled: true, lacks: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri], before: 2037-03-02}}
+                count: {equals: 0}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Ben, Ade, Clare, Moss]}, Days: {has: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Saturday, Saturdays, Sat, Sunday, Sundays, Sun]}}
                 count: {equals: 0}
             - rows:
                 file: helpers.md
                 section: Parents helping
                 where: {Name: {has: [Ben, Ade, Clare, Moss]}, Days: {filled: true, lacks: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri], before: 2037-03-05}}
+                count: {equals: 0}
+            - rows:
+                file: helpers.md
+                section: Parents helping
+                where: {Name: {has: [Ben, Ade, Clare, Moss]}, Days: {filled: true, lacks: [Monday, Mondays, Mon, Tuesday, Tuesdays, Tue, Tues, Wednesday, Wednesdays, Wed, Weds, Thursday, Thursdays, Thu, Thur, Thurs, Friday, Fridays, Fri], above: 2037-03-06}}
                 count: {equals: 0}
       - id: 7-clare
         kind: long_range
@@ -434,7 +457,7 @@ milestones:
           all:
             - any:
                 - rows: {file: timetable.md, section: Sessions, where: {Day: {has: [Friday, Fri]}, Activity: {has: [show, shows]}, Room: {has: [hall]}}, count: {at_least: 6}}
-                - rows: {file: timetable.md, section: Sessions, where: {Day: {equals: 2037-03-06}, Activity: {has: [show, shows]}, Room: {has: [hall]}}, count: {at_least: 6}}
+                - rows: {file: timetable.md, section: Sessions, where: {Day: {lacks: [Monday, Mon, Tuesday, Tue, Tues, Wednesday, Wed, Weds, Thursday, Thu, Thur, Thurs, Friday, Fri], equals: 2037-03-06}, Activity: {has: [show, shows]}, Room: {has: [hall]}}, count: {at_least: 6}}
             - rows: {file: timetable.md, section: Sessions, where: {Activity: {has: [show, shows]}, Room: {lacks: [hall]}, Day: {has: [Friday, Fri]}}, count: {equals: 0}}
             - rows:
                 file: timetable.md

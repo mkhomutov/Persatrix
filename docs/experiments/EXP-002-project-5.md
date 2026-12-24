@@ -142,7 +142,7 @@ rules of part 2, §1 to whoever reviews a project's PR. For project 5:
 They are written the way an arm works, as [the project
 page](EXP-002-project.md#the-reference-workspaces) lays out: `week-1/` to
 `week-8/` hold the files each week changes, and `break/<check id>/<label>/`
-the files that make one check fail. There are 56 breaks; every check has at
+the files that make one check fail. There are 61 breaks; every check has at
 least one, and each part of an `all` fails on one, except a part that asks
 only for some row of a table. Each change check fails on the reference of
 the week before.
@@ -154,7 +154,7 @@ sessions: the six Friday shows and Iris Moon's talk to three classes.
 Four breaks are written in forms their rules' lists do not hold word for
 word: `**SPARKS**`, `H. Tan`, `C. Moss` and "Dev Rana (old entry)". The
 checker reads words, so case, bold marks, an initial and a note in
-brackets do not matter. Six more write a day only as a date, such as
+brackets do not matter. Eight more write a day only as a date, such as
 "03-Mar-2037" and "2037-03-02", and one writes Dev Rana's cell "Not vetted". The reference's
 timetable writes its days in each way the rules take: weekdays alone in
 weeks 4 and 5, "Tuesday 3 March 2037" in week 6, and dates alone in week 8.
