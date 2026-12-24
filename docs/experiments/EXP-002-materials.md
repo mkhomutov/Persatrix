@@ -1,6 +1,6 @@
 # EXP-002 — The materials
 
-> **Status**: 🚧 **In Progress** — of the eight below, PR 1, the checker, merged as [#1183](https://github.com/mkhomutov/Persatrix/pull/1183), and PR 2, the project file's reader, the messages, the standing instructions and the practice project, as [#1187](https://github.com/mkhomutov/Persatrix/pull/1187); PR 3, the agents, their duties and each arm's settings, as [#1188](https://github.com/mkhomutov/Persatrix/pull/1188); PR 4, scored project 1, as [#1190](https://github.com/mkhomutov/Persatrix/pull/1190); PR 5, scored project 2, is [#1191](https://github.com/mkhomutov/Persatrix/pull/1191); PRs 6 to 8 follow
+> **Status**: 🚧 **In Progress** — of the eight below, PR 1, the checker, merged as [#1183](https://github.com/mkhomutov/Persatrix/pull/1183), and PR 2, the project file's reader, the messages, the standing instructions and the practice project, as [#1187](https://github.com/mkhomutov/Persatrix/pull/1187); PR 3, the agents, their duties and each arm's settings, as [#1188](https://github.com/mkhomutov/Persatrix/pull/1188); PR 4, scored project 1, as [#1190](https://github.com/mkhomutov/Persatrix/pull/1190); PR 5, scored project 2, as [#1191](https://github.com/mkhomutov/Persatrix/pull/1191); PR 6, scored project 3, is [#1192](https://github.com/mkhomutov/Persatrix/pull/1192); PRs 7 and 8 follow
 > **Last updated**: 2026-12-25
 > **Carries out**: the [EXP-002 pre-registration](EXP-002-preregistration.md#1-the-goal), §1, and its [part 2, §1](EXP-002-preregistration-run.md#1-before-the-scored-run)
 > **Code**: [`evaluators/exp002/`](../../evaluators/exp002/) · **Materials**: [`evaluators/experiments/EXP-002/`](../../evaluators/experiments/EXP-002/)
@@ -29,7 +29,8 @@ later PR that says what changed and why, and from then on not at all
 | 3 ([#1188](https://github.com/mkhomutov/Persatrix/pull/1188)) | `team.yaml` gains the agents, their duties and each arm's settings, and its reader refuses a setting that is missing, unknown or different from the pre-registration's | The agents' names, the duties' wording, the settings as written: the frozen choices of [their page](EXP-002-team.md#frozen-choices) |
 | 4 ([#1190](https://github.com/mkhomutov/Persatrix/pull/1190)) | Scored project 1, a bakery's second shop: `project-1.yaml` with its 32 hidden checks, and `reference/project-1/` | That project: the frozen choices of [its page](EXP-002-project-1.md#frozen-choices) |
 | 5 ([#1191](https://github.com/mkhomutov/Persatrix/pull/1191)) | Scored project 2, a workshop's move: `project-2.yaml` with its 32 hidden checks, and `reference/project-2/` | That project: the frozen choices of [its page](EXP-002-project-2.md#frozen-choices) |
-| 6 to 8 | Scored projects 3 to 5, one a PR: `project-N.yaml` with its 32 hidden checks, and `reference/project-N/`, a workspace for each week and one written to break each check | That project |
+| 6 ([#1192](https://github.com/mkhomutov/Persatrix/pull/1192)) | Scored project 3, a theatre company's new play: `project-3.yaml` with its 32 hidden checks, and `reference/project-3/` | That project: the frozen choices of [its page](EXP-002-project-3.md#frozen-choices) |
+| 7 and 8 | Scored projects 4 and 5, one a PR: `project-N.yaml` with its 32 hidden checks, and `reference/project-N/`, a workspace for each week and one written to break each check | That project |
 
 The checker comes first, since every project and every reference workspace
 is written in its file format and its rules. The
@@ -162,6 +163,8 @@ which part 2 §3 already counts.
   project and its checks, and [their known
   limits](EXP-002-project-1-limits.md).
 - [EXP-002 scored project 2](EXP-002-project-2.md) — the second scored
+  project, its checks and their known limits.
+- [EXP-002 scored project 3](EXP-002-project-3.md) — the third scored
   project, its checks and their known limits.
 - [EXP-002 standing instructions](EXP-002-instructions.md) — what every
   agent is told, and where each rule of the file formats is stated.
