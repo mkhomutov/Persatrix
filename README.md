@@ -6,42 +6,30 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Rust 1.86+](https://img.shields.io/badge/Rust-1.86%2B-DEA584?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 
-**Build AI agents that have a personality, remember you, talk to each
-other, and act on their own.**
+**A runtime for AI agents that have a personality, remember you and talk
+to each other.**
 
-Most AI tools answer one question at a time and forget you the moment
-you close the tab. Persatrix is different: you describe an agent's
-personality, role, and goals once, then it sticks around — remembering
-past conversations, getting to know the people it talks to often, and
-working alongside other agents in shared channels.
+Describe an agent once, in a YAML file: its personality, role and goals.
+After that it remembers past conversations, talks with other agents in
+shared channels, and can act on its own.
 
-> **Pre-1.0 — experimental.** Persatrix runs on commercial LLM APIs and
-> can spend real money. Read [§ Cost Warning](#-cost-warning) below
-> before running anything.
+**Try it free.** You need Docker and `make`:
 
----
+```bash
+git clone https://github.com/mkhomutov/Persatrix.git
+cd Persatrix
+make demo-offline
+```
 
-## What you can build
+Then open <http://localhost:8080/ui>, pick a persona and say hello. The
+demo needs no API key and costs nothing, because its replies are scripted.
+For real replies, use a free
+[model on your own computer](#run-a-real-local-model--ollama-no-api-key-no-cloud-cost-)
+or a [paid one in the cloud](#run-on-openai--or-any-other-provider-).
 
-- **A persona you talk to.** Define a "VP of Engineering" character in
-  one YAML file — name, background, communication style, goals — and
-  chat with them from your terminal. They remember your name, what you
-  asked yesterday, and how often you have talked, all across restarts.
-  That memory is **session-scoped** (v0.3.5): a run reads only its own
-  session's (room's) rows, so two concurrent conversations don't bleed
-  into each other. A session is room continuity, not a clean slate — to
-  re-run a scenario in a fresh world that inherits *nothing* (same room
-  and user), bump the `epoch` run-isolation axis instead of nuking
-  volumes. See the [sessions](docs/guides/sessions.md) and
-  [epochs](docs/guides/epochs.md) guides.
-- **A team of agents that talk to each other.** Drop two or more agents
-  into a shared channel and watch them coordinate, debate, and build
-  shared context — like Slack, but the participants are AI personas
-  with their own perspectives.
-- **A workflow runner that knows who's who.** Submit YAML workflows
-  that get planned, scheduled, and executed across multiple agents
-  with budgets, retries, and full tracing — so you can see exactly
-  what each agent did and what it cost.
+> **Experimental, not yet version 1.0.** Cloud models cost real money, and
+> a bug here can spend it. Read the [Cost Warning](#-cost-warning) before
+> you use one.
 
 ---
 
@@ -88,6 +76,27 @@ iron-fox: Agreed — and the staging env still doesn't have...
 
 That's the whole idea: agents as persistent characters you (and other
 agents) interact with over time.
+
+---
+
+## What you can build
+
+- **A persona you talk to.** Define a "VP of Engineering" character in
+  one YAML file — name, background, communication style, goals — and
+  chat with them from your terminal. They remember your name, what you
+  asked yesterday, and how often you have talked, all across restarts.
+  What a persona learns in one room can come up in another, but not in
+  front of someone who was not there to hear it: see the
+  [sessions guide](docs/guides/sessions.md).
+  To start again with an empty memory, see the [epochs guide](docs/guides/epochs.md).
+- **A team of agents that talk to each other.** Drop two or more agents
+  into a shared channel and watch them coordinate, debate, and build
+  shared context — like Slack, but the participants are AI personas
+  with their own perspectives.
+- **A workflow runner that knows who's who.** Submit YAML workflows
+  that get planned, scheduled, and executed across multiple agents
+  with budgets, retries, and full tracing — so you can see exactly
+  what each agent did and what it cost.
 
 ---
 
@@ -260,7 +269,7 @@ adding a brand-new provider.
 
 ---
 
-## ⚠️ Cost Warning
+## ⚠ Cost Warning
 
 > **New here? Start with [offline mode](#try-it-free--offline-mode-no-api-key-no-cost-) (`make demo-offline`)** — it runs the
 > entire society for $0 with no API key, so you can explore risk-free before
