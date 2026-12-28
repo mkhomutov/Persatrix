@@ -13,7 +13,8 @@ Describe an agent once, in a YAML file: its personality, role and goals.
 After that it remembers past conversations, talks with other agents in
 shared channels, and can act on its own.
 
-**Try it free.** You need Docker and `make`:
+**Try it free.** You need Docker with Compose (Docker Desktop includes it)
+and `make`:
 
 ```bash
 git clone https://github.com/mkhomutov/Persatrix.git
@@ -102,15 +103,21 @@ agents) interact with over time.
 
 ## Quick start
 
-You'll need: **Docker Desktop**, **Rust 1.86+** and **make** to build the CLI
-(Windows needs make installed; see [CONTRIBUTING](CONTRIBUTING.md#prerequisites)),
-and **an LLM provider**. Docker builds the orchestrator and the agents; you need
-**Go 1.26+** and **Python 3.11+** only to build them outside Docker.
-Persatrix is provider-agnostic
-([RFC 0033](docs/rfcs/0033-model-alias-layer.md)) with **no default provider** —
-you pick one explicitly. Run a **free** local / offline model with no key at all,
-or use a cloud key you have (Anthropic, OpenAI, Gemini or watsonx). Each provider is selected the
-same way: a one-command demo that points the model aliases at it (see the
+What you need depends on what you want to do:
+
+- **To try the free demo in your browser:** **Docker** with Compose v2
+  (Docker Desktop includes it) and **make**. On Windows, install make first;
+  see [CONTRIBUTING](CONTRIBUTING.md#prerequisites).
+- **To chat from a terminal:** also **Rust 1.86+**, to build the
+  `persatrix` command.
+- **To build the orchestrator and the agents outside Docker:** also
+  **Go 1.26+** and **Python 3.11+**.
+
+You also choose where the replies come from. Scripted replies (the offline
+demo) and a model on your own computer are **free** and need no key. For
+Anthropic, OpenAI, Gemini or watsonx you need an API key. Persatrix has
+**no default provider** ([RFC 0033](docs/rfcs/0033-model-alias-layer.md)):
+you start it with the demo command of the one you want (see the
 [model providers guide](docs/guides/model-providers.md)).
 
 ```bash
@@ -121,7 +128,7 @@ cp .env.example .env
 # Put the API key for the provider you'll use in .env (e.g. ANTHROPIC_API_KEY
 # or OPENAI_API_KEY) — or skip keys entirely and use the free demos below.
 
-# Build the CLI (the demo below builds the orchestrator and agents in Docker)
+# Terminal chat only: build the CLI (Docker builds everything else)
 make build-cli
 
 # Bring the stack up ON A PROVIDER — pick one (each mounts an alias config):
@@ -132,7 +139,8 @@ make demo-offline     # free: scripted mock, no key, no network  ← start here
 #   make demo-gemini    # Gemini  (needs GEMINI_API_KEY / GOOGLE_API_KEY; spends real money)
 #   make demo-watsonx   # watsonx (needs WATSONX_API_KEY + a project_id; spends real money)
 
-# Chat with the example "VP of Engineering" persona
+# Chat with the example "VP of Engineering" persona, here in the terminal
+# or in your browser at http://localhost:8080/ui
 ./bin/persatrix chat ember-owl
 ```
 
@@ -145,6 +153,7 @@ make demo-offline     # free: scripted mock, no key, no network  ← start here
 
 Once the stack is up:
 
+- Web console: <http://localhost:8080/ui>
 - Orchestrator API: <http://localhost:8080>
 - Traces (Jaeger): <http://localhost:16686>
 - Metrics (Prometheus): <http://localhost:9091>
@@ -155,7 +164,7 @@ and the [channels guide](docs/guides/channels.md).
 
 ### Try it free — offline mode (no API key, no cost) 🆓
 
-Want to see the society work before wiring up a paid API key? Run the whole
+Want to see it work before wiring up a paid API key? Run the whole
 stack against the built-in **offline provider** — scripted, persona-accurate
 replies with **zero LLM calls and zero spend**:
 
@@ -182,8 +191,8 @@ alias like Anthropic, or `make demo-openai` — where real per-token cost
 accrues against the `$5`/agent simulated budget. See [§ Cost Warning](#-cost-warning).
 
 > Offline mode removes the **API-key** and **cost** barriers (the two scariest
-> ones). You still need Docker, and Rust to build the CLI — a toolchain-free
-> quickstart is on the roadmap.
+> ones). You still need Docker and make. You need Rust only for the terminal
+> chat, not for the web console below.
 
 ### Try it in the browser — web console 🖥️
 
@@ -211,7 +220,7 @@ surface safe beyond localhost **over HTTPS** — see the
 ### Run a real local model — Ollama (no API key, no cloud cost) 🦙
 
 Want **real** inference — not canned replies — without a cloud API key or
-per-token spend? Run the whole society on a model served locally by
+per-token spend? Run every agent on a model served locally by
 [Ollama](https://ollama.com):
 
 ```bash
@@ -231,7 +240,7 @@ Under the hood, `ollama` is a **first-class provider**
 OpenAI-compatible provider, because Ollama speaks that wire format verbatim at
 `/v1` — selected the same config-driven way as any other provider
 ([model providers guide](docs/guides/model-providers.md)). To point a
-**single** agent at Ollama instead of the whole society, set `provider: ollama`
+**single** agent at Ollama instead of all of them, set `provider: ollama`
 on its [`config/agents.yaml`](config/agents.yaml) entry (its `model:` is then a
 real Ollama tag like `llama3.2`, and `provider_config.base_url` defaults to
 `http://localhost:11434/v1`).
@@ -243,15 +252,15 @@ real Ollama tag like `llama3.2`, and `provider_config.base_url` defaults to
 > priced cloud provider instead. Already running Ollama yourself? Point the
 > `quality` alias at `provider: ollama` (set `provider_config.base_url`, or
 > `PERSATRIX_OLLAMA_BASE_URL`, if it's not on the default port) to route the
-> society to it without the bundled container. (Point all three role aliases —
-> `quality` / `fast` / `summarizer` — at it for the whole society, not just
+> agents to it without the bundled container. (Point all three role aliases —
+> `quality` / `fast` / `summarizer` — at it to move everything, not just
 > `quality`.)
 
 ### Run on OpenAI — or any other provider 🔀
 
 Anthropic, OpenAI, Ollama, and the offline mock are **peers** — none is the
 default. Switching a role between them is a one-line edit to its alias in
-[`config/optimization.yaml`](config/optimization.yaml) — the society's three
+[`config/optimization.yaml`](config/optimization.yaml) — the three
 role aliases (`quality` / `fast` / `summarizer`) move the same way — not a code
 change, and each provider has a one-command demo that configures all three:
 
@@ -272,7 +281,7 @@ adding a brand-new provider.
 ## ⚠ Cost Warning
 
 > **New here? Start with [offline mode](#try-it-free--offline-mode-no-api-key-no-cost-) (`make demo-offline`)** — it runs the
-> entire society for $0 with no API key, so you can explore risk-free before
+> whole demo for $0 with no API key, so you can explore risk-free before
 > spending a cent.
 
 Persatrix runs persona agents on **autonomous tick loops** that consume
