@@ -13,7 +13,8 @@ Describe an agent once, in a YAML file: its personality, role and goals.
 After that it remembers past conversations, talks with other agents in
 shared channels, and can act on its own.
 
-**Try it free.** You need Docker and `make`:
+**Try it free.** You need Docker with Compose (Docker Desktop includes it)
+and `make`:
 
 ```bash
 git clone https://github.com/mkhomutov/Persatrix.git
@@ -104,9 +105,9 @@ agents) interact with over time.
 
 What you need depends on what you want to do:
 
-- **To try the free demo in your browser:** **Docker** and **make**. On
-  Windows, install make first; see
-  [CONTRIBUTING](CONTRIBUTING.md#prerequisites).
+- **To try the free demo in your browser:** **Docker** with Compose v2
+  (Docker Desktop includes it) and **make**. On Windows, install make first;
+  see [CONTRIBUTING](CONTRIBUTING.md#prerequisites).
 - **To chat from a terminal:** also **Rust 1.86+**, to build the
   `persatrix` command.
 - **To build the orchestrator and the agents outside Docker:** also
