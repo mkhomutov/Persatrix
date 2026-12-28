@@ -85,9 +85,9 @@ agents) interact with over time.
   one YAML file — name, background, communication style, goals — and
   chat with them from your terminal. They remember your name, what you
   asked yesterday, and how often you have talked, all across restarts.
-  What a persona learns in one room can come up in another, but not in
-  front of someone who was not there to hear it: see the
-  [sessions guide](docs/guides/sessions.md).
+  What a persona learns in one room can come up in another. The
+  [sessions guide](docs/guides/sessions.md#7-cross-room-recall--the-v0312-posture)
+  says when, and what is held back.
   To start again with an empty memory, see the [epochs guide](docs/guides/epochs.md).
 - **A team of agents that talk to each other.** Drop two or more agents
   into a shared channel and watch them coordinate, debate, and build
