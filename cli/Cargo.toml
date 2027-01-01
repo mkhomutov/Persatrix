@@ -31,7 +31,7 @@ dirs = "7"
 # No-echo password prompt for `persatrix login` (RFC 0039 §J — the
 # password is never in argv and never echoed). TTY-only; the CLI itself
 # falls back to a stdin line when stdin is not a terminal (pipes).
-rpassword = "7"
+rpassword = "8"
 # Async stream combinators (StreamExt::next) for the SSE follow loop.
 # Already pulled in transitively by reqwest; declared here so cli/src code can
 # `use futures_util::StreamExt` without depending on a transitive surface.
