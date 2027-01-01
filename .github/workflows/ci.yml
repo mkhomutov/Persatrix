@@ -78,7 +78,7 @@ jobs:
         run: echo "version=$(make -s golangci-lint-version)" >> "$GITHUB_OUTPUT"
 
       - name: Install the pinned golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: ${{ steps.golangci.outputs.version }}
           install-only: true
